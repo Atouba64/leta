@@ -20,7 +20,8 @@
  */
 import { asList } from '../connectors/common.js';
 
-const SECRET_FIELDS = new Set(['apiKey', 'appId', 'appKey', 'keyEnv', 'appIdEnv', 'appKeyEnv', 'boardsEnv', 'companiesEnv', 'feedsEnv']);
+// Secrets, env-var indirections and fetch targets that must never be console-editable.
+const SECRET_FIELDS = new Set(['apiKey', 'appId', 'appKey', 'keyEnv', 'appIdEnv', 'appKeyEnv', 'boardsEnv', 'companiesEnv', 'feedsEnv', 'csvUrl']);
 
 function present(v) {
   if (v == null) return false;
@@ -72,11 +73,16 @@ export function resolveSourceConfig(source, remoteDoc, env, connector = null) {
       Object.assign(cfg, {
         keyEnv: reg.keyEnv || 'SAM_API_KEY',
         apiKey: env[reg.keyEnv || 'SAM_API_KEY'] || '',
+        mode: pick(remote.mode, env.SAM_MODE, reg.mode, 'auto'),
         naics: asList(pick(remote.naics, asList(env.SAM_NAICS), reg.naics, [])),
+        psc: asList(pick(remote.psc, asList(env.SAM_PSC), reg.psc, [])),
         states: asList(pick(remote.states, asList(env.SAM_STATES), reg.states, [])),
-        ptypes: asList(pick(remote.ptypes, asList(env.SAM_PTYPES), reg.ptypes, ['o', 'k', 'p', 'r'])),
-        lookbackDays: Number(pick(remote.lookbackDays, envNum(env, 'SAM_LOOKBACK_DAYS'), reg.lookbackDays, 3)),
-        maxPages: Number(pick(remote.maxPages, envNum(env, 'SAM_MAX_PAGES'), reg.maxPages, 2)),
+        ptypes: asList(pick(remote.ptypes, asList(env.SAM_PTYPES), reg.ptypes, ['o', 'k', 'r', 'p', 's'])),
+        lookbackDays: Number(pick(remote.lookbackDays, envNum(env, 'SAM_LOOKBACK_DAYS'), reg.lookbackDays, 1)),
+        offsetMode: pick(remote.offsetMode, env.SAM_OFFSET_MODE, reg.offsetMode, 'page'),
+        maxRequestsPerRun: Number(pick(remote.maxRequestsPerRun, envNum(env, 'SAM_MAX_REQUESTS_PER_RUN'), reg.maxRequestsPerRun, 3)),
+        // The extract URL is fixed in code by default; overriding it is env-only (not console-editable).
+        csvUrl: env.SAM_CSV_URL || reg.csvUrl || undefined,
         limit: 1000,
       });
       break;

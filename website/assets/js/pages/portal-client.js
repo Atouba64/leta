@@ -584,6 +584,7 @@ const WIZ_STEPS = ['Basics', 'Location & schedule', 'Pay & requirements', 'Previ
 function emptyWizard() {
   return {
     step: 1,
+    maxStep: 1,
     editingId: null,
     editingStatus: null,
     boost: false,
@@ -595,7 +596,7 @@ function emptyWizard() {
       description: '',
       workType: 'onsite',
       city: '',
-      state: 'VA',
+      state: '',
       zip: '',
       startDate: '',
       endDate: '',
@@ -623,6 +624,7 @@ function wizardFromJob(job) {
   }
   w.editingId = job.id;
   w.editingStatus = job.status;
+  w.maxStep = 4;
   w.d = {
     title: job.title || '',
     kind: JOB_KINDS.includes(job.kind) ? job.kind : 'gig',
@@ -752,7 +754,7 @@ function renderPost(main) {
       ${WIZ_STEPS.map((label, i) => {
         const n = i + 1;
         const current = n === w.step;
-        const reachable = n < w.step;
+        const reachable = n <= w.maxStep;
         return `<li><button type="button" class="chip chip--sm${current ? ' is-active' : ''}" data-act="wiz-go" data-step="${n}" ${current ? 'aria-current="step"' : ''} ${!reachable && !current ? 'disabled' : ''}>
           <span class="mono">${n}</span> ${esc(label)}${n < w.step ? '<span class="visually-hidden"> (completed)</span>' : ''}</button></li>`;
       }).join('')}
@@ -769,7 +771,7 @@ function wizardStepHtml(step, errors) {
     return `<h3 class="h4">Basics</h3>
       <div class="form-grid">
         ${field({ id: 'title', label: 'Job title', full: true, help: 'Be specific: “Install 6 Wi-Fi access points at a medical office”.', error: errors.title, control: `<input class="input" type="text" maxlength="160" value="${esc(d.title)}" ${ctl('title', `required ${errors.title ? 'aria-invalid="true"' : ''}`)} />` })}
-        ${field({ id: 'kind', label: 'Type of work', error: errors.kind, help: 'Work orders are short visits; contracts run weeks.', control: `<select class="select" ${ctl('kind')}>${JOB_KINDS.filter((k) => k !== 'bid').map((k) => `<option value="${k}" ${d.kind === k ? 'selected' : ''}>${esc(JOB_KIND_LABELS[k])}</option>`).join('')}</select>` })}
+        ${field({ id: 'kind', label: 'Type of work', error: errors.kind, help: 'Work orders are short visits; contracts run weeks.', control: `<select class="select" ${ctl('kind')}>${JOB_KINDS.filter((k) => k !== 'bid' || d.kind === 'bid').map((k) => `<option value="${k}" ${d.kind === k ? 'selected' : ''}>${esc(JOB_KIND_LABELS[k])}</option>`).join('')}</select>` })}
         <fieldset class="field field--full fieldset">
           <legend>Skills needed <span class="field__optional">(pick any)</span></legend>
           <div class="chip-list" role="group" aria-label="Skills">
@@ -869,6 +871,7 @@ function wizardGo(step, { validate = true } = {}) {
     }
   }
   w.step = Math.min(4, Math.max(1, step));
+  w.maxStep = Math.max(w.maxStep || 1, w.step);
   w.result = null;
   renderPost(S.shell.main);
   $('[data-wiz-body] h3', S.shell.main)?.setAttribute('tabindex', '-1');
@@ -1427,9 +1430,11 @@ function boostDialog(jobId) {
 
 function renderApplicants(main) {
   const apps = S.apps;
-  if (S.param && S.appJob !== S.param) {
-    S.appJob = S.param;
-    S.appFilter = 'all';
+  const jobFilter = S.param || '';
+  if (jobFilter !== S.appJob) {
+    // Arriving from a specific job shows everyone who applied to it.
+    S.appJob = jobFilter;
+    if (jobFilter) S.appFilter = 'all';
   }
   const jobOptions = [...new Map((apps || []).map((a) => [a.jobId, a.jobTitle || a.jobId])).entries()];
   const filtered = (apps || []).filter((a) => (!S.appJob || a.jobId === S.appJob) && (S.appFilter === 'all' ? true : S.appFilter === 'active' ? ['submitted', 'shortlisted'].includes(a.status) : a.status === S.appFilter));
@@ -1675,7 +1680,7 @@ function renderThread(main, ticketId) {
         <p class="text-xs text-muted">Opened ${esc(formatDate(ticket.createdAt))} · ${esc((TICKET_CATEGORIES.find(([v]) => v === ticket.category) || [null, ticket.category])[1] || '')}</p>
         <p class="text-sm pre-line mt-2">${esc(ticket.body || '')}</p>
       </div>
-      <div class="thread" aria-live="polite">${messages.length ? messages.map((m) => `<div class="thread__msg${m.senderId === S.uid ? ' thread__msg--mine' : ''}"><p class="text-xs text-muted">${m.senderRole === 'staff' ? 'Leta support' : 'You'} · ${esc(relativeTime(m.createdAt))}</p><p class="pre-line">${esc(m.body)}</p></div>`).join('') : '<p class="text-sm text-muted">No replies yet. We’ll answer here.</p>'}</div>
+      <div class="thread" aria-live="polite">${messages.length ? messages.map((m) => `<div class="thread__msg${m.senderId === S.uid ? ' thread__msg--mine' : ''}"><p class="text-xs text-muted">${m.senderId === S.uid ? 'You' : 'Leta support'} ·${esc(relativeTime(m.createdAt))}</p><p class="pre-line">${esc(m.body)}</p></div>`).join('') : '<p class="text-sm text-muted">No replies yet. We’ll answer here.</p>'}</div>
       <form class="form" data-form="reply" novalidate>
         <div class="field"><label class="field__label" for="tk-reply">Reply</label><textarea class="textarea" id="tk-reply" name="body" rows="3" maxlength="5000">${esc(draft)}</textarea></div>
         <div class="form-actions">
@@ -1808,8 +1813,8 @@ function moreNav() {
 }
 
 function onClick(e) {
+  if (onSignOutClick(e)) return;
   const el = e.target.closest('[data-act]');
-  if (e.target.closest('[data-new-job]')) S.wiz = null;
   const filterLink = e.target.closest('[data-filter-jobs]');
   if (filterLink) S.jobFilter = filterLink.dataset.filterJobs;
   if (!el) return;
@@ -1819,7 +1824,7 @@ function onClick(e) {
       moreNav();
       break;
     case 'wiz-go':
-      wizardGo(Number(el.dataset.step), { validate: false });
+      wizardGo(Number(el.dataset.step), { validate: Number(el.dataset.step) > S.wiz.step });
       break;
     case 'wiz-back':
       wizardGo(S.wiz.step - 1, { validate: false });
@@ -1959,9 +1964,9 @@ function onChange(e) {
     return;
   }
   if (t.matches('[data-app-job]')) {
-    S.appJob = t.value;
-    if (S.param && S.param !== t.value) history.replaceState(null, '', '#applicants');
-    S.param = null;
+    // Keep the hash in sync without triggering a route change.
+    S.param = t.value || null;
+    history.replaceState(null, '', t.value ? `#applicants/${encodeURIComponent(t.value)}` : '#applicants');
     renderApplicants(S.shell.main);
     $('[data-app-job]', S.shell.main)?.focus();
   }

@@ -300,7 +300,10 @@ function handleSession(s) {
 function mountShell() {
   const title = STAFF_TITLES[claims.staffTitle]?.label || 'Staff';
   const name = session.profile?.displayName || session.user.displayName || session.user.email || '';
-  const nav = modules.map((m) => ({ id: m.id, label: m.label, short: SHORT_LABEL[m.id], icon: ICON_MAP[m.icon] || m.icon || 'i-grid', section: SECTION_OF[m.id] || 'More' }));
+  const sectionOrder = ['Operations', 'People', 'Platform', 'More'];
+  const nav = modules
+    .map((m, i) => ({ id: m.id, label: m.label, short: SHORT_LABEL[m.id], icon: ICON_MAP[m.icon] || m.icon || 'i-grid', section: SECTION_OF[m.id] || 'More', i }))
+    .sort((a, b) => sectionOrder.indexOf(a.section) - sectionOrder.indexOf(b.section) || a.i - b.i);
   const ordered = TAB_PRIORITY.filter((id) => nav.some((n) => n.id === id));
   const needsMore = nav.length > 5;
   const tabs = needsMore ? ordered.slice(0, 4) : ordered.slice(0, 5);
@@ -649,7 +652,7 @@ async function moderation({ view, m, param, alive }) {
 }
 
 function openJobSheet(job, onChange) {
-  const mod = job.moderation || {};
+  const last = job.moderation || {};
   const body = () => `
     ${jobCardHtml(job, { preview: true, showSave: false })}
     ${kvHtml([
@@ -660,7 +663,7 @@ function openJobSheet(job, onChange) {
       ['Applicants', esc(String(job.applicantCount ?? 0))],
       ['External URL', safeUrl(job.externalUrl) ? `<a ${externalLinkAttrs(job.externalUrl)}>${esc(truncate(job.externalUrl, 60))}</a>` : '—'],
       ['Imported from', job.import ? esc(`${job.import.label || 'Import'}${job.import.originalExternalId ? ` · ${job.import.originalExternalId}` : ''}`) : undefined],
-      ['Last moderation', mod.action ? esc(`${mod.action} by ${staffName(mod.by)} ${relativeTime(mod.at)}${mod.reason ? ` — “${mod.reason}”` : ''}`) : '—'],
+      ['Last moderation', last.action ? esc(`${last.action} by ${staffName(last.by)} ${relativeTime(last.at)}${last.reason ? ` — “${last.reason}”` : ''}`) : '—'],
     ])}
     ${job.description || job.summary ? `<div class="stack stack--xs"><h3 class="h4">Description</h3><p class="pre-line text-sm">${esc(job.description || job.summary)}</p></div>` : ''}
     ${job.requirements?.length ? `<div class="stack stack--xs"><h3 class="h4">Requirements</h3><ul class="list-check text-sm">${job.requirements.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></div>` : ''}`;

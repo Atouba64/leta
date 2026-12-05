@@ -35,18 +35,24 @@ export function fakeHttp(routes) {
     async safeText(url) {
       return { text: resolve(url), url };
     },
+    /** handler returns { status, headers?: object, chunks?: Uint8Array[] } */
+    async stream(url, opts = {}) {
+      const out = resolve(url);
+      urls.at(-1) && (fakeHttp.lastStreamHeaders = opts.headers || {});
+      return { status: out.status ?? 200, headers: new Headers(out.headers || {}), body: out.chunks || [] };
+    },
   };
 }
 
 export const httpError = (status, msg = `HTTP ${status}`) => new HttpError(msg, { status });
 
-export function ctxFor({ source, config, http, now = new Date('2026-12-04T12:00:00Z') }) {
-  return { source, config, http, log: silentLogger, now, signal: undefined, sleep: async () => {} };
+export function ctxFor({ source, config, http, now = new Date('2026-12-04T12:00:00Z'), cursor = {} }) {
+  return { source, config, http, log: silentLogger, now, signal: undefined, sleep: async () => {}, cursor };
 }
 
 /** Registry-shaped fixture sources (tests never depend on the live registry data). */
 export const SOURCES = {
-  sam: { id: 'sam-gov', name: 'SAM.gov', category: 'federal_procurement', defaultKind: 'bid', access: { integrationMode: 'auto_ingest', listingsVisibility: 'public' }, connector: { type: 'sam', minIntervalMinutes: 360, naics: ['238210'], keyEnv: 'SAM_API_KEY' } },
+  sam: { id: 'sam-gov', name: 'SAM.gov', category: 'federal_procurement', defaultKind: 'bid', access: { integrationMode: 'auto_ingest', listingsVisibility: 'public' }, connector: { type: 'sam', mode: 'auto', minIntervalMinutes: 360, naics: ['541512', '541513', '541519', '811210', '238210', '561621'], psc: ['DE01', 'DG01', 'DE02', 'DC01', 'DD01', 'J059', 'N059', 'J063', 'N063'], ptypes: ['o', 'k', 'r', 'p', 's'], lookbackDays: 1, offsetMode: 'page', maxRequestsPerRun: 3, keyEnv: 'SAM_API_KEY' } },
   greenhouse: { id: 'ats-greenhouse', name: 'Employer boards (Greenhouse)', category: 'ats_public_board', access: { integrationMode: 'auto_ingest', listingsVisibility: 'public' }, connector: { type: 'greenhouse', minIntervalMinutes: 120, boards: [], boardsEnv: 'GREENHOUSE_BOARDS', titleFilter: 'technician|field' } },
   lever: { id: 'ats-lever', name: 'Employer boards (Lever)', category: 'ats_public_board', access: { integrationMode: 'auto_ingest', listingsVisibility: 'public' }, connector: { type: 'lever', minIntervalMinutes: 120, companies: [], companiesEnv: 'LEVER_COMPANIES' } },
   adzuna: { id: 'adzuna', name: 'Adzuna job feed', category: 'job_aggregator_api', access: { integrationMode: 'auto_ingest', listingsVisibility: 'public' }, connector: { type: 'adzuna', minIntervalMinutes: 180, country: 'us', queries: ['field technician'], locations: ['Virginia'], appIdEnv: 'ADZUNA_APP_ID', appKeyEnv: 'ADZUNA_APP_KEY' } },

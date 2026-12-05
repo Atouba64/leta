@@ -1,5 +1,5 @@
 {
-  "totalRecords": 4,
+  "totalRecords": 6,
   "limit": 1000,
   "offset": 0,
   "opportunitiesData": [
@@ -18,16 +18,27 @@
       "typeOfSetAside": "SBA",
       "responseDeadLine": "2026-12-20T14:00:00-05:00",
       "naicsCode": "238210",
-      "naicsCodes": ["238210"],
+      "naicsCodes": [
+        "238210"
+      ],
       "classificationCode": "N058",
       "active": "Yes",
       "placeOfPerformance": {
-        "city": { "code": "47672", "name": "Lynchburg" },
-        "state": { "code": "VA", "name": "Virginia" },
+        "city": {
+          "code": "47672",
+          "name": "Lynchburg"
+        },
+        "state": {
+          "code": "VA",
+          "name": "Virginia"
+        },
         "zip": "24502",
-        "country": { "code": "USA", "name": "UNITED STATES" }
+        "country": {
+          "code": "USA",
+          "name": "UNITED STATES"
+        }
       },
-      "uiLink": "https://sam.gov/opp/a1b2c3d4e5f60718293a4b5c6d7e8f90/view",
+      "uiLink": "https://sam.gov/workspace/contract/opp/a1b2c3d4e5f60718293a4b5c6d7e8f90/view",
       "description": "https://api.sam.gov/prod/opportunities/v1/noticedesc?noticeid=a1b2c3d4e5f60718293a4b5c6d7e8f90"
     },
     {
@@ -59,8 +70,50 @@
       "naicsCode": "541519",
       "classificationCode": "D399",
       "active": "Yes",
-      "placeOfPerformance": { "state": { "code": "MD", "name": "Maryland" }, "country": { "code": "USA" } },
+      "placeOfPerformance": {
+        "state": {
+          "code": "MD",
+          "name": "Maryland"
+        },
+        "country": {
+          "code": "USA"
+        }
+      },
       "uiLink": "https://sam.gov/opp/d4/view"
+    },
+    {
+      "noticeId": "e5",
+      "title": "Smart hands support for data closet maintenance",
+      "solicitationNumber": "70RSAT26Q00000001",
+      "fullParentPathName": "HOMELAND SECURITY, DEPARTMENT OF.OFFICE OF PROCUREMENT OPERATIONS",
+      "postedDate": "2026-12-03",
+      "type": "Solicitation",
+      "reponseDeadLine": "2026-12-30T12:00:00-05:00",
+      "naicsCode": "561210",
+      "classificationCode": "J059",
+      "active": "Yes",
+      "placeOfPerformance": {
+        "city": {
+          "name": "Washington"
+        },
+        "state": {
+          "code": "DC"
+        },
+        "country": {
+          "code": "USA"
+        }
+      },
+      "uiLink": "https://sam.gov/workspace/contract/opp/e5/view"
+    },
+    {
+      "noticeId": "f6",
+      "title": "Parking garage resurfacing",
+      "postedDate": "2026-12-03",
+      "type": "Solicitation",
+      "naicsCode": "236220",
+      "classificationCode": "Y1AA",
+      "active": "Yes",
+      "uiLink": "https://sam.gov/opp/f6/view"
     }
   ]
 }
