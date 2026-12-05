@@ -1,0 +1,51 @@
+# Argo CD Application — GitOps for the LOCAL Kubernetes lab (kind/k3d). Not production.
+#
+#   kubectl apply -n argocd -f infra/k8s/argocd/application.yaml
+#
+# Argo CD renders the Helm chart from Git and keeps the cluster in sync (prune + self-heal).
+# The kind overlay uses a side-loaded image (leta-aggregator:dev), so load it into the
+# cluster before the first sync — see infra/k8s/README.md.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: leta-aggregator
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: leta
+  finalizers:
+    # Deleting the Application deletes the resources it manages.
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Atouba64/leta.git
+    targetRevision: main
+    path: infra/k8s/helm/leta-aggregator
+    helm:
+      releaseName: leta-aggregator
+      valueFiles:
+        - values-kind.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: leta
+  revisionHistoryLimit: 5
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - PruneLast=true
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: restricted
+        pod-security.kubernetes.io/enforce-version: latest
+        pod-security.kubernetes.io/audit: restricted
+        pod-security.kubernetes.io/warn: restricted
+    retry:
+      limit: 3
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 2m

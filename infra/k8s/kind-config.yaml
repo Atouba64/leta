@@ -1,0 +1,21 @@
+# kind cluster for the Leta local Kubernetes lab. LOCAL ONLY — production is Cloud Run.
+#
+#   kind create cluster --config infra/k8s/kind-config.yaml
+#
+# Node image: left to the kind release you run (each release pins its default node image by
+# digest). To pin explicitly: kind create cluster --config … --image kindest/node:<v>@sha256:<digest>
+#
+# Pod Security: enforced per namespace with labels (see infra/k8s/README.md), so the `leta`
+# namespace runs under the "restricted" profile.
+#
+# NetworkPolicy: recent kind releases ship kindnet with NetworkPolicy enforcement; on older
+# releases the chart's policies are accepted but NOT enforced (k3d/k3s always enforces).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: leta
+networking:
+  ipFamily: ipv4
+  # API server reachable from this machine only.
+  apiServerAddress: "127.0.0.1"
+nodes:
+  - role: control-plane

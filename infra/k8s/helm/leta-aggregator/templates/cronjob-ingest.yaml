@@ -1,0 +1,101 @@
+{{- if .Values.ingest.enabled }}
+{{- if ge (int64 .Values.ingest.timeoutMs) (mul (int64 .Values.ingest.activeDeadlineSeconds) 1000) }}
+{{- fail "ingest.timeoutMs must be below ingest.activeDeadlineSeconds × 1000 so the run ends (and records state) before Kubernetes kills the pod" }}
+{{- end }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "leta-aggregator.fullname" . }}-ingest
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "leta-aggregator.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ingest
+spec:
+  schedule: {{ .Values.ingest.schedule | quote }}
+  {{- with .Values.ingest.timeZone }}
+  timeZone: {{ . | quote }}
+  {{- end }}
+  suspend: {{ .Values.ingest.suspend }}
+  concurrencyPolicy: {{ .Values.ingest.concurrencyPolicy }}
+  startingDeadlineSeconds: {{ .Values.ingest.startingDeadlineSeconds }}
+  successfulJobsHistoryLimit: {{ .Values.ingest.successfulJobsHistoryLimit }}
+  failedJobsHistoryLimit: {{ .Values.ingest.failedJobsHistoryLimit }}
+  jobTemplate:
+    metadata:
+      labels:
+        {{- include "leta-aggregator.labels" . | nindent 8 }}
+        app.kubernetes.io/component: ingest
+    spec:
+      backoffLimit: {{ .Values.ingest.backoffLimit }}
+      activeDeadlineSeconds: {{ .Values.ingest.activeDeadlineSeconds }}
+      ttlSecondsAfterFinished: {{ .Values.ingest.ttlSecondsAfterFinished }}
+      template:
+        metadata:
+          labels:
+            {{- include "leta-aggregator.labels" . | nindent 12 }}
+            app.kubernetes.io/component: ingest
+            {{- with .Values.podLabels }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- with .Values.podAnnotations }}
+          annotations:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+        spec:
+          restartPolicy: Never
+          serviceAccountName: {{ include "leta-aggregator.serviceAccountName" . }}
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          {{- with .Values.imagePullSecrets }}
+          imagePullSecrets:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          securityContext:
+            {{- toYaml .Values.podSecurityContext | nindent 12 }}
+          containers:
+            - name: ingest
+              image: {{ include "leta-aggregator.image" . | quote }}
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              args:
+                {{- toYaml .Values.ingest.args | nindent 16 }}
+              env:
+                {{- include "leta-aggregator.commonEnv" . | nindent 16 }}
+                - name: INGEST_MAX_WRITES_PER_RUN
+                  value: {{ .Values.ingest.maxWritesPerRun | quote }}
+                - name: INGEST_TIMEOUT_MS
+                  value: {{ .Values.ingest.timeoutMs | quote }}
+                {{- with .Values.ingest.sources }}
+                - name: INGEST_SOURCES
+                  value: {{ . | quote }}
+                {{- end }}
+                {{- range $k, $v := .Values.ingest.env }}
+                - name: {{ $k }}
+                  value: {{ $v | quote }}
+                {{- end }}
+              {{- with .Values.app.existingSecret }}
+              envFrom:
+                - secretRef:
+                    name: {{ . }}
+                    optional: true
+              {{- end }}
+              resources:
+                {{- toYaml .Values.ingest.resources | nindent 16 }}
+              securityContext:
+                {{- toYaml .Values.containerSecurityContext | nindent 16 }}
+              volumeMounts:
+                {{- include "leta-aggregator.tmpVolumeMount" . | nindent 16 }}
+          volumes:
+            {{- include "leta-aggregator.tmpVolume" . | nindent 12 }}
+          {{- with .Values.nodeSelector }}
+          nodeSelector:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.affinity }}
+          affinity:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.tolerations }}
+          tolerations:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+{{- end }}

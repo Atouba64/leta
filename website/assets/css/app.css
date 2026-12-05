@@ -353,21 +353,6 @@
   background: var(--accent-surface);
   border-color: var(--accent-border);
 }
-.wizard-steps {
-  list-style: none;
-  margin: 0 0 var(--space-6);
-  padding: 0;
-  display: flex;
-  gap: var(--space-2);
-  overflow-x: auto;
-}
-.wizard-steps li {
-  flex: 1 0 auto;
-}
-.wizard-steps .chip {
-  width: 100%;
-  justify-content: center;
-}
 .map-table select {
   min-width: 10rem;
 }
@@ -503,4 +488,56 @@
 .ops .app-shell__tabbar > button.app-tab:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
+}
+
+/* ---------- client portal (extra, continued) ---------- */
+/* Import drafts table: positioned wrapper so visually-hidden labels are clipped by its
+   scroll box (otherwise they widen the page); compact columns that fit a 1440 screen. */
+.client-drafts .table-wrap {
+  position: relative;
+}
+.client-drafts .drafts-table th,
+.client-drafts .drafts-table td {
+  padding-inline: var(--space-2);
+}
+.client-drafts .drafts-table input,
+.client-drafts .drafts-table select {
+  min-width: 0;
+  width: 100%;
+}
+.client-pair {
+  display: flex;
+  gap: var(--space-1);
+}
+.client-pair > .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.client-drafts .client-pair > .client-pair__fixed {
+  flex: none;
+  width: 5rem;
+}
+@media (min-width: 768px) {
+  .client-drafts [data-col="title"] { min-width: 12rem; }
+  .client-drafts [data-col="loc"] { min-width: 12rem; }
+  .client-drafts [data-col="pay"] { min-width: 10rem; }
+  .client-drafts [data-col="kind"] { min-width: 8rem; }
+  .client-drafts [data-col="start"] { min-width: 8.75rem; }
+  .client-drafts [data-col="check"] { width: 6.5rem; }
+}
+/* CSV column mapping: collapsible summary row. */
+.client-map > summary {
+  cursor: pointer;
+  list-style: none;
+  padding-block: var(--space-2);
+}
+.client-map > summary::-webkit-details-marker {
+  display: none;
+}
+.client-map > summary .h4::after {
+  content: " ▾";
+  color: var(--text-muted);
+}
+.client-map:not([open]) > summary .h4::after {
+  content: " ▸";
 }

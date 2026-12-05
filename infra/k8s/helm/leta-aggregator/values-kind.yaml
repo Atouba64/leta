@@ -1,0 +1,26 @@
+# Overlay for a laptop cluster (kind or k3d). LOCAL ONLY — never production.
+#
+#   docker build -t leta-aggregator:dev -f services/aggregator/Dockerfile .
+#   kind load docker-image leta-aggregator:dev --name leta      # or: k3d image import leta-aggregator:dev -c leta
+#   helm upgrade --install leta-aggregator infra/k8s/helm/leta-aggregator -n leta \
+#     -f infra/k8s/helm/leta-aggregator/values-kind.yaml
+
+image:
+  repository: leta-aggregator
+  tag: dev
+  digest: ""
+  # Side-loaded into the node; never pulled from a registry.
+  pullPolicy: Never
+
+app:
+  appEnv: local
+  nodeEnv: development
+  logLevel: debug
+
+ingest:
+  # Suspended by default: on its first run each UTC day the SAM.gov connector downloads the
+  # ~240 MB public CSV extract. Trigger runs by hand (see NOTES), or --set ingest.suspend=false.
+  suspend: true
+
+firestoreEmulator:
+  enabled: true

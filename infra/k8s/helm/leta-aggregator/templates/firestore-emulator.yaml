@@ -1,0 +1,110 @@
+{{- /*
+Optional Firestore emulator for local clusters. In-memory: data is lost when the pod restarts.
+Runs as an unprivileged high UID with a read-only root filesystem; gcloud/Java scratch goes to
+an emptyDir at /tmp (HOME and CLOUDSDK_CONFIG point there).
+*/ -}}
+{{- if .Values.firestoreEmulator.enabled }}
+{{- $name := include "leta-aggregator.emulatorName" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "leta-aggregator.labels" . | nindent 4 }}
+    app.kubernetes.io/component: firestore-emulator
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "leta-aggregator.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: firestore-emulator
+  template:
+    metadata:
+      labels:
+        {{- include "leta-aggregator.labels" . | nindent 8 }}
+        app.kubernetes.io/component: firestore-emulator
+    spec:
+      serviceAccountName: {{ include "leta-aggregator.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: firestore
+          image: {{ include "leta-aggregator.emulatorImage" . | quote }}
+          imagePullPolicy: {{ .Values.firestoreEmulator.image.pullPolicy }}
+          command: ["gcloud"]
+          args:
+            - emulators
+            - firestore
+            - start
+            - {{ printf "--host-port=0.0.0.0:%v" .Values.firestoreEmulator.port | quote }}
+            - {{ printf "--project=%s" .Values.firestoreEmulator.projectId | quote }}
+          env:
+            - name: HOME
+              value: /tmp
+            - name: CLOUDSDK_CONFIG
+              value: /tmp/gcloud
+            - name: CLOUDSDK_CORE_DISABLE_PROMPTS
+              value: "1"
+            - name: CLOUDSDK_CORE_DISABLE_USAGE_REPORTING
+              value: "true"
+            - name: CLOUDSDK_COMPONENT_MANAGER_DISABLE_UPDATE_CHECK
+              value: "true"
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage=70 -Djava.io.tmpdir=/tmp"
+          ports:
+            - name: firestore
+              containerPort: {{ .Values.firestoreEmulator.port }}
+              protocol: TCP
+          startupProbe:
+            tcpSocket:
+              port: firestore
+            periodSeconds: 3
+            failureThreshold: 40
+          readinessProbe:
+            httpGet:
+              path: /
+              port: firestore
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket:
+              port: firestore
+            periodSeconds: 20
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml .Values.firestoreEmulator.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "leta-aggregator.labels" . | nindent 4 }}
+    app.kubernetes.io/component: firestore-emulator
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "leta-aggregator.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: firestore-emulator
+  ports:
+    - name: firestore
+      port: {{ .Values.firestoreEmulator.port }}
+      targetPort: firestore
+      protocol: TCP
+{{- end }}

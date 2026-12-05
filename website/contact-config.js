@@ -18,7 +18,7 @@ window.LETA_CONTACT = {
   googleVoiceUrl: "https://voice.google.com/",
   /** Pre-filled SMS when someone taps “Text to join” (recruit / tech pages) */
   recruitSmsMessage:
-    "Hey Leta — I want to join the Tech crew. My name:  My city + county (GA):  I have a smartphone + car (yes/no):",
+    "Hey Leta — I want to join the Tech crew. My name:  My city + state:  I have a smartphone + car (yes/no):",
   /** General SMS from Contact page (optional starter) */
   contactSmsMessage: "Hi Leta — ",
   /**
@@ -53,13 +53,13 @@ window.LETA_CONTACT = {
   referralJobsRequired: "5",
   /**
    * Primary anchors for recruit copy (subset — full list on coverage.html).
-   * Canonical data: data/georgia-coverage.json
+   * Regions: coverage.html (HQ Lynchburg, VA). Georgia anchors: data/georgia-coverage.json
    */
   recruitMetros:
-    "Metro Atlanta · Macon · Savannah · Augusta · Columbus · Athens · Gainesville · Valdosta · Dalton · Albany",
+    "Lynchburg · Roanoke · Charlottesville · Danville · Richmond · Hampton Roads · Northern Virginia · DC · Maryland · Metro Atlanta",
   /** Statewide recruiting — shown on technicians.html */
   recruitRegions:
-    "Eighteen anchor markets across Georgia — from Dalton on I-75 at Tennessee to Brunswick on the coast, Macon at the geographic center (I-75 × I-16), and Bainbridge/Albany in the southwest corner. We dispatch by your radius and corridor, not just downtown ATL.",
+    "Headquartered in Lynchburg, Virginia. Managed dispatch covers Central and Southwest Virginia, Richmond and Hampton Roads, Northern Virginia, DC and Maryland, plus our Georgia bench. The job feed is nationwide.",
   coveragePagePath: "coverage.html",
   coverageAnchorCount: 18,
   /** Link in bio for TikTok / Instagram / YouTube — same on all recruit social profiles */
@@ -83,7 +83,7 @@ window.LETA_CONTACT = {
   aiChatEnabled: true,
   aiChatLabel: "Ask Leta",
   aiChatWelcome:
-    "Hi — I'm Leta's AI assistant. Ask about Georgia coverage, becoming a tech, partners, or how Leta works.",
+    "Hi — I'm Leta's AI assistant. Ask about jobs near you, the Launchpad, becoming a tech, partners, or how Leta works.",
   /** Firebase project ID — widget builds api URL automatically when aiChatApiUrl is empty */
   firebaseProjectId: "leta-e7d8d",
   /** Full URL override, e.g. https://us-east1-YOUR_PROJECT.cloudfunctions.net/api/agent/chat */

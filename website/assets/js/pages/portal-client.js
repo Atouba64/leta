@@ -128,7 +128,7 @@ const FIELD_LABELS = {
   estHours: 'Estimated hours',
   skills: 'Skills / category',
   requirements: 'Requirements',
-  company: 'Company / end client',
+  company: 'Company shown on the post',
 };
 
 const S = {
@@ -164,6 +164,18 @@ const isBusiness = () => plans().includes('business');
 const companyName = () => S.session?.profile?.companyName || '';
 const displayName = () => S.session?.profile?.displayName || S.session?.user?.displayName || '';
 const posterName = () => companyName() || displayName() || null;
+
+/**
+ * YYYY-MM-DD for <input type=date>. Date-only values ("2026-12-20", or UTC midnight from
+ * importers) are calendar days — keep them as-is instead of shifting into the local zone.
+ */
+function dayValue(v) {
+  if (typeof v === 'string') {
+    const m = v.match(/^(\d{4}-\d{2}-\d{2})(?:T00:00(?::00(?:\.000)?)?Z)?$/);
+    if (m) return m[1];
+  }
+  return isoDay(v);
+}
 
 function limitLabel(n) {
   return n === Infinity ? 'Unlimited' : String(n);
@@ -500,8 +512,11 @@ function render() {
 
 /* ------------------------------------------------------------------ overview */
 
-function staffNotice() {
-  return isStaffViewer() ? callout('info', 'i-shield', 'Viewing as Leta staff', 'You’re seeing the client portal with your own staff account. Lists show jobs posted from this account only.') : '';
+/** @param {boolean} [inStack] already inside a .stack (spacing comes from its gap) */
+function staffNotice(inStack = false) {
+  if (!isStaffViewer()) return '';
+  const html = callout('info', 'i-shield', 'Viewing as Leta staff', 'You’re seeing the client portal with your own staff account. Lists show jobs posted from this account only.');
+  return inStack ? html : `<div class="mb-4">${html}</div>`;
 }
 
 /** Stripe return (?checkout=success|cancelled&plan=…) — read once, then cleaned from the URL. */
@@ -537,7 +552,7 @@ function renderOverview(main) {
     ${pageHeader(name ? `Welcome, ${name}` : 'Welcome to Leta', 'Post jobs, import work orders and hire vetted IT field technicians.', `<a class="btn btn--secondary btn--sm" href="#import">${icon('i-import')}Import</a><a class="btn btn--primary btn--sm" href="#post" data-new-job>${icon('i-plus')}Post a job</a>`)}
     <div class="stack">
       ${checkoutNotice()}
-      ${staffNotice()}
+      ${staffNotice(true)}
       ${!companyName() && !isStaffViewer() ? callout('accent', 'i-building', 'Add your company name', 'It appears on your job posts so technicians know who they’re working for.', '<a class="btn btn--secondary btn--sm mt-2" href="#profile">Add company name</a>') : ''}
       ${S.jobsErr ? callout('danger', 'i-alert', '', listError(S.jobsErr, 'jobs')) : ''}
       <div class="stat-row client-stats" ${loading ? 'aria-busy="true"' : ''}>
@@ -549,7 +564,7 @@ function renderOverview(main) {
       <div class="portal-grid portal-grid--main-side">
         <section class="card" aria-labelledby="ov-jobs">
           <div class="cluster cluster--between"><h3 class="card__title" id="ov-jobs">Your jobs</h3><a class="link-arrow text-sm" href="#jobs">All jobs</a></div>
-          ${loading ? loadingHtml('Loading your jobs…') : !jobs.length
+          ${loading ? loadingHtml('Loading your jobs…') : S.jobsErr ? '<p class="text-sm text-muted">Your jobs can’t be shown right now.</p>' : !jobs.length
             ? emptyHtml({ iconName: 'i-briefcase', title: 'No jobs yet', text: 'Post your first job in a couple of minutes, or import work orders you already have on another platform.', actions: '<a class="btn btn--primary btn--sm" href="#post" data-new-job>Post a job</a><a class="btn btn--secondary btn--sm" href="#import">Import jobs</a>' })
             : `<ul class="list-plain">${jobs.slice(0, 5).map((j) => `<li class="row-card">
                 <div class="row-card__main"><a class="fw-600" href="#post/${encodeURIComponent(j.id)}">${esc(j.title)}</a>
@@ -634,15 +649,15 @@ function wizardFromJob(job) {
     city: job.location?.city || '',
     state: job.location?.state || '',
     zip: job.location?.zip || '',
-    startDate: isoDay(job.schedule?.startDate),
-    endDate: isoDay(job.schedule?.endDate),
+    startDate: dayValue(job.schedule?.startDate),
+    endDate: dayValue(job.schedule?.endDate),
     durationLabel: job.schedule?.durationLabel || '',
     estHours: job.schedule?.estHours ?? '',
     payType,
     payMin: p.min ?? '',
     payMax: p.max ?? '',
     rangePeriod: p.period === 'job' ? 'job' : 'hour',
-    expiresAt: isoDay(job.expiresAt),
+    expiresAt: dayValue(job.expiresAt),
     requirements: (job.requirements || []).join('\n'),
   };
   return w;
@@ -750,6 +765,7 @@ function renderPost(main) {
   main.innerHTML = `
     ${pageHeader(editing ? 'Edit job' : 'Post a job', editing ? 'Changes to a live job go back through a quick review before they’re public.' : 'Four short steps. Leta reviews new posts before they go live — usually within one business day.', editing ? '<a class="btn btn--ghost btn--sm" href="#jobs">Cancel</a>' : '')}
     ${staffNotice()}
+    <p class="text-sm text-soft mb-2" aria-live="polite">Step ${w.step} of ${WIZ_STEPS.length} · ${esc(WIZ_STEPS[w.step - 1])}</p>
     <ol class="wizard-steps client-wizard" aria-label="Steps">
       ${WIZ_STEPS.map((label, i) => {
         const n = i + 1;
@@ -1010,8 +1026,12 @@ function mappingHtml() {
   const csv = S.imp.csv;
   const sample = csv.rows[0] || [];
   const options = (field) => `<option value="">— Not in my file —</option>${csv.headers.map((h, i) => `<option value="${i}" ${csv.mapping[field] === i ? 'selected' : ''}>${esc(h || `Column ${i + 1}`)}</option>`).join('')}`;
-  return `<div class="stack stack--sm">
-    <div class="cluster cluster--between"><h3 class="h4">Match your columns</h3><span class="text-sm text-muted">${esc(pluralize(csv.rows.length, 'row'))} · ${esc(pluralize(csv.headers.length, 'column'))}</span></div>
+  const fields = Object.keys(FIELD_ALIASES);
+  const matched = fields.filter((f) => csv.mapping[f] != null).length;
+  const usedCols = new Set(Object.values(csv.mapping));
+  const unused = csv.headers.map((h, i) => (usedCols.has(i) ? null : h || `Column ${i + 1}`)).filter(Boolean);
+  return `<details class="stack stack--sm client-map" data-map-details ${csv.mapOpen ? 'open' : ''}>
+    <summary class="cluster cluster--between"><span class="h4 fw-700">Match your columns</span><span class="text-sm text-muted">${esc(`${matched} of ${fields.length} fields matched`)} · ${esc(pluralize(csv.rows.length, 'row'))}</span></summary>
     ${csv.mapping.title == null ? callout('warning', 'i-alert', 'Choose the column with the job title', 'Rows without a title are skipped.') : ''}
     <div class="table-wrap"><table class="table table--stack map-table">
       <thead><tr><th scope="col">Leta field</th><th scope="col">Column in your file</th><th scope="col">First row</th></tr></thead>
@@ -1023,8 +1043,9 @@ function mappingHtml() {
           <td data-label="First row" class="text-sm text-soft break-anywhere" data-sample="${f}">${val ? esc(truncate(val, 80)) : '<span class="text-muted">—</span>'}</td></tr>`;
       }).join('')}</tbody>
     </table></div>
-    ${csv.unmapped?.length ? `<p class="text-xs text-muted">Not used: ${esc(csv.unmapped.join(', '))}</p>` : ''}
-  </div>`;
+    ${csv.mapping.company != null ? `<p class="text-xs text-soft">${icon('i-info', 'icon--sm')} The “${esc(csv.headers[csv.mapping.company] || 'company')}” column is shown publicly as the poster of each job. Choose “Not in my file” to post under ${esc(posterName() || 'your company name')} instead.</p>` : ''}
+    ${unused.length ? `<p class="text-xs text-muted">Not used: ${esc(unused.join(', '))}</p>` : ''}
+  </details>`;
 }
 
 function addDrafts(drafts, origin, { replaceOrigin = false } = {}) {
@@ -1057,7 +1078,7 @@ function draftsHtml() {
   const resultHtml = result ? `${callout(result.errors.length ? 'warning' : 'success', result.errors.length ? 'i-info' : 'i-check-circle', result.title, result.body)}
     ${result.errors.length ? `<ul class="text-sm stack stack--xs">${result.errors.slice(0, 10).map((e) => `<li><strong>${esc(e.title)}</strong>: ${esc(e.message)}</li>`).join('')}</ul>` : ''}
     ${result.limit ? upsellBusinessHtml() : ''}
-    ${result.saved ? '<a class="btn btn--secondary btn--sm" href="#jobs">Go to my jobs</a>' : ''}` : '';
+    ${result.saved ? '<div><a class="btn btn--secondary btn--sm" href="#jobs">Go to my jobs</a></div>' : ''}` : '';
   if (!rows.length) {
     return `${head}${resultHtml}${result ? '' : '<p class="text-sm text-muted">Drafts you create from text, files or links appear here so you can check them before saving.</p>'}`;
   }
@@ -1083,17 +1104,24 @@ function draftRowHtml(r) {
   return `<tr data-row="${id}">
     <td data-label="Include"><label class="check"><input type="checkbox" data-row-field="include" ${r.include ? 'checked' : ''} /><span class="visually-hidden">Include ${esc(j.title)}</span></label></td>
     <td data-label="Title"><label class="visually-hidden" for="${id}-title">Title</label><input class="input input--sm" id="${id}-title" maxlength="160" value="${esc(j.title)}" data-row-field="title" ${!j.title || j.title.length < 4 ? 'aria-invalid="true"' : ''} />
-      ${j.import?.originalExternalId ? `<span class="text-xs text-muted">Ref ${esc(j.import.originalExternalId)}</span>` : ''}</td>
-    <td data-label="City"><label class="visually-hidden" for="${id}-city">City</label><input class="input input--sm" id="${id}-city" maxlength="80" value="${esc(j.location?.city || '')}" data-row-field="city" /></td>
-    <td data-label="State"><label class="visually-hidden" for="${id}-state">State</label><select class="select select--sm" id="${id}-state" data-row-field="state"><option value="">—</option>${Object.keys(US_STATES).map((c) => `<option ${j.location?.state === c ? 'selected' : ''}>${c}</option>`).join('')}</select></td>
-    <td data-label="Pay"><div class="cluster cluster--sm" style="flex-wrap:nowrap"><label class="visually-hidden" for="${id}-pay">Pay amount</label><input class="input input--sm" id="${id}-pay" type="number" min="0" step="1" style="min-width:6rem" value="${j.pay?.min ?? ''}" data-row-field="payMin" />
-      <label class="visually-hidden" for="${id}-period">Pay period</label><select class="select select--sm" id="${id}-period" data-row-field="payPeriod" style="min-width:6.5rem">${[['hour', '/hr'], ['job', 'flat'], ['day', '/day']].map(([p, l]) => `<option value="${p}" ${period === p ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      ${rowMeta(j)}</td>
+    <td data-label="Location"><div class="client-pair"><label class="visually-hidden" for="${id}-city">City</label><input class="input input--sm" id="${id}-city" maxlength="80" placeholder="City" value="${esc(j.location?.city || '')}" data-row-field="city" />
+      <label class="visually-hidden" for="${id}-state">State</label><select class="select select--sm client-pair__fixed" id="${id}-state" data-row-field="state"><option value="">—</option>${Object.keys(US_STATES).map((c) => `<option ${j.location?.state === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div></td>
+    <td data-label="Pay"><div class="client-pair"><label class="visually-hidden" for="${id}-pay">Pay amount</label><input class="input input--sm" id="${id}-pay" type="number" min="0" step="1" placeholder="$" value="${j.pay?.min ?? ''}" data-row-field="payMin" />
+      <label class="visually-hidden" for="${id}-period">Pay period</label><select class="select select--sm client-pair__fixed" id="${id}-period" data-row-field="payPeriod">${[['hour', '/hr'], ['job', 'flat'], ['day', '/day']].map(([p, l]) => `<option value="${p}" ${period === p ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       ${j.pay?.max != null ? `<span class="text-xs text-muted">up to $${esc(j.pay.max)}</span>` : ''}</td>
     <td data-label="Type"><label class="visually-hidden" for="${id}-kind">Type</label><select class="select select--sm" id="${id}-kind" data-row-field="kind">${JOB_KINDS.map((k) => `<option value="${k}" ${j.kind === k ? 'selected' : ''}>${esc(JOB_KIND_LABELS[k])}</option>`).join('')}</select></td>
-    <td data-label="Starts"><label class="visually-hidden" for="${id}-start">Start date</label><input class="input input--sm" id="${id}-start" type="date" value="${esc(isoDay(j.schedule?.startDate))}" data-row-field="startDate" /></td>
+    <td data-label="Starts"><label class="visually-hidden" for="${id}-start">Start date</label><input class="input input--sm" id="${id}-start" type="date" value="${esc(dayValue(j.schedule?.startDate))}" data-row-field="startDate" /></td>
     <td data-label="Check" data-row-check>${rowCheckHtml(v)}</td>
     <td data-label=""><button type="button" class="btn btn--ghost btn--icon btn--sm" data-act="imp-remove" aria-label="Remove ${esc(j.title || 'draft')}">${icon('i-x')}</button></td>
   </tr>`;
+}
+
+function rowMeta(j) {
+  const bits = [];
+  if (j.import?.originalExternalId) bits.push(`Ref ${j.import.originalExternalId}`);
+  if (j.poster?.name && j.poster.name !== posterName()) bits.push(`Posted as ${j.poster.name}`);
+  return bits.length ? `<span class="text-xs text-muted">${esc(bits.join(' · '))}</span>` : '';
 }
 
 function rowCheckHtml(v) {
@@ -1183,8 +1211,10 @@ async function onCsvFile(input) {
     return;
   }
   const [headers, ...body] = rows;
-  const { mapping, unmapped } = autoMapHeaders(headers);
-  S.imp.csv = { fileName: f.name, text: f.text, headers, rows: body, mapping, unmapped };
+  const { mapping } = autoMapHeaders(headers);
+  // Phones: keep the long mapping list folded once the title column is found.
+  const mapOpen = mapping.title == null || window.matchMedia('(min-width: 768px)').matches;
+  S.imp.csv = { fileName: f.name, text: f.text, headers, rows: body, mapping, mapOpen };
   applyCsvMapping();
   rerenderPanel('csv');
 }
@@ -1368,10 +1398,10 @@ function renderJobs(main) {
     ${staffNotice()}
     <div class="stack">
       <div class="chip-scroller" role="group" aria-label="Filter by status">
-        ${JOB_FILTERS.map(([id, label]) => `<button type="button" class="chip chip--sm" data-act="job-filter" data-filter="${id}" aria-pressed="${S.jobFilter === id}">${esc(label)} <span class="chip__count">${jobs ? counts[id] : '–'}</span></button>`).join('')}
+        ${JOB_FILTERS.map(([id, label]) => `<button type="button" class="chip chip--sm" data-act="job-filter" data-filter="${id}" aria-pressed="${S.jobFilter === id}">${esc(label)} <span class="chip__count">${jobs && !S.jobsErr ? counts[id] : '–'}</span></button>`).join('')}
       </div>
       ${S.jobsErr ? callout('danger', 'i-alert', '', listError(S.jobsErr, 'jobs')) : ''}
-      ${list === null ? `<div aria-busy="true">${skeletonCards(3)}</div>`
+      ${S.jobsErr ? '' : list === null ? `<div aria-busy="true">${skeletonCards(3)}</div>`
         : !list.length ? emptyHtml({ iconName: 'i-briefcase', title: S.jobFilter === 'all' ? 'No jobs yet' : 'Nothing here', text: S.jobFilter === 'all' ? 'Post a job or import the work orders you already have.' : 'No jobs with this status.', actions: S.jobFilter === 'all' ? '<a class="btn btn--primary btn--sm" href="#post" data-new-job>Post a job</a><a class="btn btn--secondary btn--sm" href="#import">Import jobs</a>' : '' })
         : `<ul class="list-plain">${list.map((j) => `<li class="card card--pad-sm">
             <div class="row-card">
@@ -1444,9 +1474,9 @@ function renderApplicants(main) {
     ${pageHeader('Applicants', 'Technicians who applied to your jobs on Leta. Shortlist, hire or decline — they’re notified automatically.')}
     ${staffNotice()}
     <div class="stack">
-      <div class="toolbar">
+      <div class="stack stack--sm">
         <label class="visually-hidden" for="app-job">Job</label>
-        <select class="select select--sm" id="app-job" data-app-job style="width:auto;max-width:100%">
+        <select class="select select--sm" id="app-job" data-app-job style="max-width:24rem">
           <option value="">All jobs</option>
           ${jobOptions.map(([id, title]) => `<option value="${esc(id)}" ${S.appJob === id ? 'selected' : ''}>${esc(truncate(title, 60))}</option>`).join('')}
         </select>
@@ -1455,7 +1485,7 @@ function renderApplicants(main) {
         </div>
       </div>
       ${S.appsErr ? callout('danger', 'i-alert', '', listError(S.appsErr, 'applicants')) : ''}
-      ${apps === null ? `<div aria-busy="true">${skeletonCards(2)}</div>`
+      ${S.appsErr ? '' : apps === null ? `<div aria-busy="true">${skeletonCards(2)}</div>`
         : !filtered.length ? emptyHtml({ iconName: 'i-users', title: apps.length ? 'No applicants match' : 'No applicants yet', text: apps.length ? 'Try another job or status.' : 'When technicians apply to your live jobs, they appear here. Boosting a job puts it in front of more techs.', actions: apps.length ? '' : '<a class="btn btn--secondary btn--sm" href="#jobs">Go to my jobs</a>' })
         : `<ul class="list-plain">${filtered.map(applicantHtml).join('')}</ul>`}
     </div>`;
@@ -1516,7 +1546,7 @@ function renderBilling(main) {
     ${pageHeader('Plan & billing', 'Simple pricing: post for free, upgrade when you hire at volume.')}
     <div class="stack">
       ${checkoutNotice()}
-      ${staffNotice()}
+      ${staffNotice(true)}
       ${e?.plan === 'business' && !business ? callout('warning', 'i-alert', 'Your Business plan isn’t active', `Status: ${status || 'unknown'}. Update your payment method to keep unlimited postings.`) : ''}
       <div class="pricing">
         <article class="price-card${business ? '' : ' price-card--featured'}">
@@ -1761,7 +1791,7 @@ function renderProfile(main) {
       <div class="form-grid">
         <div class="field field--full"><label class="field__label" for="pf-company">Company name</label><input class="input" id="pf-company" name="companyName" maxlength="120" autocomplete="organization" value="${esc(p.companyName || '')}" aria-describedby="pf-company-help" /><p class="field__help" id="pf-company-help">Appears as the poster on your jobs. Leave blank to use your name.</p></div>
         <div class="field"><label class="field__label" for="pf-name">Your name</label><input class="input" id="pf-name" name="displayName" maxlength="120" autocomplete="name" value="${esc(p.displayName || S.session?.user?.displayName || '')}" /></div>
-        <div class="field"><label class="field__label" for="pf-phone">Phone <span class="field__optional">(optional)</span></label><input class="input" id="pf-phone" name="phone" type="tel" maxlength="30" autocomplete="tel" value="${esc(p.phone || '')}" aria-describedby="pf-phone-help" /><p class="field__help" id="pf-phone-help">Only shared with technicians you hire.</p></div>
+        <div class="field"><label class="field__label" for="pf-phone">Phone <span class="field__optional">(optional)</span></label><input class="input" id="pf-phone" name="phone" type="tel" maxlength="30" autocomplete="tel" value="${esc(p.phone || '')}" aria-describedby="pf-phone-help" /><p class="field__help" id="pf-phone-help">Not shown on your posts — only you and Leta staff can see it.</p></div>
         <div class="field field--full"><span class="field__label">Email</span><p class="text-sm">${esc(S.session?.user?.email || '')} ${S.session?.emailVerified ? '<span class="badge badge--success">Verified</span>' : '<span class="badge badge--warning">Not verified</span>'}</p></div>
         <p class="field__error field--full" data-profile-error role="alert"></p>
         <div class="form-actions"><button type="submit" class="btn btn--primary">Save profile</button></div>
@@ -1955,6 +1985,7 @@ function onChange(e) {
     if (val != null) for (const [f, i] of Object.entries(csv.mapping)) if (i === val && f !== t.dataset.map) delete csv.mapping[f];
     if (val == null) delete csv.mapping[t.dataset.map];
     else csv.mapping[t.dataset.map] = val;
+    csv.mapOpen = true;
     const { n } = applyCsvMapping();
     rerenderPanel('csv');
     $(`#map-${CSS.escape(t.dataset.map)}`, S.shell.main)?.focus();

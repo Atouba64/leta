@@ -368,6 +368,9 @@ async function renderRoute(route, param) {
     window.location.replace(`#${modules[0].id}`);
     return;
   }
+  // hashRouter falls back silently for modules this title can't open; keep the URL honest.
+  const hashRoute = decodeURIComponent(window.location.hash.replace(/^#/, '')).split('/')[0];
+  if (hashRoute && hashRoute !== route) history.replaceState(null, '', `#${route}`);
   const seq = ++renderSeq;
   shell.setActive(route);
   document.title = `${m.label} · Leta Ops`;
@@ -1347,8 +1350,8 @@ async function openTicketThread(ticketId, onChange, alive) {
       ${canHandle ? `<form class="form" data-reply><div class="field"><label class="field__label" for="reply">Reply to requester</label><textarea class="textarea" id="reply" name="body" maxlength="5000" rows="3" required></textarea></div>
         <div class="form-actions"><button type="submit" class="btn btn--primary btn--sm">${icon('i-message')}Send reply</button><label class="check"><input type="checkbox" name="resolve" /><span class="check__text">Mark resolved after sending</span></label></div></form>
       <form class="card card--sunken form" data-ticket-meta><h3 class="h4">Ticket</h3><div class="form-grid">
-        <div class="field"><label class="field__label" for="tk-status">Status</label><select class="select select--sm" id="tk-status" name="status">${['open', 'pending', 'resolved'].map((s) => `<option value="${s}" ${ticket.status === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>
-        <div class="field"><label class="field__label" for="tk-pri">Priority</label><select class="select select--sm" id="tk-pri" name="priority">${['low', 'normal', 'high'].map((s) => `<option value="${s}" ${(ticket.priority || 'normal') === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>
+        <div class="field"><label class="field__label" for="tk-status">Status</label><select class="select select--sm" id="tk-status" name="status">${[['open', 'Open'], ['pending', 'Pending (waiting on requester)'], ['resolved', 'Resolved']].map(([s, l]) => `<option value="${s}" ${ticket.status === s ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
+        <div class="field"><label class="field__label" for="tk-pri">Priority</label><select class="select select--sm" id="tk-pri" name="priority">${[['low', 'Low'], ['normal', 'Normal'], ['high', 'High']].map(([s, l]) => `<option value="${s}" ${(ticket.priority || 'normal') === s ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
         <div class="field field--full"><label class="field__label" for="tk-asg">Assignee</label><select class="select select--sm" id="tk-asg" name="assigneeId"><option value="">Unassigned</option>${staffList.filter((s) => s.active !== false).map((s) => `<option value="${esc(s.uid || s.id)}" ${ticket.assigneeId === (s.uid || s.id) ? 'selected' : ''}>${esc(s.name || s.email)}${(s.uid || s.id) === session.uid ? ' (me)' : ''}</option>`).join('')}</select></div>
         <div class="field field--full"><label class="field__label" for="tk-notes">Internal notes <span class="field__optional">(staff only)</span></label><textarea class="textarea" id="tk-notes" name="internalNotes" maxlength="4000" rows="2">${esc(ticket.internalNotes || '')}</textarea></div>
         <div class="form-actions"><button type="submit" class="btn btn--secondary btn--sm">Save ticket</button></div></div></form>` : '<p class="text-sm text-muted">Read-only: your title can view compliance tickets but not reply.</p>'}`,
@@ -1450,12 +1453,15 @@ async function sources({ view, m, alive }) {
     }
     if (!alive()) return;
     el.innerHTML = tableHtml(
-      [{ label: 'Source' }, { label: 'Mode' }, { label: 'Automated access' }, { label: 'Health' }, { label: 'Last run' }, { label: 'Active jobs', num: true }],
+      [{ label: 'Source' }, { label: 'Mode' }, { label: 'Automated access' }, { label: 'Verified' }, { label: 'Health' }, { label: 'Last run' }, { label: 'Active jobs', num: true }],
       SOURCES.map((s) => {
         const h = health[s.id];
+        const verifiedAt = toDate(s.lastVerified);
+        const stale = !verifiedAt || Date.now() - verifiedAt.getTime() > 180 * 864e5;
         return `<tr><th scope="row" data-label="Source"><span class="fw-600">${esc(s.name)}</span><div class="cluster cluster--sm"><span class="badge" data-category="${esc(s.category)}">${esc(SOURCE_CATEGORIES[s.category]?.label || s.category)}</span>${s.connector ? `<span class="text-xs text-muted ops-code">${esc(s.connector.type)}</span>` : ''}</div>${s.access?.tosNotes ? `<div class="text-xs text-muted">${esc(truncate(s.access.tosNotes, 120))}</div>` : ''}</th>
           ${td('Mode', modeBadge(s.access?.integrationMode))}
           ${td('Automated access', esc(String(s.access?.tosAutomatedAccess || '—').replace(/_/g, ' ')))}
+          ${td('Verified', `<span style="white-space:nowrap">${esc(s.lastVerified || '—')}</span>${stale ? `<div><span class="badge badge--warning" title="Platform facts and terms are re-checked every 180 days">${verifiedAt ? 'Stale — re-verify' : 'Never verified'}</span></div>` : ''}`)}
           ${td('Health', s.connector ? `${healthBadge(h)}${h?.lastError ? `<div class="text-xs text-danger">${esc(truncate(h.lastError, 100))}</div>` : ''}${h?.skipReason ? `<div class="text-xs text-muted">${esc(truncate(h.skipReason, 100))}</div>` : ''}` : '<span class="text-muted text-xs">n/a</span>')}
           ${td('Last run', h ? when(h.lastRunAt) : '—')}
           ${td('Active jobs', esc(String(h?.activeJobs ?? '—')), ' class="num"')}</tr>`;

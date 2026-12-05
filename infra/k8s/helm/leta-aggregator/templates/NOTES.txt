@@ -1,0 +1,30 @@
+leta-aggregator {{ .Chart.AppVersion }} installed in namespace "{{ .Release.Namespace }}".
+LOCAL / LEARNING DEPLOYMENT — production runs on Cloud Run, not Kubernetes.
+{{- $full := include "leta-aggregator.fullname" . }}
+{{- if .Values.api.enabled }}
+
+API
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ $full }}-api 8080:{{ .Values.api.service.port }}
+  curl -s localhost:8080/healthz
+{{- end }}
+{{- if .Values.ingest.enabled }}
+
+Ingest (CronJob "{{ $full }}-ingest", schedule "{{ .Values.ingest.schedule }}"{{ if .Values.ingest.suspend }}, SUSPENDED{{ end }})
+  # run once now:
+  kubectl -n {{ .Release.Namespace }} create job --from=cronjob/{{ $full }}-ingest {{ $full }}-manual-$(date +%s)
+  kubectl -n {{ .Release.Namespace }} logs -f -l app.kubernetes.io/component=ingest --tail=100
+{{- if .Values.ingest.suspend }}
+  # enable the schedule:
+  kubectl -n {{ .Release.Namespace }} patch cronjob {{ $full }}-ingest -p '{"spec":{"suspend":false}}'
+{{- end }}
+{{- end }}
+{{- if .Values.firestoreEmulator.enabled }}
+
+Firestore emulator (in-memory, project "{{ .Values.firestoreEmulator.projectId }}")
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "leta-aggregator.emulatorName" . }} 8081:{{ .Values.firestoreEmulator.port }}
+  curl -s "localhost:8081/v1/projects/{{ .Values.firestoreEmulator.projectId }}/databases/(default)/documents/jobs?pageSize=5"
+{{- end }}
+{{- if not .Values.app.existingSecret }}
+
+No app.existingSecret set: keyed connectors (SAM API mode, Adzuna) and Resend email stay inert.
+{{- end }}

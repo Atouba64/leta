@@ -27,7 +27,7 @@
   function updatePanelMode() {
     if (!head) return;
     if (chatMode === "ai") {
-      head.innerHTML = '<div><strong>' + label + '</strong><span>Georgia onsite IT · AI assistant</span></div>';
+      head.innerHTML = '<div><strong>' + label + '</strong><span>IT field work · AI assistant</span></div>';
       if (humanBtn) humanBtn.hidden = false;
       inputEl.placeholder = "Ask anything about Leta…";
       stopPolling();

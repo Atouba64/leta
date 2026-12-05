@@ -1,21 +1,74 @@
-# Static site — Netlify site: leta-tech → https://leta.repair (Starter / free).
+# Static site — Netlify site: leta-tech → https://leta.repair
 # Publish /website so / serves index.html. Do not create a second Netlify site for this repo.
 #
 # Netlify UI (Site configuration → Build & deploy):
-#   Build command:   (leave empty)
+#   Build command:     (leave empty — this file sets it)
 #   Publish directory: website   OR leave blank and rely on this file
-#   Base directory:  (must be empty — do NOT set to "website")
+#   Base directory:    (must be empty — do NOT set to "website")
+#
+# The build syncs the partner tracker, re-applies the shared header/footer partials, vendors
+# packages/core into website/assets/js/core/ (git-ignored) and stamps the service-worker version.
+# Hosting alternatives and costs: docs/research/infrastructure-costs-2026-12.md
 [build]
   publish = "website"
   command = "node scripts/sync-partner-tracker.js && node scripts/site/build.mjs"
 
+[build.environment]
+  NODE_VERSION = "22"
+
+# ── Headers ──────────────────────────────────────────────────────────────────────────────────
 [[headers]]
   for = "/*"
   [headers.values]
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+    Strict-Transport-Security = "max-age=31536000"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(self), payment=(self)"
 
+# The service worker must always be re-fetched so new releases activate promptly.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+    Cache-Control = "public, max-age=3600"
+
+# Assets are not fingerprinted, so keep browser caching short; the service worker handles offline.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, stale-while-revalidate=86400"
+
+# Signed-in areas and auth screens should never be indexed or cached by intermediaries.
+[[headers]]
+  for = "/app/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/staff/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/auth/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/ops-tracker*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+# ── Redirects ────────────────────────────────────────────────────────────────────────────────
 [[redirects]]
   from = "https://auth.leta.repair/*"
   to = "/auth/:splat"
@@ -25,3 +78,68 @@
   from = "http://auth.leta.repair/*"
   to = "/auth/:splat"
   status = 200
+
+# Staff console on its own hostname (add ops.leta.repair as a domain alias in Netlify first).
+[[redirects]]
+  from = "https://ops.leta.repair/*"
+  to = "/staff/:splat"
+  status = 200
+
+# Pages retired in the 2026-12 revamp → their replacements (permanent, keeps old links and SEO).
+[[redirects]]
+  from = "/customers.html"
+  to = "/clients.html"
+  status = 301
+
+[[redirects]]
+  from = "/customers"
+  to = "/clients.html"
+  status = 301
+
+[[redirects]]
+  from = "/download.html"
+  to = "/get-the-app.html"
+  status = 301
+
+[[redirects]]
+  from = "/download"
+  to = "/get-the-app.html"
+  status = 301
+
+[[redirects]]
+  from = "/platform.html"
+  to = "/clients.html"
+  status = 301
+
+[[redirects]]
+  from = "/model.html"
+  to = "/about.html"
+  status = 301
+
+# The mobile app (app/src/config/links.js) still links to /voice.html.
+[[redirects]]
+  from = "/voice.html"
+  to = "/contact.html"
+  status = 301
+
+[[redirects]]
+  from = "/dashboard.html"
+  to = "/staff/"
+  status = 301
+
+[[redirects]]
+  from = "/employee-onboarding.html"
+  to = "/staff/"
+  status = 301
+
+# Friendly short paths (Netlify already serves /jobs → jobs.html etc.; only add paths that differ).
+[[redirects]]
+  from = "/login"
+  to = "/auth/signin.html"
+  status = 301
+
+[[redirects]]
+  from = "/signup"
+  to = "/auth/signup.html"
+  status = 301
+

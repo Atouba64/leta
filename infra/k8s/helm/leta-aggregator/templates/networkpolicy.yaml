@@ -1,0 +1,144 @@
+{{- /*
+Zero-trust networking for the release:
+  * api     — ingress only on the http port (same namespace + networkPolicy.apiIngressFrom);
+              egress DNS + TCP 443 to public addresses only.
+  * ingest  — no ingress at all; same egress as the api.
+  * emulator (optional) — ingress only from api/ingest pods; no egress.
+Private, link-local (cloud metadata 169.254.169.254) and CGNAT ranges are excluded from
+internet egress. Note: `kubectl port-forward` enters the pod's own network namespace and is
+not subject to these rules.
+*/ -}}
+{{- define "leta-aggregator.workloadEgress" -}}
+- to:
+    - namespaceSelector:
+        matchLabels:
+          {{- toYaml .Values.networkPolicy.dns.namespaceSelector | nindent 10 }}
+      podSelector:
+        matchLabels:
+          {{- toYaml .Values.networkPolicy.dns.podSelector | nindent 10 }}
+  ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+- to:
+    {{- range .Values.networkPolicy.egressCidrs }}
+    - ipBlock:
+        cidr: {{ .cidr }}
+        {{- with .except }}
+        except:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+    {{- end }}
+  ports:
+    {{- range .Values.networkPolicy.egressPorts }}
+    - protocol: TCP
+      port: {{ . }}
+    {{- end }}
+{{- if .Values.networkPolicy.allowMetadataServer }}
+- to:
+    - ipBlock:
+        cidr: 169.254.169.254/32
+  ports:
+    - protocol: TCP
+      port: 80
+- to:
+    - ipBlock:
+        cidr: 169.254.169.252/32
+  ports:
+    - protocol: TCP
+      port: 988
+{{- end }}
+{{- if .Values.firestoreEmulator.enabled }}
+- to:
+    - podSelector:
+        matchLabels:
+          {{- include "leta-aggregator.selectorLabels" . | nindent 10 }}
+          app.kubernetes.io/component: firestore-emulator
+  ports:
+    - protocol: TCP
+      port: {{ .Values.firestoreEmulator.port }}
+{{- end }}
+{{- with .Values.networkPolicy.extraEgress }}
+{{ toYaml . }}
+{{- end }}
+{{- end }}
+{{- if .Values.networkPolicy.enabled }}
+{{- if .Values.api.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "leta-aggregator.fullname" . }}-api
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "leta-aggregator.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "leta-aggregator.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: api
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: {}
+        {{- with .Values.networkPolicy.apiIngressFrom }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: http
+  egress:
+    {{- include "leta-aggregator.workloadEgress" . | nindent 4 }}
+{{- end }}
+{{- if .Values.ingest.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "leta-aggregator.fullname" . }}-ingest
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "leta-aggregator.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ingest
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "leta-aggregator.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: ingest
+  # No ingress rules: nothing may connect to an ingest pod.
+  policyTypes: [Ingress, Egress]
+  egress:
+    {{- include "leta-aggregator.workloadEgress" . | nindent 4 }}
+{{- end }}
+{{- if .Values.firestoreEmulator.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "leta-aggregator.emulatorName" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "leta-aggregator.labels" . | nindent 4 }}
+    app.kubernetes.io/component: firestore-emulator
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "leta-aggregator.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: firestore-emulator
+  # No egress rules: the emulator never needs the network.
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "leta-aggregator.selectorLabels" . | nindent 14 }}
+            matchExpressions:
+              - key: app.kubernetes.io/component
+                operator: In
+                values: [api, ingest]
+      ports:
+        - protocol: TCP
+          port: {{ .Values.firestoreEmulator.port }}
+{{- end }}
+{{- end }}

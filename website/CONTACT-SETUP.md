@@ -84,7 +84,7 @@ The public line is a **Google Voice** number. Applicants tap **Text to join** (`
 | `contactSmsMessage` | Shorter starter on Contact page |
 | `googleVoiceUrl` | Team link (default `https://voice.google.com/`) |
 
-Hub page: [`voice.html`](./voice.html). Operator docs: [`recruit/google-voice-flow.md`](./recruit/google-voice-flow.md).
+Hub page: [`contact.html`](./contact.html) (the old `voice.html` now redirects there). Operator docs: [`recruit/google-voice-flow.md`](./recruit/google-voice-flow.md).
 
 ---
 

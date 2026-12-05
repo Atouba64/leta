@@ -13,6 +13,15 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
+// Legacy pages (partners/*) only. Mirrors portalUrlFor() in /assets/js/session.js —
+// legacy admin/employee/support claims are no longer trusted, so they get no special route.
+function portalUrlFor(role) {
+  if (role === 'field_tech') return '/app/tech/';
+  if (role === 'customer') return '/app/client/';
+  if (role === 'staff' || role === 'staff_inactive') return '/staff/';
+  return '/jobs.html';
+}
+
 // Update all <ul class="nav-list"> found on the page
 function updateNav(user, role) {
   const navLists = document.querySelectorAll('.nav-list');
@@ -37,12 +46,8 @@ function updateNav(user, role) {
       const dashLi = document.createElement('li');
       dashLi.className = 'auth-link';
       
-      let dashUrl = '/tech-onboarding.html';
-      let dashText = 'My Portal';
-      if (role === 'admin' || role === 'support' || role === 'employee') {
-        dashUrl = '/dashboard.html';
-        dashText = 'Dashboard';
-      }
+      const dashUrl = portalUrlFor(role);
+      const dashText = role === 'staff' || role === 'staff_inactive' ? 'Leta Ops' : 'My Portal';
       
       dashLi.innerHTML = `<a href="${dashUrl}" style="font-weight: 600;">${dashText}</a>`;
       navList.appendChild(dashLi);
@@ -77,11 +82,7 @@ onAuthStateChanged(auth, async (user) => {
     // If visitor is already logged in and on an auth page, redirect them to the right spot next
     const path = window.location.pathname;
     if (path.includes('/auth/')) {
-      let dashUrl = '/tech-onboarding.html';
-      if (role === 'admin' || role === 'support' || role === 'employee') {
-        dashUrl = '/dashboard.html';
-      }
-      window.location.href = dashUrl;
+      window.location.href = portalUrlFor(role);
       return;
     }
   }

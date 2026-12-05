@@ -251,7 +251,7 @@ function update({ resetPaging = true } = {}) {
 /* ------------------------------------------------------- closed platforms rail */
 
 function renderClosedPlatforms() {
-  const all = launchpadSources();
+  const all = launchpadSources({ audience: 'technician' }).filter((s) => s.access?.integrationMode === 'launchpad_only');
   const groups = state.query.groups;
   const ranked = [...all].sort((a, b) => {
     const ga = SOURCE_CATEGORIES[a.category]?.group;
@@ -290,7 +290,14 @@ function renderClosedPlatforms() {
 }
 
 function renderDeepLinks() {
-  const deep = SOURCES.filter((s) => s.access?.integrationMode === 'deep_link' && (s.searchUrlTemplate || s.searchUrl));
+  const groups = state.query.groups;
+  const wantGov = groups.includes('government') || state.query.kinds.includes('bid');
+  const deep = SOURCES.filter((s) => s.access?.integrationMode === 'deep_link' && (s.searchUrlTemplate || s.searchUrl))
+    .map((s) => ({ s, gov: SOURCE_CATEGORIES[s.category]?.group === 'government', tpl: Boolean(s.searchUrlTemplate) }))
+    .filter(({ gov }) => !groups.length || groups.includes(gov ? 'government' : 'staffing') || (gov && wantGov))
+    .sort((a, b) => Number(b.gov === wantGov) - Number(a.gov === wantGov) || Number(b.tpl) - Number(a.tpl) || a.s.name.localeCompare(b.s.name))
+    .slice(0, 12)
+    .map(({ s }) => s);
   if (!deep.length) {
     els.deep.hidden = true;
     return;
@@ -303,7 +310,7 @@ function renderDeepLinks() {
   }).filter(Boolean);
   els.deep.hidden = !links.length;
   els.deep.innerHTML = `<h2 class="h4">Search these boards directly</h2>
-    <p class="text-sm text-soft">Their listings are public but they don’t offer a feed, so we link you straight to a pre-filled search instead of copying them.</p>
+    <p class="text-sm text-soft">Their listings are public but they don’t offer a feed Leta may use, so we link you to ${state.query.q ? 'a pre-filled search' : 'their search'} instead of copying listings.</p>
     <ul class="chip-list mt-2">${links.join('')}</ul>`;
 }
 
@@ -579,7 +586,7 @@ function renderGuidedApply(sheet) {
   const steps = source?.onboarding?.steps || [];
   const progress = launchpadProgress(job.sourceId);
   if (flow.registered == null && progress.status === 'approved') flow.registered = true;
-  const reqs = [...new Set([...(job.requirements || []), ...(source?.requirements || [])])];
+  const reqs = [...new Set([...(job.requirements || []), ...(source?.onboarding?.requirements || source?.requirements || [])])];
   const handoffUrl = safeUrl(job.externalUrl);
 
   const stateOf = (n) => (flow.step > n ? 'done' : flow.step === n ? 'active' : 'todo');
@@ -601,7 +608,7 @@ function renderGuidedApply(sheet) {
           <span class="check__text"><strong>${esc(s.title || `Step ${i + 1}`)}</strong>${s.detail ? `<span class="check__hint">${esc(s.detail)}</span>` : ''}</span></label>
           ${safeUrl(s.url) ? `<a class="text-sm" ${externalLinkAttrs(s.url)}>Open ${icon('i-external', 'icon--sm')}</a>` : ''}</li>`).join('')}</ol>`
         : `<p class="text-sm">${esc(source?.fitForLeta || `Create an account on ${sourceName} to respond.`)}</p>`}
-      ${source?.typicalApprovalTime ? `<p class="text-sm text-muted">Typical approval: ${esc(source.typicalApprovalTime)}</p>` : ''}
+      ${source?.onboarding?.typicalApprovalTime || source?.typicalApprovalTime ? `<p class="text-sm text-muted">Typical approval: ${esc(source.onboarding?.typicalApprovalTime || source.typicalApprovalTime)}</p>` : ''}
       <div class="stepper__actions">
         ${signup ? `<a class="btn btn--secondary btn--sm" ${signup}>Register on ${esc(sourceName)} ${icon('i-external')}</a>` : ''}
         ${steps.length ? `<a class="btn btn--ghost btn--sm" href="/launchpad.html#${encodeURIComponent(job.sourceId)}">Full guide</a>` : ''}

@@ -663,6 +663,9 @@ export function hashRouter(routes, fallback, onRoute) {
     return routes.includes(route) ? { route, param: rest.join('/') || null } : { route: fallback, param: null };
   };
   const run = () => {
+    // In-page anchors (e.g. the skip link's #main) are not routes — let the browser handle them.
+    const raw = decodeURIComponent(window.location.hash.replace(/^#/, '')).split('/')[0];
+    if (raw && !routes.includes(raw) && document.getElementById(raw)) return;
     const { route, param } = parse();
     onRoute(route, param);
   };

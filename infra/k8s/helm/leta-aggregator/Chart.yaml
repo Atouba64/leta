@@ -1,0 +1,19 @@
+apiVersion: v2
+name: leta-aggregator
+description: >-
+  Leta aggregator on Kubernetes — URL-import API (Deployment) plus the one-shot
+  ingest pass (CronJob). LOCAL / LEARNING USE: production runs on Cloud Run
+  (infra/terraform/gcp). Hardened for Pod Security Admission "restricted".
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.29.0-0"
+home: https://leta.repair
+sources:
+  - https://github.com/Atouba64/leta
+keywords:
+  - leta
+  - aggregator
+  - cronjob
+annotations:
+  leta.repair/environment: "local-lab-not-production"

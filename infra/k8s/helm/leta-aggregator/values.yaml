@@ -1,0 +1,192 @@
+# leta-aggregator — default values.
+#
+# Defaults describe a generic hardened cluster pulling the published image from GHCR.
+# For a laptop cluster (kind / k3d) layer values-kind.yaml on top:
+#   helm upgrade --install leta-aggregator infra/k8s/helm/leta-aggregator \
+#     -n leta -f infra/k8s/helm/leta-aggregator/values-kind.yaml
+#
+# Production does NOT run on Kubernetes — it runs on Cloud Run (see docs/platform/).
+# Secrets never go in this file: put them in a Kubernetes Secret and set app.existingSecret.
+
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  repository: ghcr.io/atouba64/leta-aggregator
+  # Defaults to .Chart.AppVersion when empty.
+  tag: ""
+  # sha256:… — when set the image is pinned by digest (recommended outside local clusters).
+  digest: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+serviceAccount:
+  create: true
+  # Defaults to the release fullname.
+  name: ""
+  # e.g. GKE Workload Identity: iam.gke.io/gcp-service-account: agg@<project>.iam.gserviceaccount.com
+  annotations: {}
+
+# Shared by the API Deployment and the ingest CronJob.
+app:
+  appEnv: production            # APP_ENV
+  nodeEnv: production           # NODE_ENV
+  logLevel: info                # LOG_LEVEL
+  firebaseProjectId: leta-e7d8d # FIREBASE_PROJECT_ID
+  firestoreDatabase: "(default)"
+  # auto | metadata | azure-wif | adc-token | none — see services/aggregator/src/auth/tokens.js.
+  # "metadata" works on GKE with Workload Identity (and networkPolicy.allowMetadataServer=true).
+  gcpAuthMode: auto
+  publicSiteUrl: https://leta.repair
+  otel:
+    endpoint: ""                # OTEL_EXPORTER_OTLP_ENDPOINT (OTLP/HTTP), empty = disabled
+    serviceName: leta-aggregator
+    resourceAttributes: ""
+  # Name of an existing Secret whose keys become env vars (SAM_API_KEY, RESEND_API_KEY,
+  # ADZUNA_APP_ID, ADZUNA_APP_KEY, OTEL_EXPORTER_OTLP_HEADERS …). Mounted with optional: true.
+  existingSecret: ""
+  # Extra NON-secret env for both workloads, e.g. GREENHOUSE_BOARDS: "acme,example".
+  extraEnv: {}
+
+podAnnotations: {}
+podLabels: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+# Pod/containers run as the distroless "nonroot" user (65532) — required by PSA "restricted".
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  privileged: false
+  capabilities:
+    drop: ["ALL"]
+  seccompProfile:
+    type: RuntimeDefault
+
+# Scratch space (read-only root filesystem).
+tmpVolume:
+  sizeLimit: 64Mi
+
+api:
+  enabled: true
+  replicaCount: 1
+  revisionHistoryLimit: 3
+  containerPort: 8080
+  # X-Forwarded-For hops to trust (set to 1 behind a single ingress/load balancer).
+  trustProxyHops: 0
+  corsOrigins: ""               # comma separated; empty = service defaults
+  rateLimit:
+    ipPerMinute: 30
+    uidPerMinute: 10
+  shutdownTimeoutMs: 10000
+  terminationGracePeriodSeconds: 20
+  service:
+    type: ClusterIP
+    port: 80
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  # API-only extra NON-secret env.
+  env: {}
+  startupProbe:
+    httpGet: { path: /healthz, port: http }
+    periodSeconds: 2
+    failureThreshold: 30
+  livenessProbe:
+    httpGet: { path: /healthz, port: http }
+    periodSeconds: 20
+    timeoutSeconds: 3
+    failureThreshold: 3
+  readinessProbe:
+    httpGet: { path: /readyz, port: http }
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 2
+
+ingest:
+  enabled: true
+  schedule: "*/30 * * * *"
+  timeZone: Etc/UTC
+  suspend: false
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  backoffLimit: 1
+  activeDeadlineSeconds: 900
+  ttlSecondsAfterFinished: 3600
+  # INGEST_TIMEOUT_MS — must finish before activeDeadlineSeconds kills the pod (template enforces).
+  timeoutMs: 780000
+  maxWritesPerRun: 300          # INGEST_MAX_WRITES_PER_RUN (per-run Firestore write cap)
+  sources: ""                   # INGEST_SOURCES (comma separated ids; empty = all enabled)
+  args: ["src/ingest.js", "--once"]
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      # The SAM.gov CSV extract (~240 MB) is stream-parsed; 512Mi leaves headroom.
+      memory: 512Mi
+  # Ingest-only extra NON-secret env.
+  env: {}
+
+networkPolicy:
+  enabled: true
+  # Extra peers allowed to reach the API (same-namespace pods are always allowed),
+  # e.g. an ingress controller:
+  #   - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: ingress-nginx } }
+  apiIngressFrom: []
+  dns:
+    namespaceSelector:
+      kubernetes.io/metadata.name: kube-system
+    podSelector:
+      k8s-app: kube-dns
+  # Internet egress (TCP 443 only). Private, link-local (cloud metadata) and CGNAT ranges are
+  # excluded so a compromised pod cannot reach cluster/VPC services — the app's own SSRF guard
+  # is the first line, this is the second.
+  egressCidrs:
+    - cidr: 0.0.0.0/0
+      except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10]
+  egressPorts: [443]
+  # GKE Workload Identity metadata server (169.254.169.254:80 / 169.254.169.252:988).
+  allowMetadataServer: false
+  # Raw extra egress rules (e.g. an in-cluster OTLP collector).
+  extraEgress: []
+
+# Optional in-cluster Firestore emulator (local clusters only). When enabled the workloads get
+# FIRESTORE_EMULATOR_HOST, GCP_AUTH_MODE=none and FIREBASE_PROJECT_ID=<projectId>.
+firestoreEmulator:
+  enabled: false
+  image:
+    repository: gcr.io/google.com/cloudsdktool/google-cloud-cli
+    tag: 594.0.1-emulators
+    digest: sha256:17b4e7f940db19984c051a321c32f57bf679cb7148835fd16ddc7ce2908a70d8
+    pullPolicy: IfNotPresent
+  # "demo-" projects are emulator-only by Firebase convention (matches tests/emulator).
+  projectId: demo-leta
+  port: 8080
+  resources:
+    requests:
+      cpu: 100m
+      memory: 384Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
