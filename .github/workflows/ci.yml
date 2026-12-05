@@ -17,6 +17,9 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Install Cloud Functions dependencies
+        run: npm install --prefix functions
+
       - name: Check static site partials and registry
         run: npm run site:check
 
