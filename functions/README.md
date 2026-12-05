@@ -21,11 +21,22 @@ Shared rules (job schema, RBAC, pricing) come from [`packages/core`](../packages
 | `createCheckoutSession` / `createBillingPortalSession` | signed in | Stripe Checkout and Billing portal |
 | `stripeWebhook` (HTTP) | Stripe | Subscriptions (plan from the price ID), boosts, Leta Verified → `entitlements/{uid}`; ticket payments |
 | `syncUserRoleClaims` (trigger) | — | `users.role` → claims for self-serve roles only |
-| `platformHousekeeping` (daily) | — | Un-feature expired boosts; close expired jobs (pausing any running boost) |
+| `platformHousekeeping` (daily) | — | Un-feature expired boosts; close expired jobs (pausing any running boost); retry / re-sweep account deletions and purge expired retained data |
 
-Suspended accounts (`users.accountStatus == 'suspended'`) are refused by `clientSaveJobs`, `clientJobAction`, `applyToJob`, `acceptOffer` and `joinLiveSession`. Boost timing (paid days count only while the job is `open`): [data-model.md → Boosts](../docs/platform/data-model.md#boosts). Inputs, outputs and error codes: [data-model.md → Callables](../docs/platform/data-model.md#callable-cloud-functions-httpscallablegetfunctionsapp-us-east1-name).
+Suspended accounts (`users.accountStatus == 'suspended'`) are refused by `clientSaveJobs`, `clientJobAction`, `applyToJob`, `updateApplication`, `acceptOffer`, `createLiveSession`, `joinLiveSession` and `createTicketChannelCall`. Boost timing (paid days count only while the job is `open`): [data-model.md → Boosts](../docs/platform/data-model.md#boosts). Inputs, outputs and error codes: [data-model.md → Callables](../docs/platform/data-model.md#callable-cloud-functions-httpscallablegetfunctionsapp-us-east1-name).
 
-## Mobile app & assistant
+## Mobile app (`lib/platform/accountDeletion.js`, `devices.js`, `push.js`)
+
+| Function | Who | Purpose |
+| --- | --- | --- |
+| `deleteMyAccount` | signed in, not staff, signed in within 5 min | Store-required account deletion (immediate; Stripe cancelled without proration; retention per `/delete-account.html`). Same code: `scripts/staff/delete-account.mjs` for requests by email |
+| `registerDevice` / `unregisterDevice` | signed in | FCM token per device (`users/{uid}/devices`); a token lives under one user only; ≤ 10 devices |
+| `onNotificationCreated` (trigger) | — | Push every new `users/{uid}/notifications` doc via FCM HTTP v1 (default service account; respects `notificationPrefs`; prunes dead tokens) |
+| `onSupportMessageCreated` (trigger) | — | Staff reply on a support ticket → `support.reply` notification to the requester |
+
+Notification fields, push payload, devices and deletion details: [data-model.md](../docs/platform/data-model.md#notifications--push). Push needs the **Firebase Cloud Messaging API (V1)** enabled on the project; no new secret or env var.
+
+## Legacy mobile app & assistant
 
 | Function | Purpose |
 | --- | --- |
@@ -68,7 +79,7 @@ The header format isn't documented in this repo: **check it against Mercury's we
 cd functions
 cp .env.example .env        # Stripe keys + price IDs, SITE_URL, AUTO_APPROVE_CLIENT_JOBS, STAFF_EMAIL_DOMAINS…
 npm install                 # same as `npm run install:functions` from the repo root
-npm test                    # business-rule unit tests
+npm test                    # business-rule unit tests (logic + mobile payloads/deletion plans)
 cd .. && npm run firebase -- deploy --only firestore,storage,functions
 npm run firebase -- functions:artifacts:setpolicy   # keep Artifact Registry under the free 0.5 GB
 ```
@@ -82,5 +93,5 @@ Cost guardrails are set in `index.js` (`memory: 512MiB`, `cpu: 'gcf_gen1'`, `max
 ```bash
 npm run install:functions        # once (from repo root) — provides the firebase CLI the tests run
 npm run install:emulator-tests   # once (from repo root)
-npm run test:emulator            # Firestore + Storage rules, platform + legacy callables, Mercury webhook (Java 21+)
+npm run test:emulator            # Firestore + Storage rules, platform + legacy callables, account deletion, devices, push (FCM mocked), ops scripts, Mercury webhook (Java 21+)
 ```

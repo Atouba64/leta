@@ -83,7 +83,7 @@ export function loadConfig(env = process.env) {
     },
     alerts: {
       enabled: envBool(env, 'ALERTS_ENABLED', true),
-      maxNotificationsPerRun: envInt(env, 'ALERTS_MAX_NOTIFICATIONS_PER_RUN', 50, { min: 0, max: 1000 }),
+      maxNotificationsPerRun: envInt(env, 'ALERTS_MAX_NOTIFICATIONS_PER_RUN', 500, { min: 0, max: 1000 }),
       maxEmailsPerRun: envInt(env, 'ALERTS_MAX_EMAILS_PER_RUN', 25, { min: 0, max: 100 }),
       maxAlertDocs: envInt(env, 'ALERTS_MAX_ALERT_DOCS', 2000, { min: 1, max: 20000 }),
       resendApiKey: envStr(env, 'RESEND_API_KEY', ''),

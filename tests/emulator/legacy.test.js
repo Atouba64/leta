@@ -547,6 +547,32 @@ describe('legacy callables', () => {
     assert.equal(session.partnerDispatcherId, null);
     assert.equal(session.status, 'waiting');
   });
+
+  test('malformed ids are invalid-argument; suspended callers cannot open Live sessions or calls', async () => {
+    await assert.rejects(call('createTicketChannelCall', 'tech1', { role: 'field_tech' }, { ticketId: '../users/tech1' }), rejectsWith(/invalid-argument/));
+    await assert.rejects(call('joinTicketChannelCall', 'tech1', { role: 'field_tech' }, { sessionId: 'a/b' }), rejectsWith(/invalid-argument/));
+    await assert.rejects(call('joinTicketChannelCall', 'tech1', { role: 'field_tech' }, {}), rejectsWith(/invalid-argument/));
+    const sessions = async () => (await adb.collection('live_sessions').where('ticketId', '==', 't1').get()).size;
+    const before = await sessions();
+    await adb.doc('users/tech1').set({ accountStatus: 'suspended' }, { merge: true });
+    await assert.rejects(call('createLiveSession', 'tech1', { role: 'field_tech' }, { ticketId: 't1' }), rejectsWith(/permission-denied/));
+    await assert.rejects(call('createTicketChannelCall', 'tech1', { role: 'field_tech' }, { ticketId: 't1' }), rejectsWith(/permission-denied/));
+    assert.equal(await sessions(), before, 'no session was created');
+  });
+
+  test('letaAgentChat: an empty or oversized message is invalid-argument, not internal', async () => {
+    const saved = { e: process.env.LETA_AGENT_ENABLED, u: process.env.OPENCLAW_URL, t: process.env.OPENCLAW_GATEWAY_TOKEN };
+    Object.assign(process.env, { LETA_AGENT_ENABLED: 'true', OPENCLAW_URL: 'http://127.0.0.1:9', OPENCLAW_GATEWAY_TOKEN: 'test-only' });
+    try {
+      await assert.rejects(call('letaAgentChat', null, {}, { message: '   ' }), rejectsWith(/invalid-argument/));
+      await assert.rejects(call('letaAgentChat', null, {}, { message: 'x'.repeat(100000) }), rejectsWith(/invalid-argument/));
+    } finally {
+      for (const [k, v] of [['LETA_AGENT_ENABLED', saved.e], ['OPENCLAW_URL', saved.u], ['OPENCLAW_GATEWAY_TOKEN', saved.t]]) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+  });
 });
 
 /* ------------------------------------------------------------------ */

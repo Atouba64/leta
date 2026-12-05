@@ -321,3 +321,71 @@ describe('staff & operations', () => {
     await assertFails(deleteDoc(doc(db('founder1', founderClaims), 'audit_log/e1')));
   });
 });
+
+describe('mobile app & account deletion', () => {
+  const auditClaims = { role: 'staff', staffTitle: 'auditor', perms: ['dashboard.view', 'audit.read'] };
+
+  test('a tombstoned uid cannot re-create users/{uid}; others still sign up', async () => {
+    await seed((f) => setDoc(doc(f, 'account_deletions/gone2'), { uid: 'gone2', status: 'completed' }));
+    await assertFails(setDoc(doc(db('gone2'), 'users/gone2'), { role: 'field_tech', email: 'a@b.co' }));
+    await assertSucceeds(setDoc(doc(db('fresh1'), 'users/fresh1'), { role: 'field_tech', email: 'a@b.co', displayName: 'New', termsVersion: '2026-12', termsAcceptedAt: serverTimestamp(), createdAt: serverTimestamp() }));
+  });
+
+  test('account_deletions: clients.manage / audit.read staff read, nobody writes', async () => {
+    await seed((f) => setDoc(doc(f, 'account_deletions/gone2'), { uid: 'gone2', status: 'completed' }));
+    await assertSucceeds(getDoc(doc(db('clients1', clientsClaims), 'account_deletions/gone2')));
+    await seed((f) => setDoc(doc(f, 'staff/audit1'), { uid: 'audit1', active: true }));
+    await assertSucceeds(getDoc(doc(db('audit1', auditClaims), 'account_deletions/gone2')));
+    await assertFails(getDoc(doc(db('support1', supportClaims), 'account_deletions/gone2')));
+    await assertFails(getDoc(doc(db('gone2'), 'account_deletions/gone2')));
+    await assertFails(setDoc(doc(db('founder1', founderClaims), 'account_deletions/x'), { status: 'completed' }));
+    await assertFails(setDoc(doc(db('tech1'), 'account_deletions/tech1'), { status: 'completed' }));
+    await assertFails(deleteDoc(doc(db('founder1', founderClaims), 'account_deletions/gone2')));
+  });
+
+  test('devices: owner reads and deletes, never writes; nobody else reads', async () => {
+    await seed((f) => setDoc(doc(f, 'users/tech1/devices/dev_0123456789abcdef'), { token: 't', platform: 'android', enabled: true }));
+    await assertSucceeds(getDoc(doc(db('tech1'), 'users/tech1/devices/dev_0123456789abcdef')));
+    await assertFails(getDoc(doc(db('client1'), 'users/tech1/devices/dev_0123456789abcdef')));
+    await assertFails(setDoc(doc(db('tech1'), 'users/tech1/devices/dev_new_0123456789ab'), { token: 'x', platform: 'android' }));
+    await assertFails(updateDoc(doc(db('tech1'), 'users/tech1/devices/dev_0123456789abcdef'), { enabled: false }));
+    await assertFails(deleteDoc(doc(db('client1'), 'users/tech1/devices/dev_0123456789abcdef')));
+    await assertSucceeds(deleteDoc(doc(db('tech1'), 'users/tech1/devices/dev_0123456789abcdef')));
+  });
+
+  test('config/mobile is world-readable and never client-writable', async () => {
+    await seed((f) => setDoc(doc(f, 'config/mobile'), { android: { minBuild: 1 } }));
+    await assertSucceeds(getDoc(doc(db(), 'config/mobile')));
+    await assertSucceeds(getDoc(doc(db('tech1'), 'config/mobile')));
+    await assertFails(setDoc(doc(db('founder1', founderClaims), 'config/mobile'), { android: { minBuild: 2 } }));
+    await assertFails(setDoc(doc(db('tech1'), 'config/mobile'), { android: { minBuild: 2 } }));
+    await assertFails(getDoc(doc(db(), 'config/aggregator')), 'other config docs stay private');
+  });
+
+  test('notificationPrefs: known categories with boolean values only', async () => {
+    const me = doc(db('tech1'), 'users/tech1');
+    await assertSucceeds(updateDoc(me, { notificationPrefs: { job_alerts: false, applications: true, support: true, marketing: false }, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(me, { notificationPrefs: { job_alerts: true, applications: true, my_jobs: true, offers: true, tickets: true, messages: true, support: true, live: true, account: true, marketing: false } }));
+    await assertSucceeds(updateDoc(me, { 'notificationPrefs.job_alerts': false }));
+    await assertFails(updateDoc(me, { notificationPrefs: { job_alerts: false, spam: true } }), 'unknown key');
+    await assertFails(updateDoc(me, { 'notificationPrefs.spam': true }), 'unknown key via field path');
+    await assertFails(updateDoc(me, { notificationPrefs: { job_alerts: 'no' } }), 'non-boolean value');
+    await assertFails(updateDoc(me, { notificationPrefs: ['job_alerts'] }), 'not a map');
+    await assertFails(setDoc(doc(db('new9'), 'users/new9'), { role: 'customer', notificationPrefs: { spam: true } }), 'validated on create too');
+  });
+
+  test('city ≤ 80 chars and certifications ≤ 20; the existing web profile writes still pass', async () => {
+    const me = doc(db('tech1'), 'users/tech1');
+    await assertSucceeds(updateDoc(me, { city: 'Lynchburg', certifications: ['CompTIA A+', 'BICSI Installer 1'] }));
+    await assertSucceeds(updateDoc(me, { city: null, certifications: [] }));
+    await assertFails(updateDoc(me, { city: 'x'.repeat(81) }));
+    await assertFails(updateDoc(me, { city: 42 }));
+    await assertFails(updateDoc(me, { certifications: Array.from({ length: 21 }, (_, i) => `Cert ${i}`) }));
+    await assertFails(updateDoc(me, { certifications: 'CompTIA A+' }));
+    // portal-tech.js / portal-client.js profile forms
+    await assertSucceeds(updateDoc(me, { displayName: 'Tia T.', phone: '434-555-0100', state: 'VA', zip: '24501', radiusMiles: 50, skills: ['cabling'], bio: 'Hi', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(db('client1'), 'users/client1'), { companyName: 'Hill City Retail LLC', displayName: 'Pat', phone: '', updatedAt: serverTimestamp() }));
+    // mobile profile form (mobile/src/data/profile.ts) in one write
+    await assertSucceeds(updateDoc(me, { displayName: 'Tia', phone: null, state: 'VA', city: 'Lynchburg', zip: '24501', radiusMiles: 75, skills: ['cabling'], certifications: ['CompTIA A+'], bio: '', notificationPrefs: { job_alerts: true }, updatedAt: serverTimestamp() }));
+  });
+});

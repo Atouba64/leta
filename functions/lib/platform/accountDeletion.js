@@ -15,7 +15,7 @@
  * scripts/staff/delete-account.mjs runs the same code for requests that arrive by email.
  */
 const { HttpsError } = require('firebase-functions/v2/https');
-const { FieldValue, Timestamp } = require('firebase-admin/firestore');
+const { FieldPath, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const logic = require('./logic');
 const { audit, notify, requireAuth } = require('./handlers');
 
@@ -59,7 +59,19 @@ async function getAuthUser(admin, uid) {
   }
 }
 
-const docsOf = async (query) => (await query.limit(MAX_QUERY).get()).docs;
+/** Every doc matching `query`, read in pages of MAX_QUERY (ordered by id, so updated docs aren't re-read). */
+async function docsOf(query) {
+  const out = [];
+  let last = null;
+  for (;;) {
+    let q = query.orderBy(FieldPath.documentId()).limit(MAX_QUERY);
+    if (last) q = q.startAfter(last);
+    const snap = await q.get();
+    out.push(...snap.docs);
+    if (snap.size < MAX_QUERY) return out;
+    last = snap.docs[snap.docs.length - 1];
+  }
+}
 const withIds = (docs) => docs.map((d) => ({ id: d.id, ref: d.ref, ...d.data() }));
 
 /** On-demand (legacy app) records the user takes part in. */
@@ -250,7 +262,7 @@ async function deleteEverything(ctx, uid, { now, pre, prev, markStep, ref }) {
     billing = { stripeCustomerId: ent.stripeCustomerId || null, subscriptionIds, plan: ent.plan || 'free', status: ent.status || null, cancelledSubscriptionIds: billing?.cancelledSubscriptionIds || [] };
     await ref.set({ billing }, { merge: true });
   }
-  if (billing?.stripeCustomerId && !['done', 'skipped-not-configured'].includes(prev?.steps?.stripe)) {
+  if (billing?.stripeCustomerId && prev?.steps?.stripe !== 'done') {
     if (!stripe) {
       await markStep('stripe', 'skipped-not-configured');
     } else {

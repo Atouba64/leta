@@ -180,6 +180,14 @@ function toMillis(value) {
   return NaN;
 }
 
+/** Refuse callers whose users/{uid}.accountStatus is 'suspended' (staff set it with clients.manage). */
+async function assertCallerNotSuspended(uid) {
+  const snap = await db.doc(`users/${uid}`).get();
+  if (snap.exists && snap.data().accountStatus === 'suspended') {
+    throw new HttpsError('permission-denied', SUSPENDED_MESSAGE);
+  }
+}
+
 /** Ops staff: dispatch.manage claim + an active staff/{uid} record (mirrors isOpsAdmin() in the rules). */
 async function isActiveOpsStaff(auth) {
   const core = await loadCore();
@@ -289,6 +297,7 @@ exports.createLiveSession = onCall(async (request) => {
   }
 
   const uid = request.auth.uid;
+  await assertCallerNotSuspended(uid);
   const opsStaff = await isActiveOpsStaff(request.auth);
   const ticketRef = db.collection('tickets').doc(ticketId);
   const sessionRef = db.collection('live_sessions').doc();
@@ -426,9 +435,10 @@ exports.createTicketChannelCall = onCall(async (request) => {
   }
 
   const { ticketId } = request.data || {};
-  if (!ticketId) {
+  if (!validDocId(ticketId)) {
     throw new HttpsError('invalid-argument', 'ticketId required.');
   }
+  await assertCallerNotSuspended(request.auth.uid);
 
   const ticketRef = db.collection('tickets').doc(ticketId);
   const ticketSnap = await ticketRef.get();
@@ -477,6 +487,9 @@ exports.joinTicketChannelCall = onCall(async (request) => {
   }
 
   const { sessionId } = request.data || {};
+  if (!validDocId(sessionId)) {
+    throw new HttpsError('invalid-argument', 'sessionId required.');
+  }
   const sessionRef = db.collection('live_sessions').doc(sessionId);
   const snap = await sessionRef.get();
   if (!snap.exists) {
@@ -907,7 +920,13 @@ exports.letaAgentChat = onCall(async (request) => {
     };
   }
 
-  return handleLetaAgentChat(db, admin.auth(), payload);
+  try {
+    return await handleLetaAgentChat(db, admin.auth(), payload);
+  } catch (err) {
+    // Input problems (empty / too-long message) are the caller's to fix, not an internal error.
+    if (err?.status === 400) throw new HttpsError('invalid-argument', err.message);
+    throw err;
+  }
 });
 
 // Removed (security): onboardEmployee let any signed-in user promote themselves to admin, and

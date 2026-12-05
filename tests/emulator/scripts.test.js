@@ -2,6 +2,7 @@
  * Ops scripts for the mobile app, run as child processes against the emulators:
  *   scripts/mobile/set-mobile-config.mjs      (config/mobile, public-read forced-update/flags doc)
  *   scripts/mobile/seed-reviewer-accounts.mjs (Play reviewer accounts + demo data)
+ *   scripts/staff/delete-account.mjs          (account deletion requested by email)
  * Run: npm test (from tests/emulator) — starts the emulators.
  */
 const { describe, test, before, after } = require('node:test');
@@ -325,5 +326,56 @@ describe('seed-reviewer-accounts', () => {
     const wrongRole = run('seed-reviewer-accounts.mjs', ['--apply', '--out', out()]);
     assert.notEqual(wrongRole.code, 0);
     assert.match(wrongRole.stderr, /expected "customer"/);
+  });
+});
+
+describe('staff delete-account', () => {
+  function runStaff(args, env = {}) {
+    const res = spawnSync(process.execPath, [path.join(root, 'scripts', 'staff', 'delete-account.mjs'), '--project', PROJECT, ...args], {
+      env: { ...process.env, GCLOUD_PROJECT: PROJECT, STRIPE_SECRET_KEY: '', ...env },
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
+    return { code: res.status, out: `${res.stdout}\n${res.stderr}`, stdout: res.stdout, stderr: res.stderr };
+  }
+
+  test('dry run by default; --apply deletes through the shared module; refuses staff and unconfigured Stripe', async () => {
+    await auth.createUser({ uid: 'emailreq1', email: 'emailreq1@example.com', password: 'secret-pass-9' });
+    await db.doc('users/emailreq1').set({ role: 'field_tech', displayName: 'By Email' });
+    await db.doc('users/emailreq1/savedJobs/j1').set({ x: 1 });
+
+    const usage = runStaff([]);
+    assert.notEqual(usage.code, 0);
+    assert.match(usage.stderr, /exactly one of --uid or --email/);
+
+    const dry = runStaff(['--email', 'emailreq1@example.com']);
+    assert.equal(dry.code, 0, dry.out);
+    assert.match(dry.stdout, /Dry run only/);
+    assert.doesNotMatch(dry.stdout, /emailreq1@example\.com/, 'the email is not echoed');
+    assert.equal((await db.doc('users/emailreq1').get()).exists, true);
+    assert.equal((await db.doc('account_deletions/emailreq1').get()).exists, false);
+
+    const applied = runStaff(['--email', 'emailreq1@example.com', '--apply', '--by', 'founder', '--reason', 'Asked by email']);
+    assert.equal(applied.code, 0, applied.out);
+    assert.match(applied.stdout, /Deleted emailreq1/);
+    assert.equal((await db.doc('users/emailreq1').get()).exists, false);
+    await assert.rejects(auth.getUser('emailreq1'), (err) => err.code === 'auth/user-not-found');
+    const t = (await db.doc('account_deletions/emailreq1').get()).data();
+    assert.deepEqual([t.status, t.source, t.reason, t.requestedBy], ['completed', 'staff', 'Asked by email', 'script:founder']);
+    assert.match(runStaff(['--uid', 'emailreq1']).stdout, /already deleted/);
+
+    await auth.createUser({ uid: 'staffreq1', email: 'staffreq1@example.com' });
+    await auth.setCustomUserClaims('staffreq1', { role: 'staff', staffTitle: 'support', perms: [] });
+    const staff = runStaff(['--uid', 'staffreq1', '--apply']);
+    assert.notEqual(staff.code, 0);
+    assert.match(staff.stderr, /staff account/);
+    assert.equal((await auth.getUser('staffreq1')).disabled, false);
+
+    await auth.createUser({ uid: 'payreq1', email: 'payreq1@example.com' });
+    await db.doc('entitlements/payreq1').set({ plan: 'pro', status: 'active', stripeCustomerId: 'cus_x' });
+    const pay = runStaff(['--uid', 'payreq1', '--apply']);
+    assert.notEqual(pay.code, 0);
+    assert.match(pay.stderr, /STRIPE_SECRET_KEY/);
+    assert.equal((await db.doc('entitlements/payreq1').get()).exists, true);
   });
 });
