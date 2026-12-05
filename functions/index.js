@@ -473,7 +473,17 @@ exports.joinTicketChannelCall = onCall(async (request) => {
 // --- Express API (Stripe webhook + health) ---
 const app = express();
 app.set('trust proxy', 1); // trust only Google's front end (last X-Forwarded-For hop) so clients can't spoof req.ip
-app.use(cors({ origin: true }));
+// Browsers may only call this API from Leta's own sites (plus local dev). Requests with no Origin
+// header (server-to-server webhooks, the native mobile app) aren't affected by CORS at all.
+// Override with CORS_ORIGINS="https://a.example,https://b.example" in functions/.env.
+const CORS_ORIGINS = (process.env.CORS_ORIGINS || 'https://leta.repair,https://www.leta.repair,https://auth.leta.repair,https://ops.leta.repair')
+  .split(',').map((o) => o.trim()).filter(Boolean);
+const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+app.use(cors({
+  origin(origin, cb) {
+    cb(null, !origin || CORS_ORIGINS.includes(origin) || LOCAL_ORIGIN.test(origin));
+  },
+}));
 
 app.get('/health', (_req, res) => {
   res.json({ ok: true, service: 'leta-functions' });

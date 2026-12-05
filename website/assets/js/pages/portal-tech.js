@@ -248,7 +248,7 @@ function upsellProHtml(reason) {
   const pro = PLANS.tech_pro_monthly;
   return `<div class="callout callout--accent">${icon('i-sparkles')}<div class="callout__body">
     <p class="callout__title">Go Pro for ${esc(formatPrice(pro))}</p>
-    <p>${reason ? `${esc(reason)} ` : ''}Pro gives you an unlimited tracker, up to ${limitFor({ plan: 'pro', status: 'active' }, 'savedSearches')} saved searches with instant alerts, and saved calculator history.</p>
+    <p>${reason ? `${esc(reason)} ` : ''}Pro gives you an unlimited tracker, up to ${limitFor({ plan: 'pro', status: 'active' }, 'savedSearches')} saved searches with alerts when new matches are found (checked several times a day), and saved calculator history.</p>
     <div class="cluster cluster--sm mt-2"><button type="button" class="btn btn--primary btn--sm" data-act="checkout" data-plan="tech_pro_monthly">Upgrade to Pro</button><a class="btn btn--ghost btn--sm" href="#billing">See plans</a></div>
   </div></div>`;
 }
@@ -1218,7 +1218,7 @@ function renderBilling(main) {
   const vetting = profile().vetting?.status;
   const verifiedState = isVerified() ? 'verified' : vetting === 'requested' || vetting === 'in_review' ? 'review' : (e?.addOns || []).some((a) => a?.plan === 'verified_review') ? 'review' : null;
   main.innerHTML = `
-    ${pageHeader('Plan & billing', 'Leta is free for technicians. Pro adds unlimited tracking and instant alerts.')}
+    ${pageHeader('Plan & billing', 'Leta is free for technicians. Pro adds unlimited tracking and more saved-search alerts.')}
     <div class="stack">
       ${checkoutNotice()}
       ${staffNotice()}
@@ -1234,7 +1234,7 @@ function renderBilling(main) {
           ${pro ? '<span class="price-card__ribbon">Current plan</span>' : ''}
           <h3 class="price-card__name">${esc(monthly.name)}</h3>
           <p class="price-card__price"><span class="price-card__amount">$${monthly.price}</span><span class="price-card__period">/month</span></p>
-          <ul class="price-card__features"><li>Unlimited tracker</li><li>Up to ${limitFor({ plan: 'pro', status: 'active' }, 'savedSearches')} saved searches, instant alerts</li><li>Saved calculator history</li><li>Priority for Leta dispatch work</li></ul>
+          <ul class="price-card__features"><li>Unlimited tracker</li><li>Up to ${limitFor({ plan: 'pro', status: 'active' }, 'savedSearches')} saved searches with alerts</li><li>Saved calculator history</li><li>Priority for Leta dispatch work</li></ul>
           <div class="price-card__cta stack stack--sm">${pro
             ? '<button type="button" class="btn btn--secondary" data-act="portal">Manage billing</button>'
             : `<button type="button" class="btn btn--primary" data-act="checkout" data-plan="tech_pro_monthly">Go Pro — $${monthly.price}/mo</button><button type="button" class="btn btn--secondary" data-act="checkout" data-plan="tech_pro_yearly">Yearly — $${yearly.price}/yr (save ${savePct}%)</button>`}</div>

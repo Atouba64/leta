@@ -3,7 +3,11 @@ import { PROFICIENCY } from '../constants/techSkills';
 import { getUserProfile, updateUserProfile } from './users';
 import { getFirebase } from '../config/firebase';
 
-/** Mirrors web onboarding autofill — applied when tech confirms submission in app */
+/**
+ * Legacy demo profile, written to users/{uid} when the tech confirms submission in the app.
+ * The web form no longer autofills (it only pre-fills email and name from the app link), so this
+ * seed does NOT reflect what the tech actually entered. Follow-up for the app owner: stop writing it.
+ */
 export const ONBOARDING_PROFILE_SEED = {
   headline: 'Atlanta POS, networking and Cradlepoint · 1099',
   bio: 'Metro Atlanta field tech focused on POS, networking, and Cradlepoint installs. I carry a full laptop kit, labeler, Wi-Fi tools, and basic hand tools. Comfortable with partner dispatch rules, POC-only contact, and digital close-out.',

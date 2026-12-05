@@ -14,7 +14,7 @@
 
 1. Tech buys in the portal → Stripe Checkout (`createCheckoutSession({ planId: 'verified_badge' })`).
 2. Webhook → `entitlements/{uid}.verifiedReview = { status: 'paid' }` and `users/{uid}.vetting = { status: 'requested' }` + an in-app notification.
-3. Staff with `techs.vet` (Tech Success title) review in the staff console and set `users/{uid}.verified = true` (Firestore rules let only `techs.vet` staff write `verified`/`vetting`).
+3. Staff with `techs.vet` (Tech Success title) review in the staff console and set `users/{uid}.verified = true` (Firestore rules let only `techs.vet` staff write `verified`/`vetting`). The badge lives only on `users/{uid}.verified` — there is no `entitlements.verified`. Reviewer notes go to staff-only `staff_notes/{uid}.vettingNotes`; the tech can read `users/{uid}`, so the rules reject a `notes` key inside `vetting`.
 4. Applications carry `techVerified`; clients see a ✓ badge; Leta dispatch prefers Verified techs.
 
 ## Why techs pay

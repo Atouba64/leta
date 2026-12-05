@@ -16,6 +16,7 @@
     "aggregator:start": "npm start --prefix services/aggregator",
     "aggregator:docker": "docker build -f services/aggregator/Dockerfile -t leta-aggregator:local .",
     "staff:bootstrap": "node scripts/staff/bootstrap-founder.mjs",
+    "staff:migrate-notes": "node scripts/staff/migrate-staff-notes.mjs",
     "install:emulator-tests": "npm install --prefix tests/emulator",
     "start": "npm run start --prefix app",
     "start:go": "npm run start:go --prefix app",

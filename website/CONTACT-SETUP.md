@@ -18,14 +18,14 @@ Tawk’s round floating bubble is hidden. Set `showTawkBubble: true` in [`contac
 3. Config: `tawkPropertyId`, `tawkWidgetId`, `chatLabel` in [`contact-config.js`](./contact-config.js).
 4. Optional: enable **Hide widget on load** in Tawk → Widget Behavior so only our button shows.
 
-### Netlify forms
+### Forms
 
-1. [Netlify → leta-tech → Forms](https://app.netlify.com/projects/leta-tech/forms)
-2. **Form notifications → Email** for each form:
-   - **`contact`** — general inquiries ([`contact.html`](./contact.html))
-   - **`tech-onboarding`** — technician applications ([`tech-onboarding.html`](./tech-onboarding.html)); route to `techs@leta.repair`  
-     Operator notes + third-party options: [`TECH-ONBOARDING-OPTIONS.md`](./TECH-ONBOARDING-OPTIONS.md)  
-     Recruit playbook (Google Voice, TikTok, referrals): [`recruit/RECRUIT-PLAYBOOK.md`](./recruit/RECRUIT-PLAYBOOK.md)
+1. **`contact`** — general inquiries ([`contact.html`](./contact.html)). Submitted to **Netlify Forms** ([`contact-form.js`](./contact-form.js) posts to `/`). Turn on [Netlify → leta-tech → Forms](https://app.netlify.com/projects/leta-tech/forms) → **Form notifications → Email**.
+2. **`tech-onboarding`** — technician applications ([`tech-onboarding.html`](./tech-onboarding.html)). [`tech-onboarding-form.js`](./tech-onboarding-form.js) validates every step in the browser (the form is `novalidate`; phone needs 10 digits, or 11 starting with 1) and posts to the Cloud Function **`POST /api/tech/onboard`**, not to Netlify. Applications are stored in Firestore `technician_applications` (plus `mailing_list`) and reviewed in the staff console → **Technician vetting** (`techs.vet`). No email is sent, so a Netlify notification for this form won't fire for normal submissions — check the console (or add an email step to the function) instead.  
+   Operator notes + third-party options: [`TECH-ONBOARDING-OPTIONS.md`](./TECH-ONBOARDING-OPTIONS.md)  
+   Recruit playbook (Google Voice, TikTok, referrals): [`recruit/RECRUIT-PLAYBOOK.md`](./recruit/RECRUIT-PLAYBOOK.md)
+
+On success both pages reload with `?success=1` and a fragment (`#contact-form` / `#tech-onboarding-form`) that lands on the form, and focus moves to the confirmation message.
 
 ---
 
@@ -116,7 +116,8 @@ bookingUrl: "https://cal.com/yourname/intro",
 
 ## 5. Quick checklist
 
-- [ ] Netlify form email notification on
+- [ ] Netlify form email notification on (`contact`)
+- [ ] Someone checks staff console → Technician vetting for new tech applications
 - [ ] Cloudflare or Zoho: `hello@`, `partners@`, `techs@` working
 - [ ] Tawk `tawkPropertyId` set (optional but best for live chat)
 - [ ] Cal.com `bookingUrl` set

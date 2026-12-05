@@ -736,7 +736,7 @@ async function saveSearch() {
   if (quota.remaining <= 0) {
     const dlg = openModal({
       title: 'Saved search limit reached',
-      body: `<p>Your plan includes ${quota.limit} saved ${quota.limit === 1 ? 'search' : 'searches'}. <strong>Tech Pro</strong> gives you 25 saved searches with instant alerts, unlimited tracker items and priority dispatch for $12/mo.</p>
+      body: `<p>Your plan includes ${quota.limit} saved ${quota.limit === 1 ? 'search' : 'searches'}. <strong>Tech Pro</strong> gives you 25 saved searches with alerts when new matches are found (checked several times a day), unlimited tracker items and priority dispatch for $12/mo.</p>
         <p class="text-sm text-muted">You can also replace an existing saved search from your portal.</p>`,
       foot: `<a class="btn btn--ghost" href="${isSignedIn() ? '/app/tech/#alerts' : '/pricing.html'}">${isSignedIn() ? 'Manage saved searches' : 'See plans'}</a><button type="button" class="btn btn--primary" data-upgrade>Upgrade to Pro</button>`,
     });

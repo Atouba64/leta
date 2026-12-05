@@ -11,6 +11,7 @@
  * Staff accounts are separate from customer/technician accounts: use a work email that has
  * no Leta client or technician profile.
  */
+import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -56,6 +57,22 @@ try {
     process.exit(1);
   }
   console.log(`Found existing account ${user.uid}`);
+  const staffDoc = await db.doc(`staff/${user.uid}`).get();
+  if (!staffDoc.exists) {
+    // Leta didn't create this login (sign-up is open), so someone else may know its password or own a
+    // linked Google/phone sign-in. Take it over before granting founder claims — same as staffInvite's
+    // resetForeignCredentials(): random password, other providers + second factors removed, signed out.
+    const providers = [...new Set((user.providerData || []).map((p) => p.providerId).filter((p) => p && p !== 'password'))];
+    await auth.updateUser(user.uid, {
+      password: randomBytes(32).toString('base64url'),
+      emailVerified: false,
+      displayName: values.name,
+      ...(providers.length ? { providersToUnlink: providers } : {}),
+      ...(user.multiFactor?.enrolledFactors?.length ? { multiFactor: { enrolledFactors: null } } : {}),
+    });
+    await auth.revokeRefreshTokens(user.uid);
+    console.log('Existing login secured: password reset, other sign-in methods removed, signed out everywhere.');
+  }
 } catch (err) {
   if (err.code !== 'auth/user-not-found') throw err;
   user = await auth.createUser({ email, displayName: values.name });

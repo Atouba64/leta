@@ -15,9 +15,9 @@ Prices are starting points to test, not commitments. Last reviewed 2026-12-04.
 | 2 | **Leta Managed SLA retainer** | Multi-site clients | from $299/mo | Sales-led (invoice) | [03](03-managed-dispatch.md) |
 | 3 | **Tech Pro** subscription | Technicians | $12/mo or $99/yr | ✅ Plans, checkout, webhook, entitlements, feature gates | [01](01-technician-pro.md) |
 | 4 | **Leta Verified** badge | Technicians | $39 one-time review | ✅ Checkout → vetting queue in staff console | [05](05-leta-verified.md) |
-| 5 | **Job Boost** | Clients | $29 per job / 14 days | ✅ Checkout → featured flag → housekeeping expiry | [02](02-client-posting.md) |
+| 5 | **Job Boost** | Clients | $29 per job / 14 days live | ✅ Checkout → featured flag (days count only while the job is live) → housekeeping expiry | [02](02-client-posting.md) |
 | 6 | **Business** plan | Clients | $79/mo | ✅ Unlimited active jobs, 500-row imports | [02](02-client-posting.md) |
-| 7 | **Government Bid Desk** | Small IT firms (incl. techs with an LLC) | $49/mo | ✅ Plan + gated alerts; curation is a staff workflow | [04](04-government-bid-desk.md) |
+| 7 | **Government Bid Desk** | Small IT firms (incl. techs with an LLC) | $49/mo | ✅ Plan, SAM.gov feed, 25 saved searches; curation is a staff workflow. Alerts don't reach Bid Desk yet (the aggregator alert job only sends to `plan == 'pro'`) | [04](04-government-bid-desk.md) |
 | 8 | **Partner referrals & affiliates** | Partners | per signup / per sale | 📄 Plan only (needs partner agreements) | [06](06-partnerships-and-affiliates.md) |
 | 9 | **Enterprise data & white label** | MSPs, staffing firms | from $500/mo | 📄 Plan only | [07](07-enterprise-and-data.md) |
 | 10 | **Training & certification** | Technicians | affiliate / course fees | 📄 Plan only | [08](08-training-and-certification.md) |
@@ -41,9 +41,9 @@ Unit economics, Stripe fees and break-even math: [unit-economics.md](unit-econom
 ## Turning payments on (checklist)
 
 1. Stripe Dashboard → **Product catalog**: create one product + price per plan in `pricing.js` (monthly/yearly recurring prices for subscriptions, one-time for Boost and Verified).
-2. Put the Price IDs and keys in `functions/.env` (see `functions/.env.example`): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_TECH_PRO_MONTHLY`, `STRIPE_PRICE_TECH_PRO_YEARLY`, `STRIPE_PRICE_CLIENT_BOOST`, `STRIPE_PRICE_CLIENT_BUSINESS_MONTHLY`, `STRIPE_PRICE_BID_DESK_MONTHLY`, `STRIPE_PRICE_VERIFIED_BADGE`.
-3. Stripe → **Webhooks** → endpoint `https://us-east1-leta-e7d8d.cloudfunctions.net/stripeWebhook`, events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.created|updated|deleted`, `payment_intent.succeeded`.
-4. Stripe → **Billing → Customer portal**: enable cancel, switch plan, update payment method.
+2. Put the Price IDs and keys in `functions/.env` (see `functions/.env.example`): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_TECH_PRO_MONTHLY`, `STRIPE_PRICE_TECH_PRO_YEARLY`, `STRIPE_PRICE_CLIENT_BOOST`, `STRIPE_PRICE_CLIENT_BUSINESS_MONTHLY`, `STRIPE_PRICE_BID_DESK_MONTHLY`, `STRIPE_PRICE_VERIFIED_BADGE`. The four **subscription** price IDs must all be set in production, not only to sell the plan: the webhook works out a subscription's plan from its current price ID (never from checkout metadata), and a subscription billed at a price that isn't in these variables loses its plan on its next event. If you rotate a price, move existing subscribers to the new price in Stripe before replacing the ID.
+3. Stripe → **Webhooks** → endpoint `https://us-east1-leta-e7d8d.cloudfunctions.net/stripeWebhook`, events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.created|updated|deleted`, `payment_intent.succeeded`. (Each `customer.subscription.*` event re-reads the subscription from Stripe, one extra API call per event.)
+4. Stripe → **Billing → Customer portal**: enable cancel and update payment method. If you enable **switch plan**, list only prices that are in the `STRIPE_PRICE_*` variables above — e.g. Tech Pro monthly ↔ yearly. Entitlements follow the new price in both directions (an upgrade grants the new plan, a downgrade removes the old one), but a switch to any price Leta doesn't map ends the customer's plan. Don't offer cross-audience switches (e.g. Tech Pro ↔ Business) unless that's intended.
 5. Deploy functions. Until a price ID is set, the UI shows "Payments are coming soon" for that plan (callable returns `failed-precondition`).
 6. Test in Stripe test mode with card `4242 4242 4242 4242`, then switch keys to live.
 

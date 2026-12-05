@@ -55,6 +55,7 @@ export {
   limit,
   onSnapshot,
   serverTimestamp,
+  deleteField,
   writeBatch,
   Timestamp,
   getCountFromServer,

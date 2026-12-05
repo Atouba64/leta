@@ -23,3 +23,15 @@ condition = "AND"
 paths = ['''^website/''']
 regexTarget = "match"
 regexes = ['''AIza[0-9A-Za-z_\-]{35}''']
+
+# Azure built-in role definition IDs are public constants published by Microsoft
+# (Key Vault Secrets User / Key Vault Secrets Officer), not credentials. Commit 9671279 held them
+# in variables whose names tripped generic-api-key; the current files use neutral names, but the
+# full-history scan still sees the old commit. Allowlisted only for these exact GUIDs in infra/bicep.
+[[allowlists]]
+description = "Public Azure built-in role definition IDs in Bicep"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^infra/bicep/''']
+regexTarget = "match"
+regexes = ['''4633458b-17de-408a-b874-0445c86b69e6''', '''b86a8fe4-44ce-4948-aee5-eccb2c155cd7''']

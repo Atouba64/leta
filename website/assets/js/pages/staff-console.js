@@ -1368,10 +1368,20 @@ function openClientSheet(u, onChange) {
     setBusy(btn, true);
     try {
       if (notesChanged) await writeStaffNotes(u.id, notes);
-      if (statusChanged) {
-        // Rules: clients.manage may change only accountStatus, updatedAt on users/{uid}.
-        await fb.updateDoc(docRef('users', u.id), { accountStatus, updatedAt: fb.serverTimestamp() });
-        u.accountStatus = accountStatus;
+      // Legacy accountNotes/flags on users/{uid} are readable by the client: once they're safely in
+      // staff_notes, strip them. Rules let clients.manage change accountStatus + updatedAt and only
+      // *delete* (never set) accountNotes/flags.
+      const stripLegacy = notesChanged && (u.accountNotes !== undefined || u.flags !== undefined);
+      if (statusChanged || stripLegacy) {
+        const patch = { updatedAt: fb.serverTimestamp() };
+        if (statusChanged) patch.accountStatus = accountStatus;
+        if (stripLegacy) Object.assign(patch, { accountNotes: fb.deleteField(), flags: fb.deleteField() });
+        await fb.updateDoc(docRef('users', u.id), patch);
+        if (statusChanged) u.accountStatus = accountStatus;
+        if (stripLegacy) {
+          delete u.accountNotes;
+          delete u.flags;
+        }
       }
       toast(statusChanged && accountStatus === 'suspended' ? 'Account suspended.' : 'Client updated.', { type: 'success' });
       dlg.close();
@@ -1464,7 +1474,7 @@ function wireTicketNotes(root, ticket) {
     (snap) => {
       if (!ta.isConnected) return;
       savedText = snap.exists() ? snap.data().text || '' : '';
-      // One-time carry-over of legacy ticket.internalNotes (the old field can't be cleared from here).
+      // One-time carry-over of legacy ticket.internalNotes (stripped from the ticket doc on save).
       const legacy = !savedText && ticket.internalNotes;
       ta.value = legacy ? ticket.internalNotes : savedText;
       help.textContent = legacy ? 'Carried over from the old ticket field — saving stores it as a staff-only note.' : 'Up to 4,000 characters.';
@@ -1490,6 +1500,15 @@ function wireTicketNotes(root, ticket) {
     try {
       await fb.setDoc(ref, { text, updatedAt: fb.serverTimestamp(), updatedBy: session.uid }, { merge: true });
       savedText = text;
+      if (ticket.internalNotes !== undefined && allowed('support.handle')) {
+        // The legacy field sits on the requester-readable ticket doc; rules allow support.handle to delete it.
+        try {
+          await fb.updateDoc(docRef('support_tickets', ticket.id), { internalNotes: fb.deleteField(), updatedAt: fb.serverTimestamp() });
+          delete ticket.internalNotes;
+        } catch (stripErr) {
+          console.warn('[staff] legacy internalNotes strip', stripErr?.code || stripErr);
+        }
+      }
       help.textContent = 'Up to 4,000 characters.';
       toast('Internal notes saved.', { type: 'success' });
     } catch (err) {
@@ -2012,7 +2031,10 @@ function openInvite(assignable, onDone) {
       }
       dlg.close();
       toast(mailed ? `Invite sent — ${name} will get an email to set their password.` : `${name} was added, but the password email failed. Ask them to use “Forgot password” on the sign-in page.`, { type: mailed ? 'success' : 'warning', timeout: 9000 });
-      if (!res?.created) toast('That email already had a staff login — their title was updated.', { type: 'info' });
+      // created:false means an Auth account Leta didn't create already used this email. staffInvite
+      // reset its password, unlinked other sign-in providers and signed it out everywhere before
+      // granting staff access, so the invitee must set a password from the email.
+      if (res && res.created === false) toast('An existing login already used that email. It was secured (password reset, other sign-in methods removed, signed out everywhere) before staff access was granted.', { type: 'info', timeout: 9000 });
       onDone?.();
     } catch (e2) {
       err.textContent = friendlyError(e2);

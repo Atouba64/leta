@@ -17,8 +17,8 @@ Leta's original business, unchanged: a client asks Leta for IT work, Leta quotes
 
 - Client: 4-hour POS refresh at 2 stores. Tech rate $40/hr + 1 trip charge $25 → **$185** to the tech.
 - Price at 25% margin: $185 ÷ 0.75 = **$246.67**, quoted at $249.
-- Stripe card fee: 2.9% + $0.30 = $7.52 → Leta net **$56.48** (22.7%).
-- ACH (0.8%, $5 cap) instead of card → fee $1.99 → net **$62.01**. Push invoices to ACH for B2B.
+- Stripe card fee: 2.9% + $0.30 = $7.52; Connect payout fee: 0.25% × $185 + $0.25 = $0.71 → Leta net **$55.77** (22.4%), plus $2/month per active payout account (same assumptions as [unit-economics.md](unit-economics.md)).
+- ACH (0.8%, $5 cap) instead of card → fee $1.99 (+ the same $0.71 payout fee) → net **$61.30** (24.6%). Push invoices to ACH for B2B.
 
 ## How the aggregator feeds dispatch
 

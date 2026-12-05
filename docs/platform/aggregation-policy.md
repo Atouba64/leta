@@ -32,7 +32,14 @@ This is the founder-requested "way around the login wall", done legally: the val
 
 ## URL import (clients)
 
-Clients can import a job from a **public** URL. The aggregator fetches only that page, only when the client asks, with SSRF protection, and reads schema.org `JobPosting` data. Login-walled hosts (Field Nation, WorkMarket, …) are refused with `422 login_walled`, and the UI asks the client to paste the text instead. The import creates a new Leta job owned by the client; the original link is kept for reference only.
+Clients can import a job from a **public** URL. The aggregator fetches only that page, only when the client asks, with SSRF protection, and reads schema.org `JobPosting` data. Login-walled hosts (Field Nation, WorkMarket, …) are refused with `422 login_walled` before any request is made, and the UI asks the client to paste the text instead. The import creates a new Leta job owned by the client; the original link is kept for reference only.
+
+Which hosts count as login-walled comes from each `launchpad_only` / `login_required` registry entry's **match hosts**, built by `scripts/registry/build-registry.mjs`. Match hosts must belong to the walled platform itself, so these are deliberately *not* matched (pages on them are public and can be imported):
+
+- an organisation's main website when the entry's homepage is just an informational page there (defense primes, university and government procurement offices: e.g. `lockheedmartin.com`, `leidos.com`, `sbsd.virginia.gov`) — their supplier portals are matched through the entry's signup/search URLs or explicit overrides instead;
+- shared multi-tenant hosts (Jaggaer/SciQuest, Podio, Workday, NEOGOV, iCIMS, Google Forms…) and bare `.edu` / `.gov` / `.mil` parent domains. Matching one tenant on a shared host (e.g. a `?CustOrg=` portal) would need a dedicated rule.
+
+Known gap: the login-wall check runs on the URL the client submits; a redirect hop that lands on a walled host is not re-checked yet (the SSRF checks do run on every hop).
 
 ## Government sources
 

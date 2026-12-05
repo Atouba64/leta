@@ -215,7 +215,7 @@ async function saveToTracker(btn) {
   if (quota.remaining <= 0) {
     const dlg = openModal({
       title: 'Your tracker is full',
-      body: `<p>The free plan tracks up to ${quota.limit} tickets and applications. <strong>Tech Pro</strong> ($12/mo or $99/yr) gives you unlimited tracking, calculator history, 25 saved searches with instant alerts and priority dispatch.</p>`,
+      body: `<p>The free plan tracks up to ${quota.limit} tickets and applications. <strong>Tech Pro</strong> ($12/mo or $99/yr) gives you unlimited tracking, calculator history, 25 saved searches with alerts when new matches are found and priority dispatch.</p>`,
       foot: '<a class="btn btn--ghost" href="/app/tech/#tracker">Manage tracker</a><button type="button" class="btn btn--primary" data-upgrade>Upgrade to Pro</button>',
     });
     dlg.foot.querySelector('[data-upgrade]').addEventListener('click', async (e) => {

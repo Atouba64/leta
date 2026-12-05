@@ -95,8 +95,8 @@ export default function TechOnboardingScreen() {
         <LetaButton title="Open full application" variant="secondary" onPress={openWebForm} />
         {formOpened ? (
           <Text style={styles.opened}>
-            Form opened with your email — all six steps are pre-filled. Review, tap Submit on the last step, then confirm
-            below.
+            Form opened with your email and name filled in. Complete the six short steps, tap Submit on the last one, then
+            confirm below.
           </Text>
         ) : null}
       </LetaCard>

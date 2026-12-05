@@ -213,10 +213,14 @@ function boostPending(job) {
 }
 
 const BOOST_PENDING_TEXT = 'Boost starts when the job is approved';
+/** Paid boost days are parked while a job isn't live (in review, draft, closed or expired). */
+function boostPendingText(job) {
+  return ['pending_review', 'draft'].includes(job?.status) ? BOOST_PENDING_TEXT : 'Boost resumes when the job is live again';
+}
 
 function boostBadge(job) {
   if (isBoosted(job)) return `<span class="badge badge--accent">${icon('i-star', 'icon--sm')}Boosted${job.featuredUntil ? ` until ${esc(formatDate(job.featuredUntil))}` : ''}</span>`;
-  if (boostPending(job)) return `<span class="badge badge--warning">${icon('i-clock', 'icon--sm')}${BOOST_PENDING_TEXT}</span>`;
+  if (boostPending(job)) return `<span class="badge badge--warning">${icon('i-clock', 'icon--sm')}${boostPendingText(job)}</span>`;
   return '';
 }
 
@@ -1617,7 +1621,7 @@ function renderBilling(main) {
   // boosts whose job isn't loaded.
   const boostedJobs = (S.jobs || []).filter((j) => isBoosted(j) || boostPending(j));
   const boosts = [
-    ...boostedJobs.map((j) => ({ title: j.title, when: boostPending(j) ? BOOST_PENDING_TEXT : j.featuredUntil ? `until ${formatDate(j.featuredUntil)}` : 'Active' })),
+    ...boostedJobs.map((j) => ({ title: j.title, when: boostPending(j) ? boostPendingText(j) : j.featuredUntil ? `until ${formatDate(j.featuredUntil)}` : 'Active' })),
     ...(e?.addOns || [])
       .filter((a) => a?.plan === 'boost' && (!a.until || new Date(a.until) > new Date()) && !(S.jobs || []).some((j) => j.id === a.jobId))
       .map((a) => ({ title: a.jobId || 'Job', when: a.until ? `until ${formatDate(a.until)}` : 'Active' })),

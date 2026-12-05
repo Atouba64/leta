@@ -13,17 +13,22 @@
 
 ```bash
 # Node 22+
-npm run dev                 # build the site and serve http://localhost:5173
-npm test                    # core library + Cloud Functions unit tests
-npm run install:emulator-tests && npm run test:emulator   # rules + callables on Firebase emulators (Java 21+)
+npm run install:functions        # Cloud Functions deps (firebase-functions/admin) + the firebase CLI used by tests and deploys
+npm run install:emulator-tests   # emulator test deps (tests/emulator)
+npm run dev                      # build the site and serve http://localhost:5173
+npm test                         # core library + Cloud Functions + aggregator unit tests (needs install:functions)
+npm run test:emulator            # rules + callables on Firebase emulators (Java 21+; needs both installs above)
 ```
+
+`packages/core` and `services/aggregator` have no dependencies, so `npm run test:core` and `npm run test:aggregator` work without any install.
 
 | Task | Command |
 | --- | --- |
+| Install Cloud Functions deps (needed for tests, emulators, deploys) | `npm run install:functions` |
 | Build the site (partials + core copy) | `npm run site:build` |
 | Check generated files are current (CI) | `npm run site:check` |
 | Rebuild the source registry from research data | `npm run registry:build` |
-| Create the first founder staff account | `npm run staff:bootstrap -- --email you@leta.repair --name "Your Name"` |
+| Create the first founder staff account (read [staff-console.md](docs/platform/staff-console.md#first-time-setup-founder) first) | `npm run staff:bootstrap -- --email you@leta.repair --name "Your Name"` |
 | Deploy Firestore/Storage rules + functions | `npm run firebase -- deploy --only firestore,storage,functions` |
 | Mobile app | `npm run install:app && npm start` |
 
