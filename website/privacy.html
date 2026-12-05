@@ -174,7 +174,7 @@
                 <strong>Technician profile</strong>: skills, certifications, coverage area, availability, rates, and, if you choose
                 verification, identity, credential and insurance documents.
               </li>
-              <li><strong>Client details</strong>: company name, sites, job posts, imported job files and links, team members you invite.</li>
+              <li><strong>Client details</strong>: company name, sites, job posts, and imported job files and links.</li>
               <li><strong>Jobs and applications</strong>: saved jobs, applications, messages, Launchpad progress and tracker entries.</li>
               <li><strong>Contact forms and chat</strong>: what you send us through the contact form, email, text, phone or chat.</li>
               <li><strong>Payments</strong>: plan, billing history and the last digits of your card, as reported by Stripe. We never see or store full card numbers.</li>
@@ -212,8 +212,8 @@
 
             <h2 id="sharing">When we share information</h2>
             <ul>
-              <li><strong>Between marketplace users</strong>: when you apply to a job, the client sees your profile and application; when you post a job, technicians see the job details you publish.</li>
-              <li><strong>Managed-dispatch clients</strong>: the assigned technician's name and the information needed to complete the visit.</li>
+              <li><strong>Between marketplace users</strong>: when you apply to a job, the client who posted it sees your application and the profile details attached to it (name, skills, certifications, home city and state, and verification status); when you post a job, technicians see the job details you publish.</li>
+              <li><strong>Managed-dispatch tickets</strong>: the client sees the assigned technician's name and the information needed to complete the visit, and the assigned technician sees the site and contact details for that ticket. Other technicians can't open it.</li>
               <li><strong>Service providers</strong> who process data for us under contract (listed below).</li>
               <li><strong>Legal reasons</strong>: to comply with law or valid legal process, or to protect rights, safety and property.</li>
               <li><strong>Business transfers</strong>: if Leta is involved in a merger or sale, data may transfer subject to this policy.</li>
@@ -275,7 +275,9 @@
 
             <h2 id="security">Security</h2>
             <p>
-              We use encryption in transit (HTTPS), access controls and least-privilege permissions, and rely on providers with strong
+              We use encryption in transit (HTTPS) and role-based access rules in our database and file storage: for example,
+              technicians can open only the tickets they're assigned to, ticket photos and files are limited to the people on that
+              ticket and Leta staff, and internal staff notes are visible only to Leta staff. We rely on providers with established
               security programs. No system is perfectly secure; if we learn of a breach that affects you, we'll notify you as required by
               law.
             </p>

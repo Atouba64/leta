@@ -8,6 +8,7 @@
  *   - Pasted text of a single work order
  * URL import (fetching a public page) is done server-side by the aggregator service.
  */
+import { grossPay } from './calculator.js';
 import { fnv1a64 } from './hash.js';
 import { contentHash, createJob, jobDocId } from './schema.js';
 import { parseTicketText } from './ticketParser.js';
@@ -134,20 +135,52 @@ export function draftsFromRecords(rows, mapping, { clientId = null, sourceLabel 
     drafts.push(toDraft(input, { clientId, sourceLabel }));
   });
   if (rows.length > IMPORT_LIMITS.maxRows) errors.push({ row: null, message: `Only the first ${IMPORT_LIMITS.maxRows} rows were imported.` });
-  return { drafts, errors };
+  return { drafts: uniqueDraftIds(drafts), errors };
 }
 
-function toDraft(input, { clientId, sourceLabel }) {
+/**
+ * Turn a createJob input into a reviewable client draft (status 'draft', sourceId 'leta-client').
+ * Ids are deterministic, so re-importing the same file yields the same ids.
+ */
+export function toDraft(input, { clientId = null, sourceLabel = 'Import' } = {}) {
   const job = createJob({ ...input, sourceId: 'leta-client', sourceName: 'Leta', status: 'draft', applyMode: 'leta' });
   job.import = { label: sourceLabel, originalExternalId: input.externalId || null, originalUrl: input.externalUrl || null };
   job.clientId = clientId;
   // Imported jobs are recreated on Leta: the external URL is kept for reference only.
   job.externalUrl = null;
+  // Without a work-order id, identify the row by everything that tells two sites/visits apart:
+  // a store rollout often repeats the same title, city and date on every row and differs only by
+  // street address / ZIP; two pasted tickets may share a title and town but not their text.
+  const ref = input.externalId || fnv1a64([
+    job.title,
+    input.locationText || '',
+    job.location.city || '',
+    job.location.state || '',
+    job.location.zip || '',
+    job.schedule.startDate || '',
+    job.schedule.endDate || '',
+    input.externalUrl || '',
+    fnv1a64(input.description || ''),
+  ].join('|'));
   // Scope ids per client so two clients importing the same work-order number never collide.
-  const ref = input.externalId || fnv1a64(`${job.title}|${job.location.city}|${job.schedule.startDate}`);
   job.id = jobDocId('leta-client', fnv1a64(`${clientId || 'anon'}|${ref}`));
   job.contentHash = contentHash(job);
   return job;
+}
+
+/**
+ * Within one import, give a repeated id (identical rows, or a work-order number listed twice) a
+ * stable ordinal suffix. The portal de-duplicates drafts by id, so a collision would silently
+ * drop rows; the suffix keeps every row while staying deterministic for the same file.
+ */
+function uniqueDraftIds(drafts) {
+  const seen = new Map();
+  for (const draft of drafts) {
+    const n = (seen.get(draft.id) || 0) + 1;
+    seen.set(draft.id, n);
+    if (n > 1) draft.id = jobDocId('leta-client', fnv1a64(`${draft.id}#${n}`));
+  }
+  return drafts;
 }
 
 /** CSV text → { headers, mapping, unmapped, drafts, errors } */
@@ -176,11 +209,14 @@ export function jobPostingToInput(ld) {
   const unit = String(sv.unitText || salary?.unitText || '').toUpperCase();
   const employment = [].concat(ld.employmentType || []).join(' ').toUpperCase();
   const identifier = typeof ld.identifier === 'object' ? ld.identifier?.value : ld.identifier;
+  const text = (v) => (typeof v === 'string' || typeof v === 'number' ? normalizeWhitespace(String(v)) : '');
   return {
     title: ld.title || ld.name || '',
     description: ld.description || '',
     externalId: identifier != null ? String(identifier) : null,
     externalUrl: ld.url || null,
+    // Full address line (street included) so two postings with the same title and city stay distinct.
+    locationText: [text(addr.streetAddress), [text(addr.addressLocality), text(addr.addressRegion)].filter(Boolean).join(', '), text(addr.postalCode)].filter(Boolean).join(' '),
     postedAt: ld.datePosted || null,
     expiresAt: ld.validThrough || null,
     kind: employment.includes('CONTRACTOR') || employment.includes('TEMPORARY') ? 'contract' : employment.includes('FULL_TIME') || employment.includes('PART_TIME') ? 'job' : undefined,
@@ -218,7 +254,7 @@ export function importJson(text, { clientId = null, sourceLabel = 'JSON import' 
   }
   const postings = findJobPostings(data);
   if (postings.length) {
-    return { drafts: postings.slice(0, IMPORT_LIMITS.maxRows).map((p) => toDraft(jobPostingToInput(p), { clientId, sourceLabel })), errors: [] };
+    return { drafts: uniqueDraftIds(postings.slice(0, IMPORT_LIMITS.maxRows).map((p) => toDraft(jobPostingToInput(p), { clientId, sourceLabel }))), errors: [] };
   }
   const list = Array.isArray(data) ? data : Array.isArray(data?.jobs) ? data.jobs : Array.isArray(data?.data) ? data.data : [data];
   const objects = list.filter((o) => o && typeof o === 'object');
@@ -229,18 +265,34 @@ export function importJson(text, { clientId = null, sourceLabel = 'JSON import' 
   return draftsFromRecords(rows, mapping, { clientId, sourceLabel });
 }
 
+/**
+ * Blended ticket → per-job pay: the guaranteed base fee as the minimum and, when the ticket gives
+ * an hours estimate, the estimated total (same math as the calculator, incl. any hours cap) as the
+ * maximum — e.g. "$100 for the first 2 hours, then $40/hr", est 3 h → $100–$140 per job.
+ * Returns undefined for non-blended tickets so the normal text parsing applies.
+ */
+function blendedPay(parsed) {
+  const b = parsed.payType === 'blended' ? parsed.blended : null;
+  if (!b || !Number.isFinite(b.baseAmount)) return undefined;
+  const total = parsed.estHours != null
+    ? grossPay({ payType: 'blended', blended: b, estHours: parsed.estHours, maxHours: parsed.maxHours })
+    : null;
+  return { min: b.baseAmount, max: total != null && total > b.baseAmount ? Math.round(total * 100) / 100 : null, period: 'job' };
+}
+
 /** Pasted work-order text → one draft. */
 export function importText(text, { clientId = null } = {}) {
   const parsed = parseTicketText(text);
   if (!parsed.title) return { drafts: [], errors: [{ row: null, message: 'Could not find a title — add a first line describing the job.' }], parsed };
-  const amountText = parsed.payType === 'blended' && parsed.blended
-    ? `$${parsed.blended.baseAmount} for first ${parsed.blended.baseHours} hours then $${parsed.blended.hourlyAfter}/hr`
-    : parsed.amount != null ? `$${parsed.amount}${parsed.payType === 'hourly' ? '/hr' : ' flat'}` : '';
+  const amountText = parsed.amount != null ? `$${parsed.amount}${parsed.payType === 'hourly' ? '/hr' : ' flat'}` : '';
   const input = {
     title: parsed.title,
     description: String(text || '').slice(0, 12000),
     locationText: [parsed.location.city, parsed.location.state, parsed.location.zip].filter(Boolean).join(' '),
     location: parsed.location,
+    // Blended pay ("$100 for the first 2 hours, then $40/hr") has no single rate: re-parsing it as
+    // text would read the base fee as $100/hr. Store it structurally instead (see blendedPay).
+    pay: blendedPay(parsed),
     payText: amountText,
     schedule: { estHours: parsed.estHours },
     requirements: parsed.requirements,

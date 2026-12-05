@@ -10,7 +10,7 @@
 //    ├─ id-leta-lab-aggregator      user-assigned identity (KV refs + Azure→GCP WIF)
 //    ├─ kv-leta-lab-xxxxx           Key Vault Standard, RBAC only, no secret values in IaC
 //    ├─ cae-leta-lab                Container Apps env — Consumption profile only, logs: none
-//    ├─ leta-aggregator-api         Container App, scale 0→1, public GHCR image
+//    ├─ leta-aggregator-api         Container App, scale 0→2, public GHCR image
 //    ├─ leta-aggregator-ingest      Container Apps Job, cron (UTC)
 //    └─ budget-leta-lab             $1/month alert
 //

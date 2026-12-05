@@ -9,5 +9,6 @@ resource_group_name  = "rg-leta-tfstate"
 storage_account_name = "stletatfstate<suffix>"
 container_name       = "tfstate"
 key                  = "azure-lab.tfstate"
+subscription_id      = "<subscription-guid>"
 use_azuread_auth     = true
 # use_oidc           = true

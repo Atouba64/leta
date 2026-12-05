@@ -56,6 +56,68 @@ const ECONOMICS = {
   upwork: { providerFeePct: 10, feeNote: 'Variable 0–15% per contract (10% used as a default — check your contract).' },
 };
 
+/**
+ * Match hosts decide which URLs registry.js sourceForUrl() attributes to an entry — and, for
+ * launchpad_only / login_required entries, which URLs isLoginWalledUrl() refuses to fetch. Every
+ * subdomain of a match host matches too, so a host must belong to the platform itself.
+ *
+ * Categories whose `homepage` is an informational page on an organisation's main website (a defense
+ * prime's /suppliers page, a university's procurement page, an agency site). For walled entries in
+ * these categories the homepage host is NOT a match host: it would cover the org's public careers,
+ * HR and news pages (careers.leidos.com, jobs.lockheedmartin.com, liberty.edu/hr/jobs). Their
+ * supplier portals come from signupUrl / searchUrl (supplier-portal.leidos.com) or HOST_OVERRIDES.
+ */
+const ORG_HOMEPAGE_CATEGORIES = new Set(['defense_prime', 'local_procurement', 'state_procurement', 'federal_procurement', 'small_business_support']);
+
+/**
+ * Multi-tenant SaaS / shared hosts. One customer's form or portal URL on these (a Podio webform,
+ * a JAGGAER/SciQuest "?CustOrg=" login, a Workday or NEOGOV job board) must never claim the whole
+ * host for that customer. Exact-host match: tenant subdomains such as workmarket.adp.com stay allowed.
+ */
+const SHARED_HOSTS = new Set([
+  'podio.com',
+  'sciquest.com',
+  'solutions.sciquest.com',
+  'jaggaer.com',
+  'app01.jaggaer.com',
+  'myworkdayjobs.com',
+  'workday.com',
+  'adp.com',
+  'governmentjobs.com',
+  'neogov.com',
+  'icims.com',
+  'taleo.net',
+  'ultipro.com',
+  'paylocity.com',
+  'exostar.com',
+  'docs.google.com',
+  'forms.gle',
+  'forms.office.com',
+  'smartsheet.com',
+  'surveymonkey.com',
+  'jotform.com',
+]);
+
+const isWalled = (entry) => entry.access?.listingsVisibility === 'login_required' || entry.access?.integrationMode === 'launchpad_only';
+/** Bare university / government / military parent domains (liberty.edu, virginia.gov). */
+const isInstitutionParent = (host) => /^[^.]+\.(?:edu|gov|mil)$/.test(host);
+
+/** The hosts an entry matches on (see the notes on ORG_HOMEPAGE_CATEGORIES and SHARED_HOSTS). */
+function matchHosts(entry, file) {
+  const walled = isWalled(entry);
+  const orgHomepage = walled && ORG_HOMEPAGE_CATEGORIES.has(entry.category) ? hostOf(entry.homepage) : null;
+  const explicit = [...(entry.hosts || []), ...(HOST_OVERRIDES[entry.id] || [])];
+  const derived = [entry.homepage, entry.signupUrl, entry.searchUrl, entry.searchUrlTemplate?.replace(/\{[a-z]+\}/g, 'x')]
+    .map(hostOf)
+    .filter((h) => h && h !== orgHomepage);
+  const keep = (h, isExplicit) => {
+    const reason = SHARED_HOSTS.has(h) ? 'a shared multi-tenant host' : walled && isInstitutionParent(h) ? 'a whole university/government parent domain' : null;
+    if (reason && isExplicit) warnings.push(`${file}: ${entry.id} host ${h} dropped — ${reason}`);
+    return !reason;
+  };
+  return [...new Set([...explicit.filter((h) => keep(h, true)), ...derived.filter((h) => keep(h, false))])];
+}
+
 const AUDIENCE = { individual_tech: 'technician', technician: 'technician', tech: 'technician', business: 'business', both: 'both' };
 const MODES = new Set(['auto_ingest', 'deep_link', 'launchpad_only']);
 
@@ -85,8 +147,7 @@ for (const file of files) {
       continue;
     }
     const entry = structuredClone(raw);
-    const urls = [entry.homepage, entry.signupUrl, entry.searchUrl, entry.searchUrlTemplate?.replace(/\{[a-z]+\}/g, 'x')];
-    entry.hosts = [...new Set([...(entry.hosts || []), ...(HOST_OVERRIDES[entry.id] || []), ...urls.map(hostOf).filter(Boolean)])];
+    entry.hosts = matchHosts(entry, file);
     if (entry.onboarding) entry.onboarding.audience = AUDIENCE[entry.onboarding.audience] || 'both';
     if (ECONOMICS[entry.id]) entry.economics = ECONOMICS[entry.id];
     if (!MODES.has(entry.access?.integrationMode)) warnings.push(`${file}: ${entry.id} has invalid integrationMode ${entry.access?.integrationMode}`);

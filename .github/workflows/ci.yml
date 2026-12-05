@@ -1,3 +1,15 @@
+# CI — every push and PR. GitHub Actions is the primary pipeline (azure-pipelines.yml is an
+# optional mirror). Every third-party action is pinned to a full commit SHA (`# vX.Y.Z` comment;
+# Dependabot keeps both current). Container tools run from digest-pinned images.
+#
+#   secrets    gitleaks over the full git history
+#   test       site/registry build checks, core + functions + aggregator unit tests,
+#              functions lint, Firestore/Storage rules + handler tests on the emulators (Java 21)
+#   sast       Opengrep with our own rules (.semgrep/), SARIF → code scanning; SonarQube Cloud
+#              when SONAR_TOKEN is set
+#   iac        Checkov (Terraform, Bicep, Helm-rendered k8s, Dockerfile, Actions) + Trivy config
+#   container  build → Trivy image scan → CycloneDX SBOM; on main: push to GHCR, cosign keyless
+#              sign + SBOM attestation, GitHub build-provenance attestation
 name: CI
 
 on:
@@ -5,28 +17,316 @@ on:
     branches: [main, 'feature/**']
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '22'
+  GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+  CHECKOV_IMAGE: bridgecrew/checkov:3.4.14@sha256:3f1d4443b31f76a125764803a786f1370a0fe84627d531e8890b7b5d35f73511
+  OPENGREP_VERSION: v2.1.0
+  OPENGREP_SHA256: d6a68a84c01a3d8ee933f60847decf1b4d0fd7791a26833b32b95922baf28974
+  TRIVY_VERSION: v0.77.0
 
 jobs:
-  verify:
-    name: Build check, lint, and unit tests
-    runs-on: ubuntu-latest
+  secrets:
+    name: Secret scan (gitleaks, full history)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: '22'
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: gitleaks
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo "$GITLEAKS_IMAGE" \
+            git --config .gitleaks.toml --redact --no-banner --exit-code 1 --log-opts="--all" .
+
+  test:
+    name: Tests & build checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # The Firestore/Storage emulators are Java programs; firebase-tools needs JDK 21+.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
 
       - name: Install Cloud Functions dependencies
-        run: npm install --prefix functions
+        # functions/ has no lockfile yet; switch to `npm ci` once one is committed.
+        run: npm install --prefix functions --no-audit --no-fund
 
-      - name: Check static site partials and registry
-        run: npm run site:check
+      - name: Static site partials + generated registry are up to date
+        run: |
+          node scripts/site/build.mjs --check
+          node scripts/registry/build-registry.mjs --check
 
-      - name: Run unit tests (core + functions)
-        run: npm test
+      - name: Unit tests — packages/core
+        run: npm test --prefix packages/core
+
+      - name: Unit tests — functions
+        run: npm test --prefix functions
 
       - name: Vendor core and lint Cloud Functions
         run: |
           node scripts/functions/vendor-core.mjs
           npm --prefix functions run lint
+
+      - name: Unit tests — services/aggregator (with coverage)
+        run: npm run test:coverage --prefix services/aggregator
+
+      - name: Emulator tests — Firestore/Storage rules + function handlers
+        run: |
+          npm ci --prefix tests/emulator --no-audit --no-fund
+          npm test --prefix tests/emulator
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-aggregator
+          path: services/aggregator/coverage/lcov.info
+          if-no-files-found: ignore
+          retention-days: 7
+
+  sast:
+    name: SAST (Opengrep + optional SonarQube Cloud)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    needs: test
+    permissions:
+      contents: read
+      security-events: write # SARIF upload to code scanning
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # SonarQube Cloud needs history for new-code detection
+          persist-credentials: false
+
+      - name: Install Opengrep (checksum-verified release binary)
+        run: |
+          curl -fsSL -o /tmp/opengrep "https://github.com/opengrep/opengrep/releases/download/${OPENGREP_VERSION}/opengrep_linux_x86"
+          echo "${OPENGREP_SHA256}  /tmp/opengrep" | sha256sum -c -
+          sudo install -m 0755 /tmp/opengrep /usr/local/bin/opengrep
+          opengrep --version
+
+      - name: Opengrep — report everything (SARIF)
+        run: opengrep scan --config .semgrep/ --sarif-output=opengrep.sarif --quiet .
+
+      - name: Upload SARIF to code scanning
+        if: ${{ always() && !github.event.repository.private }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: opengrep.sarif
+          category: opengrep
+
+      - name: Opengrep — fail on ERROR-severity findings
+        run: opengrep scan --config .semgrep/ --severity ERROR --error .
+
+      - name: Download aggregator coverage
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: coverage-aggregator
+          path: services/aggregator/coverage
+
+      - name: SonarQube Cloud
+        if: ${{ env.SONAR_TOKEN != '' }}
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  iac:
+    name: IaC & config scan (Checkov + Trivy)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Render the Helm chart for scanning
+        run: |
+          mkdir -p "$RUNNER_TEMP/k8s"
+          helm template leta-aggregator infra/k8s/helm/leta-aggregator > "$RUNNER_TEMP/k8s/default.yaml"
+          helm template leta-aggregator infra/k8s/helm/leta-aggregator -f infra/k8s/helm/leta-aggregator/values-kind.yaml > "$RUNNER_TEMP/k8s/kind.yaml"
+
+      - name: Checkov (Terraform, Bicep, Dockerfile, GitHub Actions, rendered k8s)
+        run: |
+          docker run --rm -v "$PWD:/src" -v "$RUNNER_TEMP/k8s:/k8s:ro" -w /src "$CHECKOV_IMAGE" \
+            --config-file .checkov.yaml -d /src -d /k8s --output cli --output sarif --output-file-path console,/src/checkov.sarif
+
+      - name: Upload Checkov SARIF
+        if: ${{ always() && !github.event.repository.private && hashFiles('checkov.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: checkov.sarif
+          category: checkov
+
+      - name: Trivy — misconfiguration scan (Terraform, Dockerfile, Helm, k8s)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: config
+          scan-ref: .
+          trivyignores: .trivyignore
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+
+  container:
+    name: Container (build, scan, SBOM, sign)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs: [test, secrets]
+    permissions:
+      contents: read
+      packages: write # push to GHCR (main only)
+      id-token: write # cosign keyless + attestations (main only)
+      attestations: write
+    env:
+      PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Image name (GHCR requires lowercase)
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/leta-aggregator" >> "$GITHUB_ENV"
+          echo "CREATED=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Unit tests run inside the build stage, so a red test fails the image build too.
+      - name: Build (load locally for scanning)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: services/aggregator/Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          provenance: false
+          sbom: false
+          tags: leta-aggregator:ci
+          build-args: |
+            VERSION=${{ github.sha }}
+            REVISION=${{ github.sha }}
+            CREATED=${{ env.CREATED }}
+          cache-from: type=gha,scope=aggregator
+          cache-to: type=gha,scope=aggregator,mode=max
+
+      - name: Smoke test (read-only, no caps, /healthz)
+        run: |
+          docker run -d --name smoke --read-only --cap-drop ALL --security-opt no-new-privileges -p 18080:8080 leta-aggregator:ci
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:18080/healthz && break; sleep 0.5; done
+          curl -fsS http://127.0.0.1:18080/readyz
+          test "$(docker inspect -f '{{.Config.User}}' leta-aggregator:ci)" = "65532:65532"
+          docker stop -t 10 smoke
+
+      - name: Trivy — image vulnerabilities (fail on fixable CRITICAL)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: image
+          image-ref: leta-aggregator:ci
+          trivyignores: .trivyignore
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: SBOM (CycloneDX)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: image
+          image-ref: leta-aggregator:ci
+          format: cyclonedx
+          output: sbom.cdx.json
+          skip-setup-trivy: true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-leta-aggregator
+          path: sbom.cdx.json
+          retention-days: 30
+
+      # ---------------------------------------------------------------- main only: publish
+      - name: Log in to GHCR
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push (same layers, from cache)
+        id: push
+        if: env.PUBLISH == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: services/aggregator/Dockerfile
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          sbom: false
+          tags: |
+            ${{ env.IMAGE }}:sha-${{ github.sha }}
+            ${{ env.IMAGE }}:main
+          build-args: |
+            VERSION=${{ github.sha }}
+            REVISION=${{ github.sha }}
+            CREATED=${{ env.CREATED }}
+          cache-from: type=gha,scope=aggregator
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        if: env.PUBLISH == 'true'
+
+      - name: cosign — keyless sign + attach SBOM attestation (by digest)
+        if: env.PUBLISH == 'true'
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          cosign sign --yes "${IMAGE}@${DIGEST}"
+          cosign attest --yes --type cyclonedx --predicate sbom.cdx.json "${IMAGE}@${DIGEST}"
+
+      - name: GitHub build-provenance attestation
+        if: env.PUBLISH == 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+
+      - name: Summary
+        if: env.PUBLISH == 'true'
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          {
+            echo "### Published"
+            echo "\`${IMAGE}@${DIGEST}\`"
+            echo
+            echo "Verify: \`cosign verify ${IMAGE}@${DIGEST} --certificate-identity https://github.com/${GITHUB_REPOSITORY}/.github/workflows/ci.yml@refs/heads/main --certificate-oidc-issuer https://token.actions.githubusercontent.com\`"
+          } >> "$GITHUB_STEP_SUMMARY"

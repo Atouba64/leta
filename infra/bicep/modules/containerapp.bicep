@@ -37,7 +37,7 @@ param targetPort int = 8080
 param minReplicas int = 0
 
 @minValue(1)
-param maxReplicas int = 1
+param maxReplicas int = 2
 
 @description('Concurrent HTTP requests per replica before scaling out.')
 param concurrentRequests int = 20

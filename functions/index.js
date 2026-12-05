@@ -121,8 +121,38 @@ exports.createPaymentIntent = onCall(async (request) => {
   return { clientSecret: intent.client_secret, paymentIntentId: intent.id };
 });
 
+// --- Legacy mobile-app callables (tickets / offers / Leta Live) ---
+const TERMINAL_TICKET_STATUSES = ['completed', 'cancelled'];
+const SUSPENDED_MESSAGE = 'This account is suspended — contact support.';
+
+/** Caller-supplied Firestore doc id: bounded, no path separators. */
+function validDocId(id) {
+  return typeof id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(id);
+}
+
+/** Firestore Timestamp | Date | epoch ms | ISO string → epoch ms (NaN when absent/invalid). */
+function toMillis(value) {
+  if (!value) return NaN;
+  if (typeof value.toMillis === 'function') return value.toMillis();
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string') return Date.parse(value);
+  return NaN;
+}
+
+/** Ops staff: dispatch.manage claim + an active staff/{uid} record (mirrors isOpsAdmin() in the rules). */
+async function isActiveOpsStaff(auth) {
+  const core = await loadCore();
+  if (!core.can(auth.token || {}, 'dispatch.manage')) return false;
+  const snap = await db.doc(`staff/${auth.uid}`).get();
+  return snap.exists && snap.data().active === true;
+}
+
 /**
  * Callable: field tech accepts an offer → assign ticket, expire sibling offers.
+ * Offers are written only by ops staff / backend code (firestore.rules), so offer.payout is trusted.
+ * Everything is read and re-checked in one transaction so two techs (or a replayed call) can't both
+ * win the same ticket.
  */
 exports.acceptOffer = onCall(async (request) => {
   if (!request.auth) {
@@ -130,66 +160,83 @@ exports.acceptOffer = onCall(async (request) => {
   }
 
   const { offerId } = request.data || {};
-  if (!offerId) {
+  if (!validDocId(offerId)) {
     throw new HttpsError('invalid-argument', 'offerId required.');
   }
 
+  const uid = request.auth.uid;
   const offerRef = db.collection('offers').doc(offerId);
-  const offerSnap = await offerRef.get();
-  if (!offerSnap.exists) {
-    throw new HttpsError('not-found', 'Offer not found.');
-  }
+  const userRef = db.collection('users').doc(uid);
+  const serverNow = admin.firestore.FieldValue.serverTimestamp;
 
-  const offer = offerSnap.data();
-  if (offer.techId !== request.auth.uid) {
-    throw new HttpsError('permission-denied', 'Not your offer.');
-  }
-  if (offer.status !== 'pending') {
-    throw new HttpsError('failed-precondition', 'Offer is no longer available.');
-  }
-
-  const ticketRef = db.collection('tickets').doc(offer.ticketId);
-  const ticketSnap = await ticketRef.get();
-  if (!ticketSnap.exists) {
-    throw new HttpsError('not-found', 'Ticket not found.');
-  }
-  if (ticketSnap.data().assignedTechId) {
-    throw new HttpsError('failed-precondition', 'Ticket already assigned.');
-  }
-
-  const batch = db.batch();
-  batch.update(offerRef, { status: 'accepted', acceptedAt: admin.firestore.FieldValue.serverTimestamp() });
-  batch.update(ticketRef, {
-    assignedTechId: request.auth.uid,
-    status: 'assigned',
-    payout: offer.payout,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-  });
-
-  const siblings = await db
-    .collection('offers')
-    .where('ticketId', '==', offer.ticketId)
-    .where('status', '==', 'pending')
-    .get();
-
-  siblings.forEach((doc) => {
-    if (doc.id !== offerId) {
-      batch.update(doc.ref, { status: 'expired' });
+  const ticketId = await db.runTransaction(async (tx) => {
+    const [offerSnap, userSnap] = await Promise.all([tx.get(offerRef), tx.get(userRef)]);
+    if (!offerSnap.exists) {
+      throw new HttpsError('not-found', 'Offer not found.');
     }
+    const offer = offerSnap.data();
+    if (offer.techId !== uid) {
+      throw new HttpsError('permission-denied', 'Not your offer.');
+    }
+    const profile = userSnap.exists ? userSnap.data() : {};
+    if (profile.role !== 'field_tech') {
+      throw new HttpsError('permission-denied', 'A field technician account is required.');
+    }
+    if (profile.accountStatus === 'suspended') {
+      throw new HttpsError('permission-denied', SUSPENDED_MESSAGE);
+    }
+    if (offer.status !== 'pending') {
+      throw new HttpsError('failed-precondition', 'Offer is no longer available.');
+    }
+    // Missing/invalid expiresAt counts as expired (fail closed).
+    if (!(toMillis(offer.expiresAt) > Date.now())) {
+      throw new HttpsError('failed-precondition', 'Offer has expired.');
+    }
+    if (!validDocId(offer.ticketId)) {
+      throw new HttpsError('failed-precondition', 'Offer is not linked to a ticket.');
+    }
+
+    const ticketRef = db.collection('tickets').doc(offer.ticketId);
+    const siblingsQuery = db.collection('offers').where('ticketId', '==', offer.ticketId).where('status', '==', 'pending');
+    const [ticketSnap, siblings] = await Promise.all([tx.get(ticketRef), tx.get(siblingsQuery)]);
+    if (!ticketSnap.exists) {
+      throw new HttpsError('not-found', 'Ticket not found.');
+    }
+    const ticket = ticketSnap.data();
+    if (ticket.assignedTechId) {
+      throw new HttpsError('failed-precondition', 'Ticket already assigned.');
+    }
+    if (ticket.status !== 'pending') {
+      throw new HttpsError('failed-precondition', 'Ticket is no longer open.');
+    }
+
+    tx.update(offerRef, { status: 'accepted', acceptedAt: serverNow() });
+    tx.update(ticketRef, {
+      assignedTechId: uid,
+      status: 'assigned',
+      payout: offer.payout ?? null,
+      updatedAt: serverNow(),
+    });
+    siblings.forEach((doc) => {
+      if (doc.id !== offerId) tx.update(doc.ref, { status: 'expired' });
+    });
+    tx.set(ticketRef.collection('events').doc(), {
+      type: 'tech_assigned',
+      techId: uid,
+      actorId: uid,
+      offerId,
+      createdAt: serverNow(),
+    });
+    return offer.ticketId;
   });
 
-  batch.set(ticketRef.collection('events').doc(), {
-    type: 'tech_assigned',
-    techId: request.auth.uid,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-  });
-
-  await batch.commit();
-  return { ticketId: offer.ticketId, status: 'assigned' };
+  return { ticketId, status: 'assigned' };
 });
 
 /**
  * Callable: create Leta Live session + escalation record (WebRTC signaling via Firestore).
+ * Only the ticket's assigned field tech or ops staff may open one. No remote expert is attached here —
+ * a Leta Verified remote tech claims the session through joinLiveSession.
  */
 exports.createLiveSession = onCall(async (request) => {
   if (!request.auth) {
@@ -197,50 +244,56 @@ exports.createLiveSession = onCall(async (request) => {
   }
 
   const { ticketId } = request.data || {};
-  if (!ticketId) {
+  if (!validDocId(ticketId)) {
     throw new HttpsError('invalid-argument', 'ticketId required.');
   }
 
-  const ticketRef = db.collection('tickets').doc(ticketId);
-  const ticketSnap = await ticketRef.get();
-  if (!ticketSnap.exists) {
-    throw new HttpsError('not-found', 'Ticket not found.');
-  }
-
-  const ticket = ticketSnap.data();
   const uid = request.auth.uid;
-  const isField = ticket.assignedTechId === uid;
-  const isRemote = request.auth.token.role === 'remote_tech';
-
-  if (!isField && !isRemote) {
-    throw new HttpsError('permission-denied', 'Must be assigned tech or remote expert.');
-  }
-
+  const opsStaff = await isActiveOpsStaff(request.auth);
+  const ticketRef = db.collection('tickets').doc(ticketId);
   const sessionRef = db.collection('live_sessions').doc();
   const escalationRef = db.collection('escalations').doc();
+  const serverNow = admin.firestore.FieldValue.serverTimestamp;
 
   await db.runTransaction(async (tx) => {
+    const ticketSnap = await tx.get(ticketRef);
+    if (!ticketSnap.exists) {
+      throw new HttpsError('not-found', 'Ticket not found.');
+    }
+    const ticket = ticketSnap.data();
+    const isField = Boolean(ticket.assignedTechId) && ticket.assignedTechId === uid;
+    if (!isField && !opsStaff) {
+      throw new HttpsError('permission-denied', 'Only the assigned technician or Leta ops can request a remote expert.');
+    }
+    if (TERMINAL_TICKET_STATUSES.includes(ticket.status)) {
+      throw new HttpsError('failed-precondition', 'This ticket is closed.');
+    }
+
     tx.set(sessionRef, {
       ticketId,
-      fieldTechId: ticket.assignedTechId,
-      remoteTechId: isRemote ? uid : null,
+      escalationId: escalationRef.id,
+      fieldTechId: ticket.assignedTechId || null,
+      remoteTechId: null,
+      purpose: 'overwatch',
       status: 'waiting',
       roomId: sessionRef.id,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdBy: uid,
+      createdAt: serverNow(),
     });
     tx.set(escalationRef, {
       ticketId,
       sessionId: sessionRef.id,
-      fieldTechId: ticket.assignedTechId,
+      fieldTechId: ticket.assignedTechId || null,
+      remoteTechId: null,
       status: 'waiting',
       priority: 'normal',
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: serverNow(),
     });
+    // ticket.remoteTechId is left alone: it is set only when a verified expert joins.
     tx.update(ticketRef, {
       status: 'escalated',
-      remoteTechId: isRemote ? uid : ticket.remoteTechId,
       activeSessionId: sessionRef.id,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: serverNow(),
     });
   });
 
@@ -248,7 +301,9 @@ exports.createLiveSession = onCall(async (request) => {
 });
 
 /**
- * Callable: remote expert joins waiting session.
+ * Callable: a Leta Verified remote expert claims a waiting overwatch session. In one transaction the
+ * session must still be waiting and unclaimed; the expert is then recorded as remoteTechId on the
+ * session, its ticket and its escalation (which is what grants ticket/signal access in the rules).
  */
 exports.joinLiveSession = onCall(async (request) => {
   if (!request.auth) {
@@ -259,19 +314,66 @@ exports.joinLiveSession = onCall(async (request) => {
   }
 
   const { sessionId } = request.data || {};
-  const sessionRef = db.collection('live_sessions').doc(sessionId);
-  const snap = await sessionRef.get();
-  if (!snap.exists) {
-    throw new HttpsError('not-found', 'Session not found.');
+  if (!validDocId(sessionId)) {
+    throw new HttpsError('invalid-argument', 'sessionId required.');
   }
 
-  await sessionRef.update({
-    remoteTechId: request.auth.uid,
-    status: 'active',
-    joinedAt: admin.firestore.FieldValue.serverTimestamp(),
+  const uid = request.auth.uid;
+  const sessionRef = db.collection('live_sessions').doc(sessionId);
+  const userRef = db.collection('users').doc(uid);
+  const serverNow = admin.firestore.FieldValue.serverTimestamp;
+
+  const roomId = await db.runTransaction(async (tx) => {
+    const [snap, userSnap] = await Promise.all([tx.get(sessionRef), tx.get(userRef)]);
+    if (!snap.exists) {
+      throw new HttpsError('not-found', 'Session not found.');
+    }
+    // remote_tech is a self-serve signup role; users.verified is protected and set only by techs.vet staff.
+    const profile = userSnap.exists ? userSnap.data() : {};
+    if (profile.role !== 'remote_tech' || profile.verified !== true) {
+      throw new HttpsError('permission-denied', 'Only Leta Verified remote experts can join sessions.');
+    }
+    if (profile.accountStatus === 'suspended') {
+      throw new HttpsError('permission-denied', SUSPENDED_MESSAGE);
+    }
+
+    const session = snap.data();
+    if (session.purpose === 'partner_voice') {
+      throw new HttpsError('failed-precondition', 'This is a partner call, not an overwatch session.');
+    }
+    // Re-join after an app restart / reconnect: nothing to change.
+    if (session.remoteTechId === uid && ['waiting', 'active'].includes(session.status)) {
+      return session.roomId || sessionId;
+    }
+    if (session.status !== 'waiting' || session.remoteTechId) {
+      throw new HttpsError('failed-precondition', 'This session is no longer waiting for an expert.');
+    }
+    if (!validDocId(session.ticketId)) {
+      throw new HttpsError('failed-precondition', 'Session is not linked to a ticket.');
+    }
+
+    const ticketRef = db.collection('tickets').doc(session.ticketId);
+    const escalationRead = validDocId(session.escalationId)
+      ? tx.get(db.collection('escalations').doc(session.escalationId))
+      : tx.get(db.collection('escalations').where('sessionId', '==', sessionId).limit(1)); // pre-escalationId sessions
+    const [ticketSnap, escalationSnap] = await Promise.all([tx.get(ticketRef), escalationRead]);
+    if (!ticketSnap.exists) {
+      throw new HttpsError('not-found', 'Ticket not found.');
+    }
+    if (TERMINAL_TICKET_STATUSES.includes(ticketSnap.data().status)) {
+      throw new HttpsError('failed-precondition', 'This ticket is closed.');
+    }
+    const escalationRefs = escalationSnap.docs
+      ? escalationSnap.docs.map((d) => d.ref)
+      : escalationSnap.exists ? [escalationSnap.ref] : [];
+
+    tx.update(sessionRef, { remoteTechId: uid, status: 'active', joinedAt: serverNow() });
+    tx.update(ticketRef, { remoteTechId: uid, updatedAt: serverNow() });
+    escalationRefs.forEach((ref) => tx.update(ref, { remoteTechId: uid, status: 'active', joinedAt: serverNow() }));
+    return session.roomId || sessionId;
   });
 
-  return { sessionId, roomId: snap.data().roomId };
+  return { sessionId, roomId };
 });
 
 /**
@@ -342,6 +444,10 @@ exports.joinTicketChannelCall = onCall(async (request) => {
   }
 
   const session = snap.data();
+  // Overwatch sessions are claimed through joinLiveSession (verified experts only).
+  if (session.purpose !== 'partner_voice') {
+    throw new HttpsError('failed-precondition', 'Not a partner call.');
+  }
   const uid = request.auth.uid;
   const role = request.auth.token.role || '';
   const tenantId = request.auth.token.tenantId || null;
@@ -610,25 +716,56 @@ app.post('/ops-tracker/save', express.json({ limit: '4mb' }), async (req, res) =
 /**
  * POST /webhooks/mercury
  * Receives webhook events from Mercury API (e.g., transaction.created).
+ * Fails closed: 503 without MERCURY_WEBHOOK_SECRET, 401 unless the HMAC over the raw body verifies
+ * (see mercuryClient.validateMercuryWebhook). Events are stored once by id — a replay never overwrites.
  */
-app.post('/webhooks/mercury', express.json({ limit: '1mb' }), async (req, res) => {
+const MERCURY_MAX_BODY_BYTES = 256 * 1024;
+const MERCURY_EVENT_ID = /^[A-Za-z0-9_-]{1,128}$/;
+
+app.post('/webhooks/mercury', express.raw({ type: () => true, limit: MERCURY_MAX_BODY_BYTES }), async (req, res) => {
   try {
-    const rawBody = JSON.stringify(req.body);
-    
-    // In production, validate the webhook signature
-    if (!mercuryClient.validateMercuryWebhook(req.headers, rawBody)) {
+    if (!process.env.MERCURY_WEBHOOK_SECRET) {
+      return res.status(503).json({ ok: false, message: 'Mercury webhook is not configured.' });
+    }
+
+    // Verify the exact bytes Mercury signed. On Cloud Functions the framework has already parsed the
+    // body and exposes those bytes as req.rawBody; elsewhere express.raw() leaves them in req.body.
+    const raw = Buffer.isBuffer(req.rawBody) ? req.rawBody : Buffer.isBuffer(req.body) ? req.body : null;
+    if (!raw) {
+      return res.status(400).json({ ok: false, message: 'Missing body' });
+    }
+    if (raw.length > MERCURY_MAX_BODY_BYTES) {
+      return res.status(413).json({ ok: false, message: 'Payload too large' });
+    }
+    if (!mercuryClient.validateMercuryWebhook(req.headers, raw)) {
       return res.status(401).json({ ok: false, message: 'Invalid signature' });
     }
 
-    const event = req.body;
+    let event;
+    try {
+      event = JSON.parse(raw.toString('utf8'));
+    } catch (_err) {
+      return res.status(400).json({ ok: false, message: 'Invalid JSON' });
+    }
+    if (!event || typeof event !== 'object' || Array.isArray(event)
+        || typeof event.id !== 'string' || !MERCURY_EVENT_ID.test(event.id)) {
+      return res.status(400).json({ ok: false, message: 'Invalid event id' });
+    }
     console.log('Received Mercury Webhook:', event.type, event.id);
 
-    // Save event to Firestore for auditing/tracking
-    const webhookRef = db.collection('mercury_webhooks').doc(event.id || Date.now().toString());
-    await webhookRef.set({
-      ...event,
-      receivedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
+    // Save event to Firestore for auditing/tracking. create() never overwrites an existing record, so
+    // a redelivered event is acknowledged (200) without touching what was stored first.
+    try {
+      await db.collection('mercury_webhooks').doc(event.id).create({
+        ...event,
+        receivedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+    } catch (err) {
+      if (err && (err.code === 6 || err.code === 'already-exists')) {
+        return res.json({ ok: true, duplicate: true });
+      }
+      throw err;
+    }
 
     // TODO: Process specific events like `transaction.created` to sync balances
     // or notify the team in Slack.

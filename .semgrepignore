@@ -1,0 +1,32 @@
+# Paths Opengrep/Semgrep skip (gitignore syntax). Generated, vendored and third-party code is
+# scanned by the dependency/secret scanners instead; fixtures intentionally contain "bad" input.
+node_modules/
+**/node_modules/
+.git/
+.netlify/
+.expo/
+
+# Generated copies of packages/core (scripts/site/build.mjs, scripts/functions/vendor-core.mjs)
+website/assets/js/core/
+functions/vendor/
+tests/emulator/vendor/
+
+# Minified/bundled assets
+*.min.js
+*.bundle.js
+*.map
+
+# Test fixtures (XXE samples, fake HTML, recorded API payloads)
+services/aggregator/test/fixtures/
+
+# Docs and business material (no executable code)
+docs/
+0*-*/
+10-remote-support-specialists/
+brand/
+monetization/
+
+# Local tool output
+firestore-debug.log
+*.sarif
+coverage/

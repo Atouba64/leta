@@ -2345,9 +2345,7 @@ export const RESEARCH_SOURCES = [
       "https://sam.gov/entity-registration",
       "https://virginiaapex.org/apex-accelerator/"
     ],
-    "hosts": [
-      "apexaccelerators.us"
-    ],
+    "hosts": [],
     "researchFile": "docs/research/sources-government.md"
   },
   {
@@ -2413,7 +2411,6 @@ export const RESEARCH_SOURCES = [
       "https://virginiaapex.org/apex-accelerator/"
     ],
     "hosts": [
-      "virginiaapex.org",
       "virginiaapex.ecenterdirect.com"
     ],
     "researchFile": "docs/research/sources-government.md"
@@ -2491,7 +2488,6 @@ export const RESEARCH_SOURCES = [
     ],
     "hosts": [
       "doas.ga.gov",
-      "app01.jaggaer.com",
       "ssl.doas.state.ga.us"
     ],
     "researchFile": "docs/research/sources-government.md"
@@ -2694,7 +2690,6 @@ export const RESEARCH_SOURCES = [
       "https://eva.virginia.gov/i-sell-to-virginia.html"
     ],
     "hosts": [
-      "sbsd.virginia.gov",
       "certification-app.sbsd.virginia.gov"
     ],
     "researchFile": "docs/research/sources-government.md"
@@ -2904,7 +2899,6 @@ export const RESEARCH_SOURCES = [
       "https://opendata.dc.gov/datasets/dc299bc701f84f12b927eee9b3ec5a57"
     ],
     "hosts": [
-      "dslbd.dc.gov",
       "des.dslbd.dc.gov"
     ],
     "researchFile": "docs/research/sources-government.md"
@@ -3307,10 +3301,7 @@ export const RESEARCH_SOURCES = [
       "https://www.liberty.edu/finance-admin/procurement/?p=38",
       "https://www.liberty.edu/finance-admin/procurement/wp-content/uploads/sites/135/LU-Supplier-Portal-Manual.pdf"
     ],
-    "hosts": [
-      "liberty.edu",
-      "solutions.sciquest.com"
-    ],
+    "hosts": [],
     "researchFile": "docs/research/sources-government.md"
   },
   {
@@ -3357,9 +3348,7 @@ export const RESEARCH_SOURCES = [
       "https://www.lynchburg.edu/about/business-and-finance/staff/",
       "https://www.lynchburg.edu/staff/cynthia-l-ponton/"
     ],
-    "hosts": [
-      "lynchburg.edu"
-    ],
+    "hosts": [],
     "researchFile": "docs/research/sources-government.md"
   },
   {
@@ -3428,7 +3417,6 @@ export const RESEARCH_SOURCES = [
       "https://www.gdit.com/about-gdit/doing-business-with-gdit/"
     ],
     "hosts": [
-      "gdit.com",
       "suppliers.gendyn.com"
     ],
     "researchFile": "docs/research/sources-government.md"
@@ -3498,7 +3486,6 @@ export const RESEARCH_SOURCES = [
       "https://www.leidos.com/suppliers/doing-business-with-leidos"
     ],
     "hosts": [
-      "leidos.com",
       "supplier-portal.leidos.com"
     ],
     "researchFile": "docs/research/sources-government.md"
@@ -3556,7 +3543,6 @@ export const RESEARCH_SOURCES = [
       "https://www.boozallen.com/menu/suppliers-and-small-businesses.html"
     ],
     "hosts": [
-      "boozallen.com",
       "supplier.bah.com"
     ],
     "researchFile": "docs/research/sources-government.md"
@@ -3620,7 +3606,6 @@ export const RESEARCH_SOURCES = [
       "https://www.caci.com/supply-chain"
     ],
     "hosts": [
-      "caci.com",
       "supplier.caci.com"
     ],
     "researchFile": "docs/research/sources-government.md"
@@ -3689,10 +3674,7 @@ export const RESEARCH_SOURCES = [
       "https://lockheedmartin.com/en-us/suppliers/news/features/2025/cybersecurity-cmmc-exostar-status.html",
       "https://www.lockheedmartin.com/en-us/suppliers/small-business-programs.html"
     ],
-    "hosts": [
-      "lockheedmartin.com",
-      "podio.com"
-    ],
+    "hosts": [],
     "researchFile": "docs/research/sources-government.md"
   },
   {

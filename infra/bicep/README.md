@@ -14,7 +14,7 @@
 | User-assigned identity | `id-leta-lab-aggregator` | Key Vault references + Azure→GCP federation |
 | Key Vault (Standard) | `kv-leta-lab-<5 chars>` | RBAC only, soft delete 7 d, purge protection on, **no secret values in IaC** |
 | Container Apps environment | `cae-leta-lab` | **Consumption profile only**, logs destination `none` |
-| Container App | `leta-aggregator-api` | scale 0→1, public GHCR image, external HTTPS ingress |
+| Container App | `leta-aggregator-api` | scale 0→2, public GHCR image, external HTTPS ingress |
 | Container Apps Job | `leta-aggregator-ingest` | cron `17 * * * *` (UTC), runs `node src/ingest.js --once` |
 | Budget | `budget-leta-lab` | **$1/month** alerts at 50 % / 100 % actual, plus 100 % forecast |
 
@@ -61,7 +61,7 @@ The service implements this flow as `GCP_AUTH_MODE=azure-wif` (see
 ### 1. Entra application (the federation audience)
 
 ```sh
-APP_ID=$(az ad app create --display-name leta-lab-gcp-wif --query appId -o tsv)
+APP_ID=$(az ad app create --display-name leta-lab-gcp-federation --query appId -o tsv)
 az ad app update --id "$APP_ID" --identifier-uris "api://$APP_ID"
 az ad sp create --id "$APP_ID"   # a managed identity can only get tokens for apps with a service principal
 ```
@@ -75,7 +75,7 @@ Leave `requestedAccessTokenVersion` unset, which gives v1 tokens. The issuer is 
 export LETA_LAB_FEDERATION_AUDIENCE="api://$APP_ID"
 export LETA_LAB_GCP_PROJECT_ID='<lab-project-id>'
 export LETA_LAB_GCP_WIF_AUDIENCE='//iam.googleapis.com/projects/<lab-project-number>/locations/global/workloadIdentityPools/azure-lab/providers/aca'
-export LETA_LAB_GCP_SERVICE_ACCOUNT="leta-lab-aggregator@${LETA_LAB_GCP_PROJECT_ID}.iam.gserviceaccount.com"
+export LETA_LAB_GCP_SERVICE_ACCOUNT="leta-lab-ingest@${LETA_LAB_GCP_PROJECT_ID}.iam.gserviceaccount.com"
 export LETA_LAB_IMAGE='ghcr.io/atouba64/leta-aggregator:<immutable-tag-or-@sha256-digest>'
 export LETA_LAB_KV_OPERATOR_ID=$(az ad signed-in-user show --query id -o tsv)   # lets you set secrets
 export LETA_LAB_BUDGET_EMAIL='<you@example.com>'                               # optional
@@ -101,10 +101,10 @@ gcloud iam workload-identity-pools create azure-lab --project $P --location glob
 gcloud iam workload-identity-pools providers create-oidc aca --project $P --location global \
   --workload-identity-pool azure-lab --issuer-uri "https://sts.windows.net/<tenantId>/" \
   --allowed-audiences "api://$APP_ID" --attribute-mapping "google.subject=assertion.sub"
-gcloud iam service-accounts create leta-lab-aggregator --project $P
+gcloud iam service-accounts create leta-lab-ingest --project $P
 gcloud projects add-iam-policy-binding $P --role roles/datastore.user \
-  --member "serviceAccount:leta-lab-aggregator@$P.iam.gserviceaccount.com"
-gcloud iam service-accounts add-iam-policy-binding leta-lab-aggregator@$P.iam.gserviceaccount.com \
+  --member "serviceAccount:leta-lab-ingest@$P.iam.gserviceaccount.com"
+gcloud iam service-accounts add-iam-policy-binding leta-lab-ingest@$P.iam.gserviceaccount.com \
   --project $P --role roles/iam.workloadIdentityUser \
   --member "principal://iam.googleapis.com/projects/$N/locations/global/workloadIdentityPools/azure-lab/subject/<uamiPrincipalId>"
 ```

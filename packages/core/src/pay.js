@@ -36,35 +36,80 @@ function detectPeriod(context) {
   return null;
 }
 
+const AMOUNT = '(\\d{1,3}(?:,\\d{3})+|\\d+(?:\\.\\d{1,2})?)';
+// Groups: 1 min, 2 k on min, 3 "$" on max, 4 max, 5 k on max.
+const MONEY_RE = new RegExp(`\\$\\s?${AMOUNT}\\s*(k)?\\b(?:\\s*(?:-|–|—|to)\\s*(\\$)?\\s?${AMOUNT}\\s*(k)?\\b)?`, 'gi');
+const MIN_ONLY_RE = new RegExp(`\\$\\s?${AMOUNT}\\s*(k)?\\b`, 'iy');
+/** How far around an amount we look for its period ("/hr", "flat", "salary"…). */
+const WINDOW = 40;
+/** A clause ends at the next money amount, sentence punctuation or a line break. */
+const CLAUSE_BREAK = /\$|[.!?;](?=\s|$)|\n/;
+/** Narrower than a clause: also splits lists like "$45/hr, $2,500 bonus" or "$45/hr plus bonus". */
+const PHRASE_BREAK = /\$|[.!?;,](?=\s|$)|\n|\s(?:and|plus|\+)\s/i;
+/** Amounts that are not the pay itself. */
+const NOT_PAY = /\b(?:bonus(?:es)?|sign[- ]?on|signing|referral|reimburs\w*|per[- ]diem|stipend|allowance)\b/i;
+/** A count noun right after a bare second number: "$90 to 2 techs" is not a pay range. */
+const COUNT_NOUN = /^\s*(?:techs?|technicians?|people|persons?|workers?|units?|sites?|stores?|locations?|devices?|tickets?|visits?|miles?|mi)\b/i;
+
 /**
- * Parse pay from free text. Picks the first money expression and reads its surrounding context.
+ * Parse pay from free text. Picks the first money expression that is pay (sign-on bonuses,
+ * reimbursements and per diems are skipped) and reads the period from the clause that owns it,
+ * so "$120 flat. Extra time at $45/hr" is a flat $120, not $120/hr.
  *   "$45/hr"                 → hourly 45
  *   "$35 - $50 per hour"     → range 35–50 hour
  *   "Flat rate $180"         → fixed 180 job
  *   "$85k-$95k salary"       → range 85000–95000 year
+ *   "$85-95K salary"         → range 85000–95000 year
+ *   "$200 - 3 hour job"      → fixed 200 (the 3 is hours, not a range max)
  */
 export function parsePay(text) {
   const pay = emptyPay();
   if (!text) return pay;
   const s = String(text);
-  const money = /\$\s?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d{1,2})?)\s*(k)?\b(?:\s*(?:-|–|—|to)\s*\$?\s?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d{1,2})?)\s*(k)?\b)?/i;
-  const m = s.match(money);
-  if (!m) return pay;
 
-  const min = toNumber(m[1] + (m[2] || ''));
-  const max = m[3] ? toNumber(m[3] + (m[4] || m[2] || '')) : null;
-  const start = Math.max(0, m.index - 40);
-  const context = s.slice(start, m.index + m[0].length + 40);
-  let period = detectPeriod(context);
+  for (const m of s.matchAll(MONEY_RE)) {
+    let min = toNumber(m[1] + (m[2] || ''));
+    let max = m[4] ? toNumber(m[4] + (m[5] || m[2] || '')) : null;
+    // "$85-95K": a k written only on the max applies to the min too — but only when that keeps
+    // min <= max, so "$500-1k" stays 500–1000.
+    if (m[5] && !m[2] && min != null && max != null && min * 1000 <= max) min = Math.round(min * 1000 * 100) / 100;
+    let end = m.index + m[0].length;
+    // A second number that is smaller than the first, or a bare count ("$90 to 2 techs",
+    // "$200 - 3 hour job"), is not the top of a pay range: keep only the first amount.
+    if (max != null && (max < min || (!m[3] && !m[5] && COUNT_NOUN.test(s.slice(end))))) {
+      max = null;
+      MIN_ONLY_RE.lastIndex = m.index;
+      const only = MIN_ONLY_RE.exec(s);
+      if (only) end = m.index + only[0].length;
+    }
 
-  if (!period) {
-    // Heuristic: large numbers without a period are usually annual; small ones per hour.
-    const ref = max ?? min;
-    if (ref >= 20000) period = 'year';
-    else if (ref != null && ref <= 150 && /\b(rate|hourly|hr)\b/i.test(s)) period = 'hour';
-    else period = 'job';
+    const amountText = s.slice(m.index, end);
+    const after = s.slice(end, end + WINDOW);
+    const before = s.slice(Math.max(0, m.index - WINDOW), m.index);
+    if (NOT_PAY.test(after.split(PHRASE_BREAK)[0]) || NOT_PAY.test(before.split(PHRASE_BREAK).pop())) continue;
+
+    // Read the period from this amount's own clause first (after it, then before it), then from the
+    // surrounding text up to the neighbouring amounts — never from another amount's "/hr".
+    const afterSegment = after.split('$')[0];
+    const beforeSegment = before.split('$').pop();
+    let period = detectPeriod(amountText + after.split(CLAUSE_BREAK)[0])
+      || detectPeriod(before.split(CLAUSE_BREAK).pop() + amountText)
+      || detectPeriod(amountText + afterSegment)
+      || detectPeriod(beforeSegment + amountText);
+
+    if (!period) {
+      // Heuristic: large numbers without a period are usually annual; small ones per hour.
+      const ref = max ?? min;
+      if (ref >= 20000) period = 'year';
+      else if (ref != null && ref <= 150 && /\b(rate|hourly|hr)\b/i.test(beforeSegment + amountText + afterSegment)) period = 'hour';
+      else period = 'job';
+    }
+    return finishPay(pay, min, max, period);
   }
+  return pay;
+}
 
+function finishPay(pay, min, max, period) {
   pay.min = min;
   pay.max = max && max !== min ? max : null;
   pay.period = period;

@@ -238,6 +238,12 @@ function staffNotice() {
   return callout('info', 'i-shield', 'Viewing as Leta staff', 'You’re seeing the technician portal with your own staff account. Lists show data saved by this account only.');
 }
 
+/** users/{uid}.accountStatus is staff-set; when suspended, applyToJob refuses with permission-denied. */
+function suspendedNotice() {
+  if (profile().accountStatus !== 'suspended') return '';
+  return callout('danger', 'i-lock', 'Your account is suspended', 'You can browse jobs, but applying through Leta is paused. Contact support to find out more or to restore access.', '<div class="cluster cluster--sm mt-2"><a class="btn btn--secondary btn--sm" href="/contact.html">Contact support</a></div>');
+}
+
 function upsellProHtml(reason) {
   const pro = PLANS.tech_pro_monthly;
   return `<div class="callout callout--accent">${icon('i-sparkles')}<div class="callout__body">
@@ -606,6 +612,7 @@ function renderOverview(main) {
     <div class="stack">
       ${checkoutNotice()}
       ${staffNotice()}
+      ${suspendedNotice()}
       ${S.session?.emailVerified === false && !isStaffViewer() ? callout('warning', 'i-mail', 'Confirm your email', `We sent a link to ${S.session.user?.email || 'your inbox'}. Confirming keeps your account recoverable.`, '<div class="cluster cluster--sm mt-2"><button type="button" class="btn btn--secondary btn--sm" data-act="resend-verify">Resend email</button></div>') : ''}
       ${needsProfile ? callout('accent', 'i-target', 'Get better job matches', 'Add your skills and home state so we can recommend work that fits.', '<div class="cluster cluster--sm mt-2"><a class="btn btn--secondary btn--sm" href="#profile">Complete your profile</a></div>') : ''}
       <div class="stat-row tech-stats">
@@ -877,6 +884,7 @@ function renderApplications(main) {
     ${pageHeader('Leta applications', 'Jobs you applied to directly on Leta. Applications on other platforms live in your tracker.', '<a class="btn btn--secondary btn--sm" href="/jobs.html?apply=leta">Find Leta jobs</a>')}
     <div class="stack">
       ${staffNotice()}
+      ${suspendedNotice()}
       ${S.appsErr ? callout('danger', 'i-alert', '', listError(S.appsErr, 'applications')) : ''}
       <div class="chip-scroller" role="group" aria-label="Filter applications">${APP_FILTERS.map(([id, label]) => `<button type="button" class="chip chip--sm" data-act="app-filter" data-filter="${id}" aria-pressed="${S.appFilter === id}">${esc(label)}${apps ? ` <span class="chip__count">${counts[id]}</span>` : ''}</button>`).join('')}</div>
       ${apps === null ? loadingHtml('Loading your applications…')

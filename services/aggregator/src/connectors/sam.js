@@ -285,6 +285,26 @@ export function pickMode(config, cursor, now) {
   return config.apiKey ? 'api' : 'csv';
 }
 
+/** SAM.gov public API keys expire 90 days after issue. Warn from day 75, escalate from day 85. */
+export const SAM_KEY_LIFETIME_DAYS = 90;
+export const SAM_KEY_WARN_DAYS = 75;
+export const SAM_KEY_CRITICAL_DAYS = 85;
+
+/**
+ * Key-age check driven by SAM_API_KEY_ISSUED_AT (ISO date, set when the key is rotated).
+ * Returns null when no key / no issue date, else { level: 'ok'|'warn'|'critical', ageDays, message }.
+ */
+export function samKeyAge(config, now) {
+  if (!config.apiKey || !config.apiKeyIssuedAt) return null;
+  const issued = Date.parse(config.apiKeyIssuedAt);
+  if (!Number.isFinite(issued)) return { level: 'warn', ageDays: null, message: 'SAM_API_KEY_ISSUED_AT is not a valid date (use YYYY-MM-DD)' };
+  const ageDays = Math.floor((now.getTime() - issued) / 86_400_000);
+  const left = SAM_KEY_LIFETIME_DAYS - ageDays;
+  if (ageDays >= SAM_KEY_CRITICAL_DAYS) return { level: 'critical', ageDays, message: `SAM_API_KEY is ${ageDays} days old (${left > 0 ? `expires in ${left} days` : 'probably expired'}) — rotate it now (runbook: SAM key rotation)` };
+  if (ageDays >= SAM_KEY_WARN_DAYS) return { level: 'warn', ageDays, message: `SAM_API_KEY is ${ageDays} days old (expires in ${left} days) — schedule a rotation (runbook: SAM key rotation)` };
+  return { level: 'ok', ageDays, message: null };
+}
+
 export default {
   type: 'sam',
   snapshot: false, // per-run override: CSV runs report snapshot: true
@@ -297,6 +317,16 @@ export default {
   },
 
   async fetch(ctx) {
-    return pickMode(ctx.config, ctx.cursor, ctx.now) === 'api' ? fetchApi(ctx) : fetchCsv(ctx);
+    const age = samKeyAge(ctx.config, ctx.now);
+    if (age?.message) {
+      // Structured fields make a log-based alert trivial: jsonPayload.samKeyAgeLevel="critical".
+      const fields = { samKeyAgeDays: age.ageDays, samKeyAgeLevel: age.level };
+      if (age.level === 'critical') ctx.log.error(age.message, fields);
+      else ctx.log.warn(age.message, fields);
+    }
+    const out = await (pickMode(ctx.config, ctx.cursor, ctx.now) === 'api' ? fetchApi(ctx) : fetchCsv(ctx));
+    if (age?.message) out.warnings = [age.message, ...(out.warnings || [])];
+    if (age?.ageDays != null) out.stats = { ...(out.stats || {}), samKeyAgeDays: age.ageDays };
+    return out;
   },
 };

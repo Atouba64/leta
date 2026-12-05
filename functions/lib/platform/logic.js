@@ -14,6 +14,22 @@ function cleanText(value, max) {
   return String(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, max);
 }
 
+/**
+ * Up to `maxItems` distinct, non-empty cleaned strings (each ≤ `maxLen`). Accepts an array or a
+ * comma/semicolon/newline-separated string; anything else gives [].
+ */
+function cleanStringList(value, maxItems, maxLen) {
+  const raw = Array.isArray(value) ? value : typeof value === 'string' ? value.split(/[,;\n]/) : [];
+  const out = [];
+  for (const item of raw) {
+    if (out.length >= maxItems) break;
+    if (typeof item !== 'string') continue;
+    const text = cleanText(item, maxLen);
+    if (text && !out.includes(text)) out.push(text);
+  }
+  return out;
+}
+
 /* ------------------------------------------------------------------ */
 /* Client job posting                                                  */
 /* ------------------------------------------------------------------ */
@@ -74,6 +90,30 @@ function clientJobId(core, uid, draft, job) {
   if (requested) return requested;
   const ref = job.externalId || core.fnv1a64(`${job.title}|${job.location.city || ''}|${job.schedule.startDate || ''}|${Date.now()}`);
   return core.jobDocId('leta-client', core.fnv1a64(`${uid}|${ref}`));
+}
+
+/**
+ * True once the job's closing date has passed (same test as core.isListable). Such a job must not be
+ * put back to an active status: techs couldn't apply and housekeeping would close it again.
+ */
+function isPastExpiry(job, now = new Date()) {
+  if (!job?.expiresAt) return false;
+  const at = new Date(job.expiresAt).getTime();
+  return Number.isFinite(at) && at < now.getTime();
+}
+
+/**
+ * A boost paid for while the job wasn't live (in review, rejected, closed…) is parked on the job as
+ * `boostPendingDays` by the Stripe webhook, so the paid days only start once techs can see the job.
+ * Call this whenever a job becomes 'open': returns the fields that start the boost (extending one
+ * that is still running), or {} when nothing is pending.
+ */
+function pendingBoostPatch(job, now = new Date()) {
+  const days = Number(job?.boostPendingDays);
+  if (!Number.isFinite(days) || days <= 0) return {};
+  const running = job.featured ? Date.parse(job.featuredUntil) : NaN;
+  const from = Number.isFinite(running) && running > now.getTime() ? running : now.getTime();
+  return { featured: true, featuredUntil: new Date(from + days * 864e5).toISOString(), boostPendingDays: null };
 }
 
 /** Status a client action leads to, or throws with a user-facing message. */
@@ -139,7 +179,10 @@ function moderationPatch(action, job, { now = new Date(), actorUid, reason = '' 
   switch (action) {
     case 'approve':
       if (!['pending_review', 'rejected', 'closed'].includes(job.status)) throw new Error(`A ${job.status} job can't be approved.`);
-      return { status: 'open', postedAt: now.toISOString(), moderation };
+      if (isPastExpiry(job, now)) throw new Error("This job's closing date has passed. Ask the client to pick a new date before approving it.");
+      // closedReason (e.g. 'expired' from housekeeping) no longer applies; a boost bought while the
+      // job was in review starts now.
+      return { status: 'open', postedAt: now.toISOString(), closedReason: null, ...pendingBoostPatch(job, now), moderation };
     case 'reject':
       if (!['pending_review', 'open'].includes(job.status)) throw new Error(`A ${job.status} job can't be rejected.`);
       return { status: 'rejected', moderation };
@@ -193,6 +236,22 @@ function sanitizeOnboarding(body) {
 const PLAN_PRIORITY = ['business', 'bid_desk', 'pro'];
 const LIVE_SUB_STATUSES = ['active', 'trialing', 'past_due'];
 
+/**
+ * Checkout plan id a Stripe subscription is billed for *now*, from its items' price ids matched
+ * against each subscription plan's STRIPE_PRICE_* env. Deliberately never metadata.planId: that is
+ * written once at checkout and still names the old plan after a Billing Portal plan switch.
+ * Returns null for prices Leta doesn't sell (or whose env isn't configured).
+ */
+function subscriptionPlanId(plans, subscription, env = process.env) {
+  const priceIds = (subscription?.items?.data || [])
+    .map((item) => (typeof item?.price === 'string' ? item.price : item?.price?.id))
+    .filter((id) => typeof id === 'string' && id);
+  const matches = Object.values(plans || {})
+    .filter((p) => p.mode === 'subscription' && p.grants && p.stripePriceEnv && env[p.stripePriceEnv] && priceIds.includes(env[p.stripePriceEnv]))
+    .sort((a, b) => PLAN_PRIORITY.indexOf(a.grants) - PLAN_PRIORITY.indexOf(b.grants));
+  return matches.length ? matches[0].id : null;
+}
+
 function subscriptionPeriodEnd(sub) {
   const seconds = sub?.current_period_end ?? sub?.items?.data?.[0]?.current_period_end ?? null;
   return seconds ? new Date(seconds * 1000).toISOString() : null;
@@ -231,11 +290,15 @@ module.exports = {
   clientActionStatus,
   clientDraftToJob,
   clientJobId,
+  cleanStringList,
   cleanText,
   computeEntitlements,
   isEmail,
+  isPastExpiry,
   moderationPatch,
+  pendingBoostPatch,
   sanitizeApplicationInput,
   sanitizeOnboarding,
   subscriptionPeriodEnd,
+  subscriptionPlanId,
 };

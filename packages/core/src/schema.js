@@ -29,8 +29,68 @@ const SKILL_IDS = new Set(SKILLS.map((s) => s.id));
 
 const LIMITS = { title: 160, summary: 600, description: 12000, requirements: 20, applySteps: 12 };
 
-function isoOrNull(value) {
+/*
+ * Date-only values ("2026-12-10", "12/10/2026" — CSV cells, JSON-LD datePosted/validThrough) are
+ * calendar days, not instants. `new Date()` would read the ISO form as UTC midnight (= the evening
+ * BEFORE in every US zone, so the board shows Dec 9 and a validThrough job closes ~7pm ET the day
+ * before its last day) and the M/D/Y form as host-local midnight (different in the browser and the
+ * UTC server). We pin them to Leta's business zone, America/New_York (HQ: Lynchburg, VA):
+ *   - schedule.startDate → 12:00 noon ET: the same calendar day in every US zone from Eastern to
+ *     Hawaii, so local-time formatting shows the right date anywhere;
+ *   - postedAt → 00:00 ET, the start of that day: "posted Dec 10" is never in the future once
+ *     Dec 10 has begun in Eastern time (it is shown relatively: "3 hours ago");
+ *   - endDate, expiresAt, featuredUntil → 23:59:59 ET: the job stays listed through its whole last
+ *     day (closing at midnight Eastern), and Pacific/Hawaii still display that same date. This
+ *     matches the portal's own date pickers (end = 23:59:59).
+ * Values with a time (full ISO strings, Date objects) are kept exactly as given.
+ */
+const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+const US_DAY = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+const NOON = [12, 0, 0];
+const START_OF_DAY = [0, 0, 0];
+const END_OF_DAY = [23, 59, 59];
+
+/** Day of month of the n-th Sunday of a month (month 0-based). */
+function nthSunday(year, month, n) {
+  const firstDow = new Date(Date.UTC(year, month, 1)).getUTCDay();
+  return 1 + ((7 - firstDow) % 7) + (n - 1) * 7;
+}
+
+/**
+ * UTC offset (hours) of America/New_York at a wall-clock hour. US rules since 2007: EDT (UTC-4)
+ * from 2am on the second Sunday of March until 2am on the first Sunday of November, else EST (UTC-5).
+ */
+function easternOffsetHours(year, month, day, hour) {
+  const spring = nthSunday(year, 2, 2);
+  const fall = nthSunday(year, 10, 1);
+  const afterSpring = month > 2 || (month === 2 && (day > spring || (day === spring && hour >= 2)));
+  const beforeFall = month < 10 || (month === 10 && (day < fall || (day === fall && hour < 2)));
+  return afterSpring && beforeFall ? -4 : -5;
+}
+
+/** ISO instant for a date-only string at `at` ([h, m, s] Eastern); undefined if not date-only, null if invalid. */
+function dateOnlyIso(value, at) {
+  const s = value.trim();
+  let y;
+  let mo;
+  let d;
+  let m = ISO_DAY.exec(s);
+  if (m) [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  else if ((m = US_DAY.exec(s))) [mo, d, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  else return undefined;
+  const probe = new Date(Date.UTC(y, mo - 1, d));
+  if (probe.getUTCFullYear() !== y || probe.getUTCMonth() !== mo - 1 || probe.getUTCDate() !== d) return null; // e.g. 2026-02-31
+  const [hh, mm, ss] = at;
+  return new Date(Date.UTC(y, mo - 1, d, hh - easternOffsetHours(y, mo - 1, d, hh), mm, ss)).toISOString();
+}
+
+/** @param {number[]} [at] Eastern wall-clock time for date-only values (see the note above). */
+function isoOrNull(value, at = NOON) {
   if (!value) return null;
+  if (typeof value === 'string') {
+    const day = dateOnlyIso(value, at);
+    if (day !== undefined) return day;
+  }
   const d = value instanceof Date ? value : new Date(value);
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
@@ -61,7 +121,12 @@ export function jobDocId(sourceId, externalId) {
   return `${src}__${readable}`;
 }
 
-function normalizeLocation(raw, fallbackText) {
+/**
+ * @param {object} raw input.location
+ * @param {string} fallbackText where city/state/ZIP (and `remote`, unless remoteHint is given) are parsed from
+ * @param {boolean} [remoteHint] used for `remote` when raw.remote is not set
+ */
+function normalizeLocation(raw, fallbackText, remoteHint) {
   const parsed = parseLocation(fallbackText || '');
   const loc = raw && typeof raw === 'object' ? raw : {};
   const lat = Number(loc.lat);
@@ -73,7 +138,7 @@ function normalizeLocation(raw, fallbackText) {
     country: loc.country || 'US',
     lat: Number.isFinite(lat) && lat !== 0 ? lat : null,
     lng: Number.isFinite(lng) && lng !== 0 ? lng : null,
-    remote: Boolean(loc.remote ?? parsed.remote),
+    remote: Boolean(loc.remote ?? remoteHint ?? parsed.remote),
     label: loc.label ? normalizeWhitespace(loc.label).slice(0, 120) : null,
   };
 }
@@ -120,6 +185,13 @@ export function createJob(input = {}, source = null) {
   const descriptionText = stripHtml(input.description || '');
   const summary = truncate(stripHtml(input.summary || '') || descriptionText, LIMITS.summary);
   const corpus = [title, summary, descriptionText, input.locationText || ''].join('\n');
+  // Skills come from what the work is, not where: "San Antonio, TX" is not a SAN.
+  const skillCorpus = [title, summary, descriptionText].join('\n');
+  const workType = WORK_TYPES.includes(input.workType) ? input.workType : inferWorkType(corpus);
+  // location.remote: an explicit flag wins; a real location line ("Remote", "Richmond, VA") is parsed;
+  // with no location line, follow workType rather than scanning the description, where onsite
+  // tickets often say "remote support line" or "virtual machines".
+  const remoteHint = input.locationText ? undefined : workType === 'remote';
 
   const isLeta = LETA_SOURCE_IDS.includes(sourceId);
   const externalUrl = safeUrl(input.externalUrl);
@@ -128,7 +200,7 @@ export function createJob(input = {}, source = null) {
       ? APPLY_MODES.EXTERNAL_DIRECT
       : APPLY_MODES.EXTERNAL_GUIDED);
 
-  const skills = (Array.isArray(input.skills) && input.skills.length ? input.skills : inferSkills(corpus))
+  const skills = (Array.isArray(input.skills) && input.skills.length ? input.skills : inferSkills(skillCorpus))
     .filter((id) => SKILL_IDS.has(id));
 
   const job = {
@@ -142,18 +214,18 @@ export function createJob(input = {}, source = null) {
     summary,
     description: isLeta ? descriptionText.slice(0, LIMITS.description) : '',
     kind: JOB_KINDS.includes(input.kind) ? input.kind : inferKind(corpus, source?.defaultKind || 'gig'),
-    workType: WORK_TYPES.includes(input.workType) ? input.workType : inferWorkType(corpus),
+    workType,
     skills: [...new Set(skills)],
-    location: normalizeLocation(input.location, input.locationText || corpus),
+    location: normalizeLocation(input.location, input.locationText || corpus, remoteHint),
     pay: normalizePay(input.pay, input.payText || corpus),
     schedule: {
-      startDate: isoOrNull(input.schedule?.startDate),
-      endDate: isoOrNull(input.schedule?.endDate),
+      startDate: isoOrNull(input.schedule?.startDate, NOON),
+      endDate: isoOrNull(input.schedule?.endDate, END_OF_DAY),
       durationLabel: input.schedule?.durationLabel ? normalizeWhitespace(input.schedule.durationLabel).slice(0, 80) : null,
       estHours: Number.isFinite(Number(input.schedule?.estHours)) && Number(input.schedule.estHours) > 0 ? Number(input.schedule.estHours) : null,
     },
-    postedAt: isoOrNull(input.postedAt) || new Date().toISOString(),
-    expiresAt: isoOrNull(input.expiresAt),
+    postedAt: isoOrNull(input.postedAt, START_OF_DAY) || new Date().toISOString(),
+    expiresAt: isoOrNull(input.expiresAt, END_OF_DAY),
     applyMode,
     applySteps: normalizeSteps(input.applySteps),
     requirements: cleanList(input.requirements, LIMITS.requirements),
@@ -169,7 +241,7 @@ export function createJob(input = {}, source = null) {
     status: JOB_STATUS.includes(input.status) ? input.status : isLeta ? 'pending_review' : 'open',
     visibility: input.visibility === 'private' ? 'private' : 'public',
     featured: Boolean(input.featured),
-    featuredUntil: isoOrNull(input.featuredUntil),
+    featuredUntil: isoOrNull(input.featuredUntil, END_OF_DAY),
   };
 
   job.id = input.id || jobDocId(sourceId, job.externalId || fnv1a64(`${job.title}|${job.postedAt}`));

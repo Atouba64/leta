@@ -24,8 +24,35 @@ function tokens(q) {
   return String(q || '')
     .toLowerCase()
     .split(/[^a-z0-9+#.]+/)
+    .map((t) => t.replace(/\.+$/, '')) // sentence punctuation ("POS."), keeping "node.js" / ".net"
     .filter((t) => t.length > 1);
 }
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Word-aware matcher for one search term. Short terms (≤ 3 chars: pos, atm, av, pc, nas) must be a
+ * whole word — as prefixes they hit "position", "possible", "travel". Longer terms match at the
+ * start of a word, so "network" still finds "networking" and "tech" finds "technician".
+ */
+function termMatcher(t) {
+  const tail = t.length <= 3 ? '(?=$|[^a-z0-9])' : '';
+  return new RegExp(`(?:^|[^a-z0-9])${escapeRe(t)}${tail}`);
+}
+
+// sortJobs('relevance') scores every job for the same query: compile its matchers once.
+let lastQuery = null;
+let lastMatchers = [];
+function matchersFor(q) {
+  if (q !== lastQuery) {
+    lastQuery = q;
+    lastMatchers = tokens(q).map(termMatcher);
+  }
+  return lastMatchers;
+}
+
+/** Remote-friendly by either signal: the location flag or the work type (e.g. Lever "remote" postings located "United States"). */
+const isRemoteJob = (job) => Boolean(job.location?.remote) || job.workType === 'remote' || job.workType === 'hybrid';
 
 function haystack(job) {
   return [job.title, job.summary, job.sourceName, job.poster?.name, job.location?.city, job.location?.state, ...(job.skills || []).map(skillLabel)]
@@ -39,14 +66,14 @@ function groupOf(job) {
 
 /** Relevance score (0 = no match on text). Title hits weigh more than body hits. */
 export function scoreJob(job, q) {
-  const terms = tokens(q);
+  const terms = matchersFor(String(q || ''));
   if (!terms.length) return 1;
   const title = String(job.title || '').toLowerCase();
   const hay = haystack(job);
   let score = 0;
-  for (const t of terms) {
-    if (title.includes(t)) score += 3;
-    else if (hay.includes(t)) score += 1;
+  for (const re of terms) {
+    if (re.test(title)) score += 3;
+    else if (re.test(hay)) score += 1;
     else return 0; // every term must match somewhere
   }
   return score;
@@ -62,8 +89,9 @@ export function matchJob(job, query = {}) {
   if (q.groups.length && !q.groups.includes(groupOf(job))) return false;
   if (q.sourceIds.length && !q.sourceIds.includes(job.sourceId)) return false;
   if (q.applyModes.length && !q.applyModes.includes(job.applyMode)) return false;
-  if (q.states.length && !(job.location?.state && q.states.includes(job.location.state)) && !(q.remote && job.location?.remote)) return false;
-  if (q.remote && !q.states.length && !(job.location?.remote || job.workType === 'remote' || job.workType === 'hybrid')) return false;
+  // States + remote = "in these states, or remote-friendly anywhere" — the same remote test as remote alone.
+  if (q.states.length && !(job.location?.state && q.states.includes(job.location.state)) && !(q.remote && isRemoteJob(job))) return false;
+  if (q.remote && !q.states.length && !isRemoteJob(job)) return false;
   if (q.minHourly != null && q.minHourly > 0) {
     const hourly = hourlyEquivalent(job.pay, job.schedule?.estHours);
     if (hourly == null || hourly < q.minHourly) return false;

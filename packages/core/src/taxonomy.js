@@ -8,10 +8,12 @@ export const SKILLS = [
   { id: 'networking', label: 'Networking', keywords: ['network', 'networking', 'switch', 'router', 'firewall', 'vlan', 'meraki', 'cisco', 'juniper', 'fortinet', 'sd-wan', 'wan', 'lan'] },
   { id: 'cabling', label: 'Structured cabling', keywords: ['cabling', 'cable', 'cat5', 'cat5e', 'cat6', 'cat6a', 'fiber', 'fibre', 'low voltage', 'low-voltage', 'terminate', 'termination', 'patch panel', 'bicsi'] },
   { id: 'wireless', label: 'Wireless / Wi-Fi', keywords: ['wireless', 'wi-fi', 'wifi', 'access point', 'access points', 'wap', 'site survey', 'ekahau'] },
-  { id: 'pos', label: 'POS / retail', keywords: ['pos', 'point of sale', 'point-of-sale', 'verifone', 'ingenico', 'ncr', 'toast', 'square', 'aloha', 'micros', 'register', 'kiosk'] },
+  // Not bare 'register' / 'square': "register on our portal", "12,000 square foot office".
+  { id: 'pos', label: 'POS / retail', keywords: ['pos', 'point of sale', 'point-of-sale', 'verifone', 'ingenico', 'ncr', 'toast', 'square pos', 'square terminal', 'square register', 'square reader', 'aloha', 'micros', 'cash register', 'cash registers', 'pos register', 'pos registers', 'kiosk'] },
   { id: 'desktop', label: 'Desktop / deskside', keywords: ['desktop', 'deskside', 'laptop', 'pc', 'workstation', 'imaging', 'windows 11', 'windows 10', 'end user', 'end-user', 'tech refresh', 'refresh'] },
   { id: 'printers', label: 'Printers / MFP', keywords: ['printer', 'printers', 'mfp', 'copier', 'zebra', 'label printer', 'plotter'] },
-  { id: 'servers', label: 'Servers / data center', keywords: ['server', 'servers', 'rack', 'racking', 'data center', 'datacenter', 'smart hands', 'smart-hands', 'blade', 'san', 'nas', 'colo', 'colocation'] },
+  // Not bare 'san': it tags every job in San Antonio / San Jose / San Diego.
+  { id: 'servers', label: 'Servers / data center', keywords: ['server', 'servers', 'rack', 'racking', 'data center', 'datacenter', 'smart hands', 'smart-hands', 'blade', 'storage area network', 'san storage', 'san array', 'san switch', 'san fabric', 'nas', 'colo', 'colocation'] },
   { id: 'av', label: 'Audio / video', keywords: ['audio visual', 'audio-visual', 'a/v', 'av install', 'projector', 'display', 'digital signage', 'signage', 'conference room', 'zoom room', 'teams room', 'crestron', 'extron'] },
   { id: 'security', label: 'Cameras / access control', keywords: ['cctv', 'camera', 'cameras', 'surveillance', 'access control', 'badge reader', 'alarm', 'nvr', 'dvr', 'video surveillance'] },
   { id: 'telecom', label: 'Telecom / VoIP', keywords: ['voip', 'telecom', 'pbx', 'phone system', 'phones', 'demarc', 'circuit', 'mitel', 'avaya', 'polycom', 'poly'] },
@@ -68,6 +70,12 @@ export function normalizeState(input) {
   return STATE_BY_NAME.get(s.toLowerCase()) || null;
 }
 
+const REMOTE_RE = /\b(remote|work from home|wfh|telework|telecommute)\b/i;
+/** Onsite signals that override a "remote" mention ("Onsite only. Remote support line: …"). Same guard as inferWorkType. */
+const ONSITE_RE = /\b(on[- ]?site|onsite|in[- ]person|field)\b/i;
+/** "Virtual" only as a location label ("Virtual", "Virtual (US)") or "virtual position/role" — not "virtual machines". */
+const VIRTUAL_RE = /^\s*virtual\s*(?:$|[,(/-])|\bvirtual\s+(?:position|role|job|opportunity|work|office)\b/i;
+
 /**
  * Best-effort location extraction from free text:
  *   "Lynchburg, VA 24502" → { city: 'Lynchburg', state: 'VA', zip: '24502' }
@@ -77,7 +85,7 @@ export function parseLocation(text) {
   const out = { city: null, state: null, zip: null, remote: false };
   if (!text) return out;
   const s = String(text);
-  if (/\b(remote|work from home|wfh|telework|virtual)\b/i.test(s)) out.remote = true;
+  if ((REMOTE_RE.test(s) || VIRTUAL_RE.test(s)) && !ONSITE_RE.test(s)) out.remote = true;
 
   const cityStateZip = s.match(/\b([A-Z][A-Za-z.'-]+(?:[ -][A-Z][A-Za-z.'-]+){0,3}),\s*([A-Z]{2})\b(?:\s+(\d{5})(?:-\d{4})?)?/);
   if (cityStateZip && US_STATES[cityStateZip[2]]) {
@@ -126,14 +134,19 @@ export function inferKind(text, fallback = 'gig') {
   const s = String(text || '').toLowerCase();
   if (/\b(rfp|rfq|rfi|ifb|solicitation|invitation (to|for) bid|sources sought|request for (proposal|quote|quotation|information)|presolicitation|combined synopsis)\b/.test(s)) return 'bid';
   if (/\b(c2c|corp[- ]to[- ]corp|contract[- ]to[- ]hire|\d+\s*(month|mo|week|wk)s?\s+contract|long[- ]term contract)\b/.test(s)) return 'contract';
-  if (/\b(w-?2|full[- ]time|part[- ]time|salary|benefits|401k|pto)\b/.test(s)) return 'job';
-  if (/\b(work order|wo#|dispatch|site visit|truck roll|same[- ]day|next[- ]day|1099|per visit|flat rate)\b/.test(s)) return 'gig';
+  // Negated staffing signals ("1099, no benefits", "not full-time", "non-W2") are not signals.
+  const affirmed = s.replace(/\b(no|not|non|without)[- ]+(a[- ]+)?(w-?2|full[- ]time|part[- ]time|salary|salaried|benefits|401k|pto)\b/g, ' ');
+  // An explicit W-2 wins; an explicit 1099 beats softer signals like benefits/PTO/salary.
+  if (/\bw-?2\b/.test(affirmed)) return 'job';
+  if (/\b1099\b/.test(s)) return 'gig';
+  if (/\b(full[- ]time|part[- ]time|salary|benefits|401k|pto)\b/.test(affirmed)) return 'job';
+  if (/\b(work order|wo#|dispatch|site visit|truck roll|same[- ]day|next[- ]day|per visit|flat rate)\b/.test(s)) return 'gig';
   return fallback;
 }
 
 export function inferWorkType(text) {
   const s = String(text || '').toLowerCase();
   if (/\bhybrid\b/.test(s)) return 'hybrid';
-  if (/\b(remote|work from home|wfh|telework)\b/.test(s) && !/\b(on[- ]?site|onsite|in[- ]person|field)\b/.test(s)) return 'remote';
+  if (REMOTE_RE.test(s) && !ONSITE_RE.test(s)) return 'remote';
   return 'onsite';
 }

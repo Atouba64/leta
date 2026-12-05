@@ -1,0 +1,199 @@
+# Leta's own SAST rules, run by Opengrep (an open-source fork of the Semgrep CE engine; the same
+# rule syntax works with `semgrep --config .semgrep/`). Written for this codebase — no registry
+# rule packs are pulled at CI time.
+#
+# Severity ERROR fails CI. WARNING/INFO are reported (SARIF → GitHub code scanning) but don't
+# block. Suppress a reviewed false positive inline with `// nosemgrep: <rule-id>` and a reason.
+rules:
+  # ---------------------------------------------------------------- product / policy guardrails
+  - id: leta-no-fetch-login-walled-platform
+    severity: ERROR
+    message: >-
+      Leta never fetches login-walled platforms (Field Nation, WorkMarket, OnForce, …). Listings
+      come only from official APIs/feeds whose terms allow it. Use the Launchpad deep-link instead.
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-either:
+          - pattern: fetch("$URL", ...)
+          - pattern: $HTTP.request("$URL", ...)
+          - pattern: $HTTP.get("$URL", ...)
+          - pattern: safeFetch("$URL", ...)
+          - pattern: fetchText("$URL", ...)
+          - pattern: fetchJson("$URL", ...)
+      - metavariable-regex:
+          metavariable: $URL
+          regex: (?i).*(fieldnation\.com|workmarket\.com|onforce\.com|fieldengineer\.com)
+    metadata:
+      category: policy
+
+  # ---------------------------------------------------------------- code execution
+  - id: leta-no-eval
+    severity: ERROR
+    message: eval()/new Function() executes strings as code. Parse data instead.
+    languages: [javascript, typescript]
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+      - pattern: Function(...)
+    metadata:
+      cwe: "CWE-95: Eval Injection"
+
+  - id: leta-no-child-process-in-services
+    severity: ERROR
+    message: The aggregator is zero-dependency and never needs to spawn processes; child_process here is a red flag.
+    languages: [javascript]
+    paths:
+      include:
+        - /services/
+    pattern-either:
+      - pattern: import $X from 'child_process'
+      - pattern: import $X from 'node:child_process'
+      - pattern: import { ... } from 'child_process'
+      - pattern: import { ... } from 'node:child_process'
+      - pattern: require('child_process')
+      - pattern: require('node:child_process')
+    metadata:
+      cwe: "CWE-78: OS Command Injection"
+
+  - id: leta-child-process-dynamic-command
+    severity: WARNING
+    message: Shell command built from interpolated data. Use execFile/spawn with an argument array and no shell.
+    languages: [javascript]
+    pattern-either:
+      - pattern: $CP.exec(`...${$V}...`, ...)
+      - pattern: $CP.execSync(`...${$V}...`, ...)
+      - pattern: exec(`...${$V}...`, ...)
+      - pattern: execSync(`...${$V}...`, ...)
+      - pattern: $CP.exec("..." + $V, ...)
+      - pattern: $CP.execSync("..." + $V, ...)
+      - pattern: exec("..." + $V, ...)
+      - pattern: execSync("..." + $V, ...)
+    metadata:
+      cwe: "CWE-78: OS Command Injection"
+
+  # ---------------------------------------------------------------- TLS / crypto / secrets
+  - id: leta-tls-verification-disabled
+    severity: ERROR
+    message: TLS certificate verification must never be disabled.
+    languages: [javascript, typescript]
+    pattern-either:
+      - pattern: '{ ..., rejectUnauthorized: false, ... }'
+      - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = $X
+    metadata:
+      cwe: "CWE-295: Improper Certificate Validation"
+
+  - id: leta-jwt-alg-none-or-unverified-decode
+    severity: WARNING
+    message: >-
+      Token payload decoded without signature verification. Use the verifier in
+      services/aggregator/src/auth/firebase-jwt.js (RS256 + JWKS) or the Admin SDK's verifyIdToken.
+    languages: [javascript]
+    pattern-either:
+      - pattern: jwt.decode(...)
+      - pattern: jsonwebtoken.decode(...)
+    metadata:
+      cwe: "CWE-347: Improper Verification of Cryptographic Signature"
+
+  - id: leta-weak-hash-for-security
+    severity: WARNING
+    message: MD5/SHA-1 are broken for security purposes. Use SHA-256+ (fine to ignore for non-security fingerprints).
+    languages: [javascript, typescript]
+    patterns:
+      - pattern: $CRYPTO.createHash("$ALG")
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: (?i)^(md5|sha1|md4)$
+    metadata:
+      cwe: "CWE-327: Use of a Broken or Risky Cryptographic Algorithm"
+
+  - id: leta-insecure-randomness-for-ids
+    severity: WARNING
+    message: Math.random() is predictable. Use crypto.randomUUID()/getRandomValues() for tokens, ids and secrets.
+    languages: [javascript, typescript]
+    patterns:
+      - pattern: Math.random()
+      - pattern-inside: |
+          $F = $EXPR
+      - metavariable-regex:
+          metavariable: $F
+          regex: (?i).*(token|secret|nonce|session|password|otp|code)$
+    metadata:
+      cwe: "CWE-338: Use of Cryptographically Weak PRNG"
+
+  - id: leta-service-account-key-material
+    severity: ERROR
+    message: Service-account key material in source. Leta uses keyless auth only (metadata server / Workload Identity Federation).
+    languages: [generic]
+    paths:
+      exclude:
+        - "*.md"
+        - .gitleaks.toml
+        - .semgrep/
+    pattern-regex: '"type"\s*:\s*"service_account"[\s\S]{0,400}"private_key"'
+
+  # ---------------------------------------------------------------- web / API
+  - id: leta-error-details-to-client
+    severity: WARNING
+    message: Don't send stack traces or raw error messages to clients; log them and return a generic message.
+    languages: [javascript]
+    pattern-either:
+      - pattern: $RES.send($ERR.stack)
+      - pattern: '$RES.json({..., stack: $ERR.stack, ...})'
+      - pattern: $RES.status($C).send($ERR.stack)
+      - pattern: $RES.end($ERR.stack)
+    metadata:
+      cwe: "CWE-209: Information Exposure Through an Error Message"
+
+  - id: leta-cors-wildcard-with-credentials
+    severity: WARNING
+    message: Reflecting any Origin (or '*') makes every site an allowed caller. Use an explicit allowlist.
+    languages: [javascript]
+    pattern-either:
+      - pattern: cors()
+      - pattern: 'cors({..., origin: true, ...})'
+      - pattern: '$RES.setHeader("Access-Control-Allow-Origin", "*")'
+      - pattern: '$RES.set("Access-Control-Allow-Origin", "*")'
+    metadata:
+      cwe: "CWE-942: Permissive Cross-domain Policy"
+
+  # ---------------------------------------------------------------- GitHub Actions
+  - id: leta-gha-script-injection
+    severity: ERROR
+    message: >-
+      Untrusted GitHub event data interpolated into a `run:` script (script injection). Pass it
+      through an `env:` variable and quote it ("$TITLE") instead.
+    languages: [yaml]
+    paths:
+      include:
+        - /.github/workflows/
+    patterns:
+      - pattern-inside: |
+          run: $SCRIPT
+      - pattern-regex: \$\{\{\s*github\.(event\.(issue|pull_request|comment|review|review_comment|discussion|pages|head_commit|commits|workflow_run\.(head_branch|display_title|head_commit))[^}]*|head_ref)\s*\}\}
+    metadata:
+      cwe: "CWE-94: Code Injection"
+
+  - id: leta-gha-unpinned-action
+    severity: ERROR
+    message: Third-party actions must be pinned to a full 40-character commit SHA (with a `# vX.Y.Z` comment).
+    languages: [yaml]
+    paths:
+      include:
+        - /.github/workflows/
+    patterns:
+      - pattern-regex: 'uses:\s*[^\s#]+@(?![0-9a-f]{40}\b)[^\s#]+'
+      - pattern-not-regex: 'uses:\s*\./'
+      - pattern-not-regex: 'uses:\s*docker://[^\s@]+@sha256:[0-9a-f]{64}'
+
+  - id: leta-gha-pull-request-target-checkout
+    severity: ERROR
+    message: pull_request_target + checkout of the PR head runs untrusted code with secrets. Don't.
+    languages: [generic]
+    paths:
+      include:
+        - /.github/workflows/
+    patterns:
+      - pattern-regex: ref:\s*\$\{\{\s*github\.event\.pull_request\.head\.(sha|ref)\s*\}\}
+      - pattern-inside: |
+          pull_request_target
+          ...

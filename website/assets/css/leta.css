@@ -3916,6 +3916,8 @@ kbd,
 /* Source strip: grouped text chips */
 .source-strip {
   display: grid;
+  /* minmax(0, 1fr): a long chip can never widen the single mobile column past the viewport. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
 }
 @media (min-width: 900px) {
@@ -3956,7 +3958,11 @@ kbd,
   color: var(--text);
   font-size: var(--step--1);
   font-weight: 650;
-  white-space: nowrap;
+  /* Long names ("DC Office of Contracting & Procurement") wrap inside the pill instead of forcing
+     horizontal scroll at 320px / 400% zoom (WCAG 1.4.10). Short chips still sit on one line. */
+  max-width: 100%;
+  padding-block: 0.3rem;
+  overflow-wrap: anywhere;
 }
 
 /* Marquee (decorative duplicate track must be aria-hidden). Static under reduced motion. */

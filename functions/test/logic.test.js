@@ -77,6 +77,15 @@ describe('applications', () => {
     assert.throws(() => logic.sanitizeApplicationInput({ rate: -1 }));
     assert.equal(logic.sanitizeApplicationInput({ note: 'x'.repeat(5000) }).note.length, 2000);
   });
+
+  test('string lists (tech certifications) are cleaned, de-duplicated and bounded', () => {
+    assert.deepEqual(logic.cleanStringList([' CompTIA A+ ', 'CompTIA A+', '', 7, { x: 1 }, 'BICSI\u0007 Installer 1'], 20, 80), ['CompTIA A+', 'BICSI Installer 1']);
+    assert.deepEqual(logic.cleanStringList('CompTIA A+, Network+\nCCNA', 20, 80), ['CompTIA A+', 'Network+', 'CCNA']);
+    assert.equal(logic.cleanStringList(Array.from({ length: 30 }, (_, i) => `Cert ${i}`), 20, 80).length, 20);
+    assert.equal(logic.cleanStringList(['y'.repeat(200)], 20, 80)[0].length, 80);
+    assert.deepEqual(logic.cleanStringList(null, 20, 80), []);
+    assert.deepEqual(logic.cleanStringList({ a: 'b' }, 20, 80), []);
+  });
 });
 
 describe('moderation', () => {
@@ -89,6 +98,45 @@ describe('moderation', () => {
     const featured = logic.moderationPatch('feature', { status: 'open' }, { now, actorUid: 's1' });
     assert.equal(featured.featuredUntil, '2026-12-18T12:00:00.000Z');
     assert.throws(() => logic.moderationPatch('approve', { status: 'open' }, { now }));
+  });
+
+  test('approve refuses jobs past their closing date and clears a stale closedReason', () => {
+    const now = new Date('2026-12-04T12:00:00Z');
+    const expired = { status: 'closed', closedReason: 'expired', expiresAt: '2026-12-01T00:00:00.000Z' };
+    assert.throws(() => logic.moderationPatch('approve', expired, { now }), /closing date has passed/);
+    const reopened = logic.moderationPatch('approve', { ...expired, expiresAt: '2027-01-01T00:00:00.000Z' }, { now, actorUid: 's1' });
+    assert.equal(reopened.status, 'open');
+    assert.equal(reopened.closedReason, null);
+    assert.equal(logic.isPastExpiry({ expiresAt: '2026-12-01T00:00:00Z' }, now), true);
+    assert.equal(logic.isPastExpiry({ expiresAt: '2026-12-05T00:00:00Z' }, now), false);
+    assert.equal(logic.isPastExpiry({ expiresAt: null }, now), false);
+    assert.equal(logic.isPastExpiry({ expiresAt: 'not a date' }, now), false);
+  });
+
+  test('a boost paid while in review starts on approval, not at payment', () => {
+    const now = new Date('2026-12-04T12:00:00Z');
+    const approved = logic.moderationPatch('approve', { status: 'pending_review', boostPendingDays: 14 }, { now, actorUid: 's1' });
+    assert.equal(approved.featured, true);
+    assert.equal(approved.featuredUntil, '2026-12-18T12:00:00.000Z');
+    assert.equal(approved.boostPendingDays, null);
+    // Nothing pending → approval doesn't touch the boost fields.
+    const plain = logic.moderationPatch('approve', { status: 'pending_review' }, { now, actorUid: 's1' });
+    assert.equal('featured' in plain, false);
+    assert.equal('boostPendingDays' in plain, false);
+  });
+});
+
+describe('boost clock', () => {
+  const now = new Date('2026-12-04T12:00:00Z');
+  test('pending days start now, or extend a boost that is still running', () => {
+    assert.deepEqual(logic.pendingBoostPatch({ boostPendingDays: 14 }, now), { featured: true, featuredUntil: '2026-12-18T12:00:00.000Z', boostPendingDays: null });
+    const running = logic.pendingBoostPatch({ boostPendingDays: 14, featured: true, featuredUntil: '2026-12-10T12:00:00.000Z' }, now);
+    assert.equal(running.featuredUntil, '2026-12-24T12:00:00.000Z');
+    const lapsed = logic.pendingBoostPatch({ boostPendingDays: 14, featured: true, featuredUntil: '2026-11-01T00:00:00.000Z' }, now);
+    assert.equal(lapsed.featuredUntil, '2026-12-18T12:00:00.000Z');
+    assert.deepEqual(logic.pendingBoostPatch({ boostPendingDays: 0 }, now), {});
+    assert.deepEqual(logic.pendingBoostPatch({ boostPendingDays: null }, now), {});
+    assert.deepEqual(logic.pendingBoostPatch({}, now), {});
   });
 });
 
@@ -128,10 +176,34 @@ describe('entitlements', () => {
     assert.equal(core.hasFeature(ent, 'tracker.unlimited'), false);
   });
 
+  test('the plan follows the price the subscription is billed at now, never checkout metadata', () => {
+    const env = { STRIPE_PRICE_TECH_PRO_MONTHLY: 'price_pro_m', STRIPE_PRICE_CLIENT_BUSINESS_MONTHLY: 'price_biz_m', STRIPE_PRICE_CLIENT_BOOST: 'price_boost' };
+    const sub = (price, planId = 'client_business_monthly') => ({ metadata: { uid: 'u1', planId }, items: { data: [{ price: { id: price } }] } });
+    // Switched Business → Pro in the Billing Portal: metadata still says Business.
+    assert.equal(logic.subscriptionPlanId(core.PLANS, sub('price_pro_m'), env), 'tech_pro_monthly');
+    assert.equal(logic.subscriptionPlanId(core.PLANS, sub('price_biz_m', 'tech_pro_monthly'), env), 'client_business_monthly');
+    // Unknown prices, one-off prices and missing items never fall back to metadata.planId.
+    assert.equal(logic.subscriptionPlanId(core.PLANS, sub('price_unknown'), env), null);
+    assert.equal(logic.subscriptionPlanId(core.PLANS, sub('price_boost'), env), null);
+    assert.equal(logic.subscriptionPlanId(core.PLANS, { metadata: { planId: 'client_business_monthly' } }, env), null);
+    // An unset STRIPE_PRICE_* env never matches.
+    assert.equal(logic.subscriptionPlanId(core.PLANS, { items: { data: [{ price: { id: undefined } }] } }, {}), null);
+    // Unexpanded price ids work; with several items the highest plan wins.
+    assert.equal(logic.subscriptionPlanId(core.PLANS, { items: { data: [{ price: 'price_pro_m' }, { price: { id: 'price_biz_m' } }] } }, env), 'client_business_monthly');
+  });
+
   test('period end is read from the subscription or its first item', () => {
     assert.equal(logic.subscriptionPeriodEnd({ current_period_end: 4102444800 }), '2100-01-01T00:00:00.000Z');
     assert.equal(logic.subscriptionPeriodEnd({ items: { data: [{ current_period_end: 4102444800 }] } }), '2100-01-01T00:00:00.000Z');
     assert.equal(logic.subscriptionPeriodEnd({}), null);
+  });
+});
+
+describe('core loader', () => {
+  test('local runs use the monorepo source even when a vendored copy is left over from a deploy', () => {
+    const path = require('node:path');
+    const { corePath } = require('../lib/core');
+    assert.equal(corePath(), path.join(__dirname, '..', '..', 'packages', 'core', 'src', 'index.js'));
   });
 });
 

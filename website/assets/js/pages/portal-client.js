@@ -158,6 +158,8 @@ const S = {
 /* ------------------------------------------------------------------ helpers */
 
 const isStaffViewer = () => S.session?.role === 'staff';
+/** Staff can suspend client accounts (users/{uid}.accountStatus); callables then refuse writes. */
+const isSuspended = () => !isStaffViewer() && S.session?.profile?.accountStatus === 'suspended';
 const ent = () => S.session?.entitlements || null;
 const plans = () => activePlans(ent());
 const isBusiness = () => plans().includes('business');
@@ -230,7 +232,7 @@ async function call(name, data) {
 function upsellBusinessHtml(reason = '') {
   return `<div class="callout callout--accent">${icon('i-sparkles')}<div class="callout__body">
     <p class="callout__title">Need more room? Business is ${esc(formatPrice(PLANS.client_business_monthly))}</p>
-    <p>${reason ? `${esc(reason)} ` : ''}Business gives you unlimited active jobs, bulk import of up to 500 jobs at a time and team seats.</p>
+    <p>${reason ? `${esc(reason)} ` : ''}Business gives you unlimited active jobs and bulk import of up to 500 jobs at a time.</p>
     <div class="cluster cluster--sm mt-2"><button type="button" class="btn btn--primary btn--sm" data-act="checkout" data-plan="client_business_monthly">Upgrade to Business</button><a class="btn btn--ghost btn--sm" href="/pricing.html">Compare plans</a></div>
   </div></div>`;
 }
@@ -375,9 +377,15 @@ function mount() {
     label: 'Client portal',
     sidebarFoot: accountFootHtml(S.session),
     actions: `<a class="btn btn--ghost btn--sm hide-sm" href="/jobs.html">${icon('i-search')}<span>Public board</span></a>
-      <a class="btn btn--primary btn--sm hide-sm" href="#post">${icon('i-plus')}Post a job</a>
+      <a class="btn btn--primary btn--sm hide-sm" href="#post" data-topbar-post>${icon('i-plus')}Post a job</a>
       <button type="button" class="btn btn--ghost btn--icon client-more" data-act="more-nav" aria-label="All sections" aria-haspopup="dialog">${icon('i-more')}</button>`,
   });
+  // Account banner (suspension) lives outside the routed content so every view shows it.
+  const banner = document.createElement('div');
+  banner.className = 'app-shell__content';
+  banner.setAttribute('data-account-banner', '');
+  S.shell.main.before(banner);
+  applyAccountState();
   // #app survives gate ↔ shell swaps, so delegate once per page load.
   if (!S.wired) {
     S.wired = true;
@@ -404,6 +412,38 @@ function onRoute(route, param) {
   render();
   S.shell.main.parentElement.focus({ preventScroll: true });
   window.scrollTo(0, 0);
+}
+
+const CONTACT_URL = '/contact.html';
+
+function suspendedHtml() {
+  return `<div class="callout callout--danger" role="alert">${icon('i-lock')}<div class="callout__body">
+    <p class="callout__title">Your account is suspended</p>
+    <p>Posting and importing jobs are turned off. You can still see your jobs and applicants. Contact support to sort this out.</p>
+    <div class="cluster cluster--sm mt-2"><a class="btn btn--secondary btn--sm" href="${CONTACT_URL}">Contact support</a></div>
+  </div></div>`;
+}
+
+/** Sync the suspension banner and the top-bar "Post a job" button with the current profile. */
+function applyAccountState() {
+  S.suspended = isSuspended();
+  const banner = document.querySelector('[data-account-banner]');
+  if (banner) {
+    banner.innerHTML = S.suspended ? suspendedHtml() : '';
+    banner.classList.toggle('mb-4', S.suspended);
+  }
+  const post = document.querySelector('[data-topbar-post]');
+  if (post) post.hidden = S.suspended;
+}
+
+/** "Post a job" / "Import" buttons for headers and empty states — none while suspended. */
+function createActions({ size = 'btn--sm', importLabel = 'Import' } = {}) {
+  if (isSuspended()) return '';
+  return `<a class="btn btn--secondary ${size}" href="#import">${icon('i-import')}${esc(importLabel)}</a><a class="btn btn--primary ${size}" href="#post" data-new-job>${icon('i-plus')}Post a job</a>`;
+}
+
+function suspendedBlockHtml(title, what) {
+  return `${pageHeader(title)}${emptyHtml({ iconName: 'i-lock', title: `${what} is turned off`, text: 'Your account is suspended, so you can’t post or import jobs right now. Contact support and we’ll help you get back up and running.', actions: `<a class="btn btn--primary btn--sm" href="${CONTACT_URL}">Contact support</a><a class="btn btn--secondary btn--sm" href="#jobs">View my jobs</a>` })}`;
 }
 
 function onSignOutClick(e) {
@@ -491,7 +531,11 @@ function refreshAccountBits() {
   if (!S.shell) return;
   const foot = document.querySelector('.app-shell__sidebar-foot');
   if (foot) foot.innerHTML = accountFootHtml(S.session);
-  if (['overview', 'billing'].includes(S.route)) render();
+  const wasSuspended = S.suspended;
+  applyAccountState();
+  // Suspension toggled: every view's actions change (and post/import lock or unlock).
+  if (wasSuspended !== S.suspended) render();
+  else if (['overview', 'billing'].includes(S.route)) render();
 }
 
 /* ------------------------------------------------------------------ render dispatch */
@@ -562,7 +606,7 @@ function renderOverview(main) {
   const unread = notes.filter((n) => !n.read).length;
 
   main.innerHTML = `
-    ${pageHeader(name ? `Welcome, ${name}` : 'Welcome to Leta', 'Post jobs, import work orders and hire vetted IT field technicians.', `<a class="btn btn--secondary btn--sm" href="#import">${icon('i-import')}Import</a><a class="btn btn--primary btn--sm" href="#post" data-new-job>${icon('i-plus')}Post a job</a>`)}
+    ${pageHeader(name ? `Welcome, ${name}` : 'Welcome to Leta', 'Post jobs, import work orders and hire vetted IT field technicians.', createActions())}
     <div class="stack">
       ${checkoutNotice()}
       ${staffNotice(true)}
@@ -578,7 +622,7 @@ function renderOverview(main) {
         <section class="card" aria-labelledby="ov-jobs">
           <div class="cluster cluster--between"><h3 class="card__title" id="ov-jobs">Your jobs</h3><a class="link-arrow text-sm" href="#jobs">All jobs</a></div>
           ${loading ? loadingHtml('Loading your jobs…') : S.jobsErr ? '<p class="text-sm text-muted">Your jobs can’t be shown right now.</p>' : !jobs.length
-            ? emptyHtml({ iconName: 'i-briefcase', title: 'No jobs yet', text: 'Post your first job in a couple of minutes, or import work orders you already have on another platform.', actions: '<a class="btn btn--primary btn--sm" href="#post" data-new-job>Post a job</a><a class="btn btn--secondary btn--sm" href="#import">Import jobs</a>' })
+            ? emptyHtml({ iconName: 'i-briefcase', title: 'No jobs yet', text: 'Post your first job in a couple of minutes, or import work orders you already have on another platform.', actions: createActions({ importLabel: 'Import jobs' }) })
             : `<ul class="list-plain">${jobs.slice(0, 5).map((j) => `<li class="row-card">
                 <div class="row-card__main"><a class="fw-600" href="#post/${encodeURIComponent(j.id)}">${esc(j.title)}</a>
                 <span class="text-xs text-muted">${esc(formatLocation(j.location))} · ${esc(formatPay(j.pay))}${j.applicantCount ? ` · ${pluralize(j.applicantCount, 'applicant')}` : ''}</span></div>
@@ -756,6 +800,10 @@ function ctl(id, attrs = '', extraDescribed = true) {
 }
 
 function renderPost(main) {
+  if (isSuspended()) {
+    main.innerHTML = suspendedBlockHtml(S.param ? 'Edit job' : 'Post a job', 'Posting');
+    return;
+  }
   if (S.param && (!S.wiz || S.wiz.editingId !== S.param)) {
     if (S.jobs === null) {
       main.innerHTML = `${pageHeader('Edit job')}${loadingHtml('Loading the job…')}`;
@@ -910,6 +958,7 @@ function wizardGo(step, { validate = true } = {}) {
 }
 
 async function wizardSave(btn, publish) {
+  if (isSuspended()) return void render();
   const w = S.wiz;
   const draft = wizardDraft();
   const payload = toPayload({ ...previewJob(), ...draft, pay: draft.pay, id: w.editingId || undefined }, { includeId: Boolean(w.editingId) });
@@ -962,6 +1011,10 @@ function importLimit() {
 }
 
 function renderImport(main) {
+  if (isSuspended()) {
+    main.innerHTML = suspendedBlockHtml('Import jobs', 'Importing');
+    return;
+  }
   if (!S.imp) S.imp = emptyImport();
   const imp = S.imp;
   const tabs = [['paste', 'Paste text', 'i-clipboard'], ['csv', 'CSV file', 'i-file'], ['json', 'JSON', 'i-file']];
@@ -1333,6 +1386,7 @@ async function onUrl(form) {
 }
 
 async function importSave(btn, publish) {
+  if (isSuspended()) return void render();
   const imp = S.imp;
   const limit = importLimit();
   const ready = imp.drafts.filter((r) => r.include && validateJob(r.job).ok).slice(0, limit === Infinity ? 500 : limit);
@@ -1393,11 +1447,12 @@ function jobActionsHtml(j) {
   const btn = (act, label, tone = 'ghost') => `<button type="button" class="btn btn--${tone} btn--sm" data-act="job" data-job-action="${act}" data-id="${esc(j.id)}">${esc(label)}</button>`;
   if (j.status === 'open') a.push(`<a class="btn btn--ghost btn--sm" href="/jobs.html#job=${encodeURIComponent(j.id)}" target="_blank" rel="noopener">View on board</a>`);
   if (j.applicantCount || (S.apps || []).some((x) => x.jobId === j.id)) a.push(`<a class="btn btn--secondary btn--sm" href="#applicants/${encodeURIComponent(j.id)}">Applicants${j.applicantCount ? ` (${j.applicantCount})` : ''}</a>`);
-  if (['draft', 'pending_review', 'rejected', 'open', 'closed'].includes(j.status)) a.push(`<a class="btn btn--ghost btn--sm" href="#post/${encodeURIComponent(j.id)}">Edit</a>`);
-  if (['draft', 'rejected'].includes(j.status)) a.push(btn('publish', j.status === 'rejected' ? 'Resubmit' : 'Submit for review', 'primary'));
+  const locked = isSuspended(); // no edits, publishing, reopening or boosts while suspended
+  if (!locked && ['draft', 'pending_review', 'rejected', 'open', 'closed'].includes(j.status)) a.push(`<a class="btn btn--ghost btn--sm" href="#post/${encodeURIComponent(j.id)}">Edit</a>`);
+  if (!locked && ['draft', 'rejected'].includes(j.status)) a.push(btn('publish', j.status === 'rejected' ? 'Resubmit' : 'Submit for review', 'primary'));
   if (ACTIVE.includes(j.status) && !isBoosted(j) && !boostPending(j) && !isStaffViewer() && !isSuspended()) a.push(`<button type="button" class="btn btn--secondary btn--sm" data-act="boost" data-id="${esc(j.id)}">${icon('i-zap')}Boost</button>`);
   if (ACTIVE.includes(j.status)) a.push(btn('close', 'Close'));
-  if (['closed', 'filled'].includes(j.status)) a.push(btn('reopen', 'Reopen', 'secondary'));
+  if (!locked && ['closed', 'filled'].includes(j.status)) a.push(btn('reopen', 'Reopen', 'secondary'));
   if (j.status === 'draft') a.push(btn('delete', 'Delete', 'ghost'));
   return a.join('');
 }
@@ -1407,7 +1462,7 @@ function renderJobs(main) {
   const counts = Object.fromEntries(JOB_FILTERS.map(([id]) => [id, jobsByStatus(id).length]));
   const list = jobs ? jobsByStatus(S.jobFilter) : null;
   main.innerHTML = `
-    ${pageHeader('My jobs', 'Everything you’ve posted or imported. New and edited posts are reviewed by Leta before they go live.', `<a class="btn btn--secondary btn--sm" href="#import">${icon('i-import')}Import</a><a class="btn btn--primary btn--sm" href="#post" data-new-job>${icon('i-plus')}Post a job</a>`)}
+    ${pageHeader('My jobs', 'Everything you’ve posted or imported. New and edited posts are reviewed by Leta before they go live.', createActions())}
     ${staffNotice()}
     <div class="stack">
       <div class="chip-scroller" role="group" aria-label="Filter by status">
@@ -1415,7 +1470,7 @@ function renderJobs(main) {
       </div>
       ${S.jobsErr ? callout('danger', 'i-alert', '', listError(S.jobsErr, 'jobs')) : ''}
       ${S.jobsErr ? '' : list === null ? `<div aria-busy="true">${skeletonCards(3)}</div>`
-        : !list.length ? emptyHtml({ iconName: 'i-briefcase', title: S.jobFilter === 'all' ? 'No jobs yet' : 'Nothing here', text: S.jobFilter === 'all' ? 'Post a job or import the work orders you already have.' : 'No jobs with this status.', actions: S.jobFilter === 'all' ? '<a class="btn btn--primary btn--sm" href="#post" data-new-job>Post a job</a><a class="btn btn--secondary btn--sm" href="#import">Import jobs</a>' : '' })
+        : !list.length ? emptyHtml({ iconName: 'i-briefcase', title: S.jobFilter === 'all' ? 'No jobs yet' : 'Nothing here', text: S.jobFilter === 'all' ? 'Post a job or import the work orders you already have.' : 'No jobs with this status.', actions: S.jobFilter === 'all' ? createActions({ importLabel: 'Import jobs' }) : '' })
         : `<ul class="list-plain">${list.map((j) => `<li class="card card--pad-sm">
             <div class="row-card">
               <div class="row-card__main">
@@ -1558,7 +1613,15 @@ async function appStatus(btn) {
 function renderBilling(main) {
   const e = ent();
   const business = isBusiness();
-  const boosts = (e?.addOns || []).filter((a) => a?.plan === 'boost' && (!a.until || new Date(a.until) > new Date()));
+  // Job docs are the source of truth (featuredUntil / boostPendingDays); entitlement add-ons fill in
+  // boosts whose job isn't loaded.
+  const boostedJobs = (S.jobs || []).filter((j) => isBoosted(j) || boostPending(j));
+  const boosts = [
+    ...boostedJobs.map((j) => ({ title: j.title, when: boostPending(j) ? BOOST_PENDING_TEXT : j.featuredUntil ? `until ${formatDate(j.featuredUntil)}` : 'Active' })),
+    ...(e?.addOns || [])
+      .filter((a) => a?.plan === 'boost' && (!a.until || new Date(a.until) > new Date()) && !(S.jobs || []).some((j) => j.id === a.jobId))
+      .map((a) => ({ title: a.jobId || 'Job', when: a.until ? `until ${formatDate(a.until)}` : 'Active' })),
+  ];
   const status = e?.status;
   const biz = PLANS.client_business_monthly;
   const boost = PLANS.client_boost;
@@ -1579,7 +1642,7 @@ function renderBilling(main) {
           ${business ? '<span class="price-card__ribbon">Current plan</span>' : ''}
           <h3 class="price-card__name">${esc(biz.name)}</h3>
           <p class="price-card__price"><span class="price-card__amount">$${biz.price}</span><span class="price-card__period">/month</span></p>
-          <ul class="price-card__features"><li>Unlimited active jobs</li><li>Bulk import up to 500 jobs at a time</li><li>Team seats</li><li>Priority review</li></ul>
+          <ul class="price-card__features"><li>Unlimited active jobs</li><li>Bulk import up to 500 jobs at a time</li><li>Priority review</li><li class="text-muted">Team seats (coming soon)</li></ul>
           <div class="price-card__cta">${business
             ? '<button type="button" class="btn btn--secondary" data-act="portal">Manage billing</button>'
             : '<button type="button" class="btn btn--primary" data-act="checkout" data-plan="client_business_monthly">Upgrade to Business</button>'}</div>
@@ -1592,10 +1655,7 @@ function renderBilling(main) {
           <div class="price-card__cta"><a class="btn btn--secondary" href="#jobs">Boost a job</a></div>
         </article>
       </div>
-      ${boosts.length ? `<section class="card"><h3 class="card__title">Active boosts</h3><ul class="list-plain">${boosts.map((b) => {
-        const job = (S.jobs || []).find((j) => j.id === b.jobId);
-        return `<li class="row-card"><span>${esc(job?.title || b.jobId || 'Job')}</span><span class="text-sm text-muted">until ${esc(formatDate(b.until))}</span></li>`;
-      }).join('')}</ul></section>` : ''}
+      ${boosts.length ? `<section class="card"><h3 class="card__title">Boosts</h3><ul class="list-plain">${boosts.map((b) => `<li class="row-card"><span>${esc(b.title)}</span><span class="text-sm text-muted">${esc(b.when)}</span></li>`).join('')}</ul></section>` : ''}
       ${e?.stripeCustomerId && !business ? '<div><button type="button" class="btn btn--ghost btn--sm" data-act="portal">View invoices & receipts</button></div>' : ''}
       <p class="text-xs text-muted">Payments are processed by Stripe. Leta never sees your full card number.</p>
     </div>`;

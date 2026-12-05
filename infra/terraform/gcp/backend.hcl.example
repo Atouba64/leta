@@ -1,0 +1,4 @@
+# Copy to backend.hcl (git-ignored) and run: tofu init -backend-config=backend.hcl
+# Bucket created by infra/scripts/bootstrap-tfstate-gcs.sh (us-east1, versioned, UBLA, PAP enforced).
+bucket = "leta-e7d8d-tfstate"
+prefix = "gcp/production"

@@ -20,6 +20,15 @@
     statusEl.className = "form-status form-status--" + (type || "info");
   }
 
+  // Bring the status message on screen and announce it to screen readers.
+  function focusStatus() {
+    if (!statusEl || statusEl.hidden) return;
+    statusEl.setAttribute("tabindex", "-1");
+    try {
+      statusEl.focus();
+    } catch (e) {}
+  }
+
   function prefillFromQuery() {
     var params = new URLSearchParams(window.location.search);
     var intent = params.get("intent");
@@ -34,6 +43,7 @@
       );
       form.reset();
       if (typeSelect && intent && intentMap[intent]) typeSelect.value = intentMap[intent];
+      focusStatus();
     }
   }
 
@@ -62,13 +72,15 @@
     })
       .then(function (res) {
         if (!res.ok) throw new Error("Network error");
-        window.location.href = "contact.html?success=1";
+        // The fragment lands the reloaded page on the form section, where the confirmation is shown.
+        window.location.href = "contact.html?success=1#contact-form";
       })
       .catch(function () {
         setStatus(
           "Something went wrong. Please email us at " + (cfg.generalEmail || "hello@leta.repair") + " directly.",
           "error"
         );
+        focusStatus();
         if (submitBtn) {
           submitBtn.disabled = false;
           submitBtn.textContent = originalLabel;

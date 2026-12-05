@@ -21,9 +21,9 @@ param officerPrincipalId string = ''
 @allowed(['User', 'Group', 'ServicePrincipal'])
 param officerPrincipalType string = 'User'
 
-// Built-in role definition IDs.
-var keyVaultSecretsUser = '4633458b-17de-408a-b874-0445c86b69e6'
-var keyVaultSecretsOfficer = 'b86a8fe4-44ce-4948-aee5-eccb2c155cd7'
+// Built-in role definition IDs (public constants): Key Vault Secrets User / Key Vault Secrets Officer.
+var roleIdKvReader = '4633458b-17de-408a-b874-0445c86b69e6'
+var roleIdKvOfficer = 'b86a8fe4-44ce-4948-aee5-eccb2c155cd7'
 
 // Purge protection is free and always on. Once set it cannot be turned off, and after the lab
 // is deleted the vault name stays reserved for softDeleteRetentionInDays (7) — redeploying in
@@ -61,20 +61,20 @@ resource kv 'Microsoft.KeyVault/vaults@2023-07-01' = {
 }
 
 resource secretsUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(kv.id, readerPrincipalId, keyVaultSecretsUser)
+  name: guid(kv.id, readerPrincipalId, roleIdKvReader)
   scope: kv
   properties: {
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', keyVaultSecretsUser)
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roleIdKvReader)
     principalId: readerPrincipalId
     principalType: 'ServicePrincipal'
   }
 }
 
 resource secretsOfficer 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(officerPrincipalId)) {
-  name: guid(kv.id, officerPrincipalId, keyVaultSecretsOfficer)
+  name: guid(kv.id, officerPrincipalId, roleIdKvOfficer)
   scope: kv
   properties: {
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', keyVaultSecretsOfficer)
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roleIdKvOfficer)
     principalId: officerPrincipalId
     principalType: officerPrincipalType
   }

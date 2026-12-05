@@ -68,6 +68,13 @@
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
 
+# Partner pitch pages for a prospective partner (no agreement in place). Reachable by direct link
+# for outreach, but not linked from the public site and kept out of search results.
+[[headers]]
+  for = "/partners/barrister/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
 # ── Redirects ────────────────────────────────────────────────────────────────────────────────
 [[redirects]]
   from = "https://auth.leta.repair/*"

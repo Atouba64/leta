@@ -5,9 +5,10 @@ import { BudgetExhaustedError } from '../src/connectors/common.js';
 import greenhouse from '../src/connectors/greenhouse.js';
 import lever, { parseLeverCompany } from '../src/connectors/lever.js';
 import rss, { normalizeFeeds } from '../src/connectors/rss.js';
-import sam, { pickMode, SamAuthError, samDate, samToIso } from '../src/connectors/sam.js';
+import sam, { pickMode, SamAuthError, samDate, samKeyAge, samToIso } from '../src/connectors/sam.js';
 import { CsvStreamParser, parseCsvText } from '../src/feeds/csv.js';
 import { HttpError } from '../src/util/http.js';
+import { memoryLogger } from '../src/log.js';
 import { createJob, validateJob } from '../src/core.js';
 import { resolveSourceConfig } from '../src/ingest/config.js';
 import { SOURCES, ctxFor, fakeHttp, fixtureJson, fixtureText, httpError } from './helpers/fixtures.js';
@@ -141,6 +142,25 @@ describe('sam connector', () => {
     assert.match(sam.missingConfig(resolveSourceConfig(SOURCES.sam, {}, { SAM_MODE: 'api' }, sam)), /SAM_API_KEY/);
     assert.equal(samDate(new Date('2026-03-07T00:00:00Z')), '03/07/2026');
     assert.equal(samToIso('2026-12-03'), '2026-12-03T00:00:00.000Z');
+  });
+
+  test('key age: warn from day 75, critical from day 85 (SAM_API_KEY_ISSUED_AT)', async () => {
+    const now = new Date('2026-12-04T12:00:00Z');
+    const cfgAt = (issued) => resolveSourceConfig(SOURCES.sam, {}, { SAM_API_KEY: 'k', SAM_MODE: 'api', SAM_API_KEY_ISSUED_AT: issued }, sam);
+    assert.equal(samKeyAge(resolveSourceConfig(SOURCES.sam, {}, { SAM_API_KEY: 'k' }, sam), now), null, 'no issue date → no check');
+    assert.equal(samKeyAge(cfgAt('2026-10-01'), now).level, 'ok'); // 64 days
+    assert.equal(samKeyAge(cfgAt('2026-09-20'), now).level, 'warn'); // 75 days
+    assert.equal(samKeyAge(cfgAt('2026-09-10'), now).level, 'critical'); // 85 days
+    assert.equal(samKeyAge(cfgAt('not-a-date'), now).level, 'warn');
+
+    const log = memoryLogger();
+    const http = fakeHttp([[SAM, fixtureJson('sam-search.json')]]);
+    const out = await sam.fetch({ ...ctxFor({ source: SOURCES.sam, config: cfgAt('2026-09-10'), http, now }), log });
+    assert.match(out.warnings[0], /85 days old .*rotate/);
+    assert.equal(out.stats.samKeyAgeDays, 85);
+    const entry = log.lines.find((e) => e.samKeyAgeLevel === 'critical');
+    assert.equal(entry?.level, 'error');
+    assert.ok(!JSON.stringify(log.lines).includes('"k"'), 'key never logged');
   });
 
   test('CSV parser handles quotes, CRLF split across chunks and trailing rows', () => {

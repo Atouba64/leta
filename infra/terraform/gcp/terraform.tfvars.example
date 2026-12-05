@@ -1,0 +1,27 @@
+# Copy to terraform.tfvars (git-ignored). Everything here is optional; defaults target leta-e7d8d.
+# No secret VALUES ever go in tfvars — secrets live in Secret Manager (see wired_secrets).
+
+# billing_account_id = "XXXXXX-XXXXXX-XXXXXX"   # enables the $1/$5/$10 budget alerts
+# alert_emails       = ["ops@example.com"]
+
+# Plain config for connectors (registry defaults apply when unset):
+# ingest_env = {
+#   GREENHOUSE_BOARDS     = "board-a,board-b"
+#   LEVER_COMPANIES       = "company-a,eu:company-b"
+#   RSS_FEEDS             = "City bids|https://example.gov/bids.rss|bid"
+#   SAM_API_KEY_ISSUED_AT = "2026-12-01"           # set on every key rotation (day-75/85 warnings)
+#   ALERTS_ENABLED        = "true"
+# }
+
+# Wire a secret only AFTER it has a version:
+#   printf %s "$VALUE" | gcloud secrets versions add sam-api-key --data-file=- --project leta-e7d8d
+# wired_secrets = ["SAM_API_KEY", "RESEND_API_KEY"]
+
+# otel_exporter_otlp_endpoint = "https://otlp-gateway-prod-us-east-0.grafana.net/otlp"
+# api_wired_secrets           = ["OTEL_EXPORTER_OTLP_HEADERS"]
+
+# ingest_schedule = "17 * * * *"
+# api_max_instances = 2
+
+# enable_github_infra = true
+# tfstate_bucket      = "leta-e7d8d-tfstate"

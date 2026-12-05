@@ -26,22 +26,39 @@ function parseBlended(text) {
   return { baseAmount: Number(m[1]), baseHours: Number(m[2]), hourlyAfter: Number(m[3]) };
 }
 
+/**
+ * Text just before an hours figure that makes it a response / SLA window rather than the job
+ * length: "within 24-48 hours", "Respond within 4 hours", "Response time: 2 hrs", "SLA 8 hours".
+ * Up to two plain words may sit in between ("within the next 24 hours"); numbers may not, so
+ * "within 4 hours, 2 hours onsite" still reads the 2.
+ */
+const WINDOW_BEFORE = /\b(?:within|respon(?:d|se)|sla|turnaround|eta|window|deadline|no later than)\b[^a-z0-9]*(?:[a-z]+[^a-z0-9]+){0,2}$/i;
+
+/** First match of `source` whose preceding text is not a response window. */
+function firstMatch(text, source) {
+  for (const m of text.matchAll(new RegExp(source, 'gi'))) {
+    if (!WINDOW_BEFORE.test(text.slice(Math.max(0, m.index - 40), m.index))) return m;
+  }
+  return null;
+}
+
 function parseHours(text) {
   const out = { estHours: null, maxHours: null };
-  const max = text.match(new RegExp(`(?:up to|max(?:imum)?(?: of)?|not to exceed|nte)\\s*${NUM}\\s*(?:hours?|hrs?)`, 'i'));
+  const max = firstMatch(text, `(?:up to|max(?:imum)?(?: of)?|not to exceed|nte)\\s*${NUM}\\s*(?:hours?|hrs?)`);
   if (max) out.maxHours = Number(max[1]);
-  const range = text.match(new RegExp(`${NUM}\\s*(?:-|–|to)\\s*${NUM}\\s*(?:hours?|hrs?)\\b`, 'i'));
+  // An explicit estimate ("approx 2 hours") beats any bare range or count elsewhere in the ticket.
+  const est = firstMatch(text, `(?:approx(?:imately|\\.)?|about|around|est(?:imated|\\.)?|expected|duration:?|~)\\s*${NUM}\\s*(?:hours?|hrs?)\\b`);
+  if (est) {
+    out.estHours = Number(est[1]);
+    return out;
+  }
+  const range = firstMatch(text, `${NUM}\\s*(?:-|–|to)\\s*${NUM}\\s*(?:hours?|hrs?)\\b`);
   if (range) {
     out.estHours = (Number(range[1]) + Number(range[2])) / 2;
     if (!out.maxHours) out.maxHours = Number(range[2]);
     return out;
   }
-  const est = text.match(new RegExp(`(?:approx(?:imately|\\.)?|about|around|est(?:imated|\\.)?|expected|duration:?|~)\\s*${NUM}\\s*(?:hours?|hrs?)\\b`, 'i'));
-  if (est) {
-    out.estHours = Number(est[1]);
-    return out;
-  }
-  const plain = text.match(new RegExp(`\\b${NUM}\\s*(?:hours?|hrs?)\\b(?!\\s*(?:\\/|per|ago))`, 'i'));
+  const plain = firstMatch(text, `\\b${NUM}\\s*(?:hours?|hrs?)\\b(?!\\s*(?:\\/|per|ago))`);
   if (plain) out.estHours = Number(plain[1]);
   if (out.estHours == null && out.maxHours != null) out.estHours = out.maxHours;
   return out;

@@ -73,6 +73,8 @@ export function resolveSourceConfig(source, remoteDoc, env, connector = null) {
       Object.assign(cfg, {
         keyEnv: reg.keyEnv || 'SAM_API_KEY',
         apiKey: env[reg.keyEnv || 'SAM_API_KEY'] || '',
+        // Env only (set alongside the key on rotation): drives the day-75/day-85 expiry warnings.
+        apiKeyIssuedAt: env[`${reg.keyEnv || 'SAM_API_KEY'}_ISSUED_AT`] || '',
         mode: pick(remote.mode, env.SAM_MODE, reg.mode, 'auto'),
         naics: asList(pick(remote.naics, asList(env.SAM_NAICS), reg.naics, [])),
         psc: asList(pick(remote.psc, asList(env.SAM_PSC), reg.psc, [])),

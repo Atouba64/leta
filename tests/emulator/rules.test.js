@@ -5,12 +5,16 @@ const { describe, test, before, after, beforeEach } = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, getDocs } = require('firebase/firestore');
+const { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, getDocs, serverTimestamp } = require('firebase/firestore');
 
 let env;
 
 const founderClaims = { role: 'staff', staffTitle: 'founder', perms: ['dashboard.view', 'jobs.moderate', 'jobs.publish', 'sources.manage', 'applications.manage', 'techs.vet', 'clients.manage', 'support.handle', 'dispatch.manage', 'billing.view', 'billing.manage', 'staff.manage', 'audit.read', 'compliance.review'] };
 const financeClaims = { role: 'staff', staffTitle: 'finance', perms: ['dashboard.view', 'billing.view', 'billing.manage'] };
+const clientsClaims = { role: 'staff', staffTitle: 'client_success', perms: ['dashboard.view', 'clients.manage'] };
+const vetClaims = { role: 'staff', staffTitle: 'tech_success', perms: ['dashboard.view', 'techs.vet'] };
+const supportClaims = { role: 'staff', staffTitle: 'support', perms: ['dashboard.view', 'support.handle'] };
+const complianceClaims = { role: 'staff', staffTitle: 'compliance', perms: ['dashboard.view', 'compliance.review'] };
 
 const db = (uid, claims) => (uid ? env.authenticatedContext(uid, claims).firestore() : env.unauthenticatedContext().firestore());
 
@@ -31,6 +35,7 @@ beforeEach(async () => {
     await setDoc(doc(f, 'staff/founder1'), { uid: 'founder1', title: 'founder', active: true });
     await setDoc(doc(f, 'staff/finance1'), { uid: 'finance1', title: 'finance', active: true });
     await setDoc(doc(f, 'staff/gone1'), { uid: 'gone1', title: 'founder', active: false });
+    for (const id of ['clients1', 'vet1', 'support1', 'compliance1']) await setDoc(doc(f, `staff/${id}`), { uid: id, active: true });
     await setDoc(doc(f, 'users/tech1'), { role: 'field_tech', displayName: 'Tia Tech' });
     await setDoc(doc(f, 'users/client1'), { role: 'customer', displayName: 'Hill City Retail' });
     await setDoc(doc(f, 'users/legacyadmin'), { role: 'admin' });
@@ -39,6 +44,7 @@ beforeEach(async () => {
     await setDoc(doc(f, 'applications/open1__tech1'), { jobId: 'open1', techId: 'tech1', clientId: 'client1', status: 'submitted' });
     await setDoc(doc(f, 'entitlements/tech1'), { plan: 'pro', status: 'active' });
     await setDoc(doc(f, 'support_tickets/t1'), { requesterId: 'client1', subject: 'Help', body: 'Hi', category: 'job', status: 'open', priority: 'normal' });
+    await setDoc(doc(f, 'support_tickets/c1'), { requesterId: 'tech1', subject: 'COI', body: 'Insurance', category: 'compliance', status: 'open', priority: 'normal' });
     await setDoc(doc(f, 'users/tech1/notifications/n1'), { title: 'Hello', read: false });
     await setDoc(doc(f, 'technician_applications/a1'), { email: 'x@y.z', status: 'pending' });
   });
@@ -61,6 +67,19 @@ describe('users', () => {
     await assertFails(updateDoc(doc(db('tech1'), 'users/tech1'), { role: 'customer' }));
     await assertFails(updateDoc(doc(db('tech1'), 'users/tech1'), { verified: true }));
     await assertFails(updateDoc(doc(db('tech1'), 'users/tech1'), { plan: 'pro' }));
+  });
+
+  test('staff-managed account fields are never owner-writable; isActive stays the tech online toggle', async () => {
+    await seed((f) => setDoc(doc(f, 'users/client1'), { role: 'customer', accountStatus: 'suspended', flags: ['fraud_review'], accountNotes: 'Chargeback risk', isActive: false }));
+    await assertFails(updateDoc(doc(db('client1'), 'users/client1'), { accountStatus: 'active' }));
+    await assertFails(updateDoc(doc(db('client1'), 'users/client1'), { flags: ['vip'] }));
+    await assertFails(updateDoc(doc(db('client1'), 'users/client1'), { accountNotes: '' }));
+    await assertSucceeds(updateDoc(doc(db('tech1'), 'users/tech1'), { isActive: true, updatedAt: serverTimestamp() }), 'mobile setTechActive()');
+    for (const extra of [{ accountStatus: 'active' }, { flags: ['vip'] }, { accountNotes: 'VIP - waive fees' }]) {
+      await assertFails(setDoc(doc(db('newbie'), 'users/newbie'), { role: 'customer', ...extra }), JSON.stringify(extra));
+    }
+    // Mobile createUserProfile() payload still works.
+    await assertSucceeds(setDoc(doc(db('newtech'), 'users/newtech'), { email: 'n@t.co', displayName: 'N', role: 'field_tech', phone: null, skills: [], isActive: false, rating: 5, tenantId: null, location: null, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true }));
   });
 
   test('profiles are private to the owner and permitted, active staff', async () => {
@@ -147,6 +166,26 @@ describe('support', () => {
     await assertFails(updateDoc(doc(db('client1'), 'support_tickets/t1'), { priority: 'high' }));
     await assertSucceeds(updateDoc(doc(db('founder1', founderClaims), 'support_tickets/t1'), { assigneeId: 'founder1', status: 'pending' }));
     await assertFails(updateDoc(doc(db('finance1', financeClaims), 'support_tickets/t1'), { status: 'pending' }));
+    await assertFails(updateDoc(doc(db('support1', supportClaims), 'support_tickets/t1'), { internalNotes: 'staff only' }), 'requester can read the ticket doc');
+  });
+
+  test('internal notes live in a staff-only subdoc the requester can never read', async () => {
+    const note = (uid, text = 'Suspect abuse') => ({ text, updatedAt: serverTimestamp(), updatedBy: uid });
+    await assertSucceeds(setDoc(doc(db('support1', supportClaims), 'support_tickets/t1/internal/notes'), note('support1'), { merge: true }));
+    await assertSucceeds(setDoc(doc(db('support1', supportClaims), 'support_tickets/t1/internal/notes'), note('support1', 'Updated'), { merge: true }));
+    await assertSucceeds(getDoc(doc(db('support1', supportClaims), 'support_tickets/t1/internal/notes')));
+    await assertFails(getDoc(doc(db('client1'), 'support_tickets/t1/internal/notes')), 'requester');
+    await assertFails(setDoc(doc(db('client1'), 'support_tickets/t1/internal/notes'), note('client1')));
+    await assertFails(setDoc(doc(db('support1', supportClaims), 'support_tickets/t1/internal/notes'), note('founder1'), { merge: true }), 'updatedBy spoof');
+    await assertFails(setDoc(doc(db('support1', supportClaims), 'support_tickets/t1/internal/notes'), note('support1', 'x'.repeat(4001)), { merge: true }));
+    await assertFails(setDoc(doc(db('support1', supportClaims), 'support_tickets/t1/internal/notes'), { ...note('support1'), extra: true }, { merge: true }));
+    await assertFails(deleteDoc(doc(db('support1', supportClaims), 'support_tickets/t1/internal/notes')));
+    // compliance.review: compliance tickets only
+    await assertSucceeds(setDoc(doc(db('compliance1', complianceClaims), 'support_tickets/c1/internal/notes'), note('compliance1'), { merge: true }));
+    await assertSucceeds(getDoc(doc(db('compliance1', complianceClaims), 'support_tickets/c1/internal/notes')));
+    await assertFails(getDoc(doc(db('compliance1', complianceClaims), 'support_tickets/t1/internal/notes')));
+    await assertFails(getDoc(doc(db('tech1'), 'support_tickets/c1/internal/notes')), 'compliance requester');
+    await assertFails(getDoc(doc(db('finance1', financeClaims), 'support_tickets/t1/internal/notes')));
   });
 
   test('message threads', async () => {
@@ -173,6 +212,58 @@ describe('staff & operations', () => {
     await assertSucceeds(updateDoc(doc(db('founder1', founderClaims), 'technician_applications/a1'), { review: { status: 'approved' }, status: 'approved' }));
     await assertFails(updateDoc(doc(db('founder1', founderClaims), 'technician_applications/a1'), { email: 'changed@x.y' }));
     await assertSucceeds(updateDoc(doc(db('founder1', founderClaims), 'users/tech1'), { verified: true }));
+  });
+
+  test('Leta Verified review: vetting never carries notes; vetters cannot touch account status', async () => {
+    const vetting = { status: 'approved', requestedAt: null, source: null, reviewedBy: 'vet1', reviewedAt: '2026-12-01T00:00:00.000Z' };
+    await assertSucceeds(updateDoc(doc(db('vet1', vetClaims), 'users/tech1'), { verified: true, vetting, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(db('vet1', vetClaims), 'users/tech1'), { verified: false, vetting: { ...vetting, status: 'rejected', notes: 'internal: fake COI' } }));
+    await assertFails(updateDoc(doc(db('vet1', vetClaims), 'users/tech1'), { accountStatus: 'suspended' }));
+    // Legacy vetting.notes is dropped by rewriting the whole map.
+    await seed((f) => updateDoc(doc(f, 'users/tech1'), { vetting: { status: 'needs_info', notes: 'legacy note' } }));
+    await assertFails(updateDoc(doc(db('vet1', vetClaims), 'users/tech1'), { verified: false }), 'stored vetting still has notes');
+    await assertSucceeds(updateDoc(doc(db('vet1', vetClaims), 'users/tech1'), { verified: false, vetting: { ...vetting, status: 'needs_info' } }));
+  });
+
+  test('clients.manage sets accountStatus only (never isActive, flags or notes on the user doc)', async () => {
+    await assertSucceeds(updateDoc(doc(db('clients1', clientsClaims), 'users/client1'), { accountStatus: 'suspended', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(db('clients1', clientsClaims), 'users/client1'), { accountStatus: 'active', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(db('clients1', clientsClaims), 'users/client1'), { accountStatus: 'banned' }));
+    await assertFails(updateDoc(doc(db('clients1', clientsClaims), 'users/client1'), { isActive: false }));
+    await assertFails(updateDoc(doc(db('clients1', clientsClaims), 'users/client1'), { flags: ['fraud_review'] }));
+    await assertFails(updateDoc(doc(db('clients1', clientsClaims), 'users/client1'), { accountNotes: 'Chargeback risk' }));
+    await assertFails(updateDoc(doc(db('clients1', clientsClaims), 'users/tech1'), { verified: true }));
+  });
+
+  test('staff_notes: staff-only, per-permission fields, never readable by the subject', async () => {
+    const sn = (uid, fields) => ({ ...fields, updatedAt: serverTimestamp(), updatedBy: uid });
+    const ref = (uid, claims, id = 'client1') => doc(db(uid, claims), `staff_notes/${id}`);
+    await assertSucceeds(setDoc(ref('clients1', clientsClaims), sn('clients1', { accountNotes: 'Chargeback risk', flags: ['fraud_review'] }), { merge: true }));
+    await assertSucceeds(setDoc(ref('clients1', clientsClaims), sn('clients1', { accountNotes: 'Resolved', flags: [] }), { merge: true }));
+    await assertSucceeds(setDoc(ref('vet1', vetClaims), sn('vet1', { vettingNotes: 'COI checked' }), { merge: true }));
+    await assertSucceeds(setDoc(ref('vet1', vetClaims, 'tech1'), sn('vet1', { vettingNotes: 'New file' }), { merge: true }), 'vetter creates');
+
+    await assertFails(setDoc(ref('vet1', vetClaims), sn('vet1', { accountNotes: 'nope' }), { merge: true }), 'vetter → account notes');
+    await assertFails(setDoc(ref('vet1', vetClaims), sn('vet1', { flags: ['vip'] }), { merge: true }));
+    await assertFails(setDoc(ref('clients1', clientsClaims), sn('clients1', { vettingNotes: 'nope' }), { merge: true }), 'clients → vetting notes');
+    await assertFails(setDoc(ref('clients1', clientsClaims, 'new1'), sn('clients1', { vettingNotes: 'nope' }), { merge: true }), 'clients create with vetting notes');
+    await assertFails(setDoc(ref('clients1', clientsClaims), sn('vet1', { accountNotes: 'x' }), { merge: true }), 'updatedBy spoof');
+    await assertFails(setDoc(ref('clients1', clientsClaims), sn('clients1', { accountNotes: 'x'.repeat(4001) }), { merge: true }));
+    await assertFails(setDoc(ref('clients1', clientsClaims), sn('clients1', { flags: Array.from({ length: 21 }, (_, i) => `f${i}`) }), { merge: true }));
+    await assertFails(setDoc(ref('vet1', vetClaims), sn('vet1', { vettingNotes: 'x'.repeat(2001) }), { merge: true }));
+    await assertFails(setDoc(ref('clients1', clientsClaims), sn('clients1', { accountNotes: 'x', role: 'staff' }), { merge: true }), 'unknown key');
+    await assertFails(setDoc(ref('support1', supportClaims), sn('support1', { accountNotes: 'x' }), { merge: true }), 'support reads only');
+    await assertFails(setDoc(doc(db('client1'), 'staff_notes/client1'), sn('client1', { accountNotes: '' })), 'subject');
+    await assertFails(deleteDoc(ref('founder1', founderClaims)));
+
+    for (const [uid, claims] of [['clients1', clientsClaims], ['vet1', vetClaims], ['support1', supportClaims], ['founder1', founderClaims]]) {
+      await assertSucceeds(getDoc(ref(uid, claims)), uid);
+    }
+    await assertSucceeds(getDocs(collection(db('clients1', clientsClaims), 'staff_notes')), 'flags column list read');
+    await assertFails(getDoc(doc(db('client1'), 'staff_notes/client1')), 'subject never reads');
+    await assertFails(getDoc(ref('finance1', financeClaims)));
+    await assertFails(getDoc(ref('compliance1', complianceClaims)));
+    await assertFails(getDoc(ref('gone1', founderClaims)), 'deactivated staff');
   });
 
   test('public stats are world-readable', async () => {

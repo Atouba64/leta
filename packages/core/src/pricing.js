@@ -38,14 +38,25 @@ export const FREE_LIMITS = {
   importRowsPerBatch: 25,
 };
 
+/** Subscription statuses that grant features. past_due does not (monetization/01-technician-pro.md). */
+const GRANTING_STATUSES = ['active', 'trialing'];
+
 export function activePlans(entitlements) {
   if (!entitlements) return [];
   const plans = new Set();
-  const live = ['active', 'trialing'].includes(entitlements.status);
+  const live = GRANTING_STATUSES.includes(entitlements.status);
   const notExpired = !entitlements.currentPeriodEnd || new Date(entitlements.currentPeriodEnd) > new Date();
   if (entitlements.plan && entitlements.plan !== 'free' && live && notExpired) plans.add(entitlements.plan);
   for (const addOn of entitlements.addOns || []) {
-    if (addOn?.plan && (!addOn.until || new Date(addOn.until) > new Date())) plans.add(addOn.plan);
+    if (!addOn?.plan || (addOn.until && new Date(addOn.until) <= new Date())) continue;
+    // A secondary subscription (written by the Stripe webhook with its subscriptionId) follows the
+    // same rule as the primary plan: past_due — or a status we can't find — turns its features off
+    // until payment succeeds. One-off add-ons (boosts, verified review) have no subscriptionId.
+    if (addOn.subscriptionId) {
+      const status = addOn.status ?? entitlements.subscriptions?.[addOn.subscriptionId]?.status;
+      if (!GRANTING_STATUSES.includes(status)) continue;
+    }
+    plans.add(addOn.plan);
   }
   return [...plans];
 }

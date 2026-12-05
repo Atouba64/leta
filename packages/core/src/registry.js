@@ -96,7 +96,9 @@ for (const s of SOURCES) {
 export function sourceForUrl(url) {
   let host;
   try {
-    host = new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+    // Drop the trailing FQDN dot(s) first ("app.fieldnation.com." — WHATWG URL keeps it, and maps
+    // "。" to "."): DNS and fetch treat it as the same host, so the login-wall check must too.
+    host = new URL(url).hostname.toLowerCase().replace(/\.+$/, '').replace(/^www\./, '');
   } catch {
     return null;
   }

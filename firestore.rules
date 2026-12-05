@@ -67,15 +67,20 @@ service cloud.firestore {
     }
 
     // ---------- users ----------
+    // accountStatus is staff-set ('active' | 'suspended'; callables refuse suspended accounts).
+    // flags / accountNotes are legacy staff-only fields: they now live in staff_notes/{uid}, but stay
+    // protected so an owner can neither plant nor erase them on old docs. isActive is NOT protected —
+    // the mobile app writes it as the field-tech online toggle.
     function protectedUserFields() {
       return ['role', 'tenantId', 'perms', 'staffTitle', 'plan', 'verified', 'entitlements',
-              'rating', 'vetting', 'stripeCustomerId'];
+              'rating', 'vetting', 'stripeCustomerId', 'accountStatus', 'flags', 'accountNotes'];
     }
 
     function validNewUser(userId) {
       let d = request.resource.data;
       return d.role in ['customer', 'field_tech', 'remote_tech', 'partner_dispatcher']
-        && !d.keys().hasAny(['perms', 'staffTitle', 'plan', 'verified', 'entitlements', 'vetting', 'stripeCustomerId'])
+        && !d.keys().hasAny(['perms', 'staffTitle', 'plan', 'verified', 'entitlements', 'vetting', 'stripeCustomerId',
+                             'accountStatus', 'flags', 'accountNotes'])
         && d.get('rating', 5) == 5
         && ((d.role == 'partner_dispatcher' && d.get('tenantId', null) == 'partner_' + userId)
             || (d.role != 'partner_dispatcher' && d.get('tenantId', null) == null));
@@ -87,8 +92,14 @@ service cloud.firestore {
         || staffCan('support.handle') || staffCan('dispatch.manage');
       allow create: if isOwner(userId) && validNewUser(userId);
       allow update: if isOwner(userId) && !changes().hasAny(protectedUserFields());
-      allow update: if staffCan('techs.vet') && changes().hasOnly(['verified', 'vetting', 'updatedAt']);
-      allow update: if staffCan('clients.manage') && changes().hasOnly(['isActive', 'accountNotes', 'flags', 'updatedAt']);
+      // The technician can read users/{uid}, so reviewer notes go to staff_notes/{uid}.vettingNotes —
+      // a `notes` key inside vetting is rejected outright.
+      allow update: if staffCan('techs.vet') && changes().hasOnly(['verified', 'vetting', 'updatedAt'])
+        && request.resource.data.get('verified', false) is bool
+        && request.resource.data.get('vetting', {}) is map
+        && !request.resource.data.get('vetting', {}).keys().hasAny(['notes']);
+      allow update: if staffCan('clients.manage') && changes().hasOnly(['accountStatus', 'updatedAt'])
+        && request.resource.data.get('accountStatus', null) in ['active', 'suspended'];
       allow delete: if staffCan('staff.manage');
 
       match /savedJobs/{jobId} {
@@ -110,6 +121,31 @@ service cloud.firestore {
         allow read, delete: if isOwner(userId);
         allow update: if isOwner(userId) && changes().hasOnly(['read', 'readAt']);
       }
+    }
+
+    // Staff-only notes about a user. Never readable by the subject (unlike users/{uid}).
+    // The staff console writes with setDoc(..., { merge: true }), so create and update share the
+    // same per-permission field allowlists; updatedBy must be the writer.
+    function validStaffNotes() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['accountNotes', 'flags', 'vettingNotes', 'updatedAt', 'updatedBy'])
+        && d.get('updatedBy', null) == uid()
+        && d.get('updatedAt', null) is timestamp
+        && shortString(d.get('accountNotes', ''), 4000)
+        && d.get('flags', []) is list && d.get('flags', []).size() <= 20
+        && shortString(d.get('vettingNotes', ''), 2000);
+    }
+
+    match /staff_notes/{userId} {
+      allow read: if staffCan('clients.manage') || staffCan('techs.vet')
+        || staffCan('support.handle') || staffCan('dispatch.manage');
+      allow create: if validStaffNotes() && (
+        (staffCan('clients.manage') && request.resource.data.keys().hasOnly(['accountNotes', 'flags', 'updatedAt', 'updatedBy']))
+        || (staffCan('techs.vet') && request.resource.data.keys().hasOnly(['vettingNotes', 'updatedAt', 'updatedBy'])));
+      allow update: if validStaffNotes() && (
+        (staffCan('clients.manage') && changes().hasOnly(['accountNotes', 'flags', 'updatedAt', 'updatedBy']))
+        || (staffCan('techs.vet') && changes().hasOnly(['vettingNotes', 'updatedAt', 'updatedBy'])));
+      allow delete: if false;
     }
 
     // ---------- jobs board ----------
@@ -162,9 +198,23 @@ service cloud.firestore {
       allow update: if signedIn() && resource.data.requesterId == uid()
         && changes().hasOnly(['status', 'updatedAt'])
         && request.resource.data.status in ['open', 'resolved'];
+      // The requester can read this doc, so staff-only notes live in internal/{docId} (below).
       allow update: if staffCan('support.handle')
-        && changes().hasOnly(['status', 'priority', 'assigneeId', 'assigneeName', 'updatedAt', 'internalNotes']);
+        && changes().hasOnly(['status', 'priority', 'assigneeId', 'assigneeName', 'updatedAt']);
       allow delete: if false;
+
+      // Staff-only internal notes (the console uses docId 'notes'). The requester can never read them.
+      match /internal/{docId} {
+        allow read: if staffCan('support.handle')
+          || (staffCan('compliance.review') && supportTicket(ticketId).category == 'compliance');
+        allow create, update: if (staffCan('support.handle')
+            || (staffCan('compliance.review') && supportTicket(ticketId).category == 'compliance'))
+          && request.resource.data.keys().hasOnly(['text', 'updatedAt', 'updatedBy'])
+          && shortString(request.resource.data.get('text', ''), 4000)
+          && request.resource.data.get('updatedAt', null) is timestamp
+          && request.resource.data.get('updatedBy', null) == uid();
+        allow delete: if false;
+      }
 
       match /messages/{messageId} {
         allow read: if signedIn() && (
@@ -224,72 +274,192 @@ service cloud.firestore {
       allow read, write: if staffCan('sources.manage');
     }
 
-    // ---------- on-demand service delivery (mobile app) ----------
-    function canReadTicket(ticket) {
-      return ticket.customerId == uid()
-        || ticket.assignedTechId == uid()
-        || ticket.remoteTechId == uid()
-        || (hasRole('partner_dispatcher') && ticket.partnerId == partnerTenant())
-        || hasRole('field_tech')
-        || hasRole('remote_tech')
+    // ---------- on-demand service delivery (legacy mobile app) ----------
+    // Access is per ticket party only — never by role alone (anyone can self-register as a tech).
+    // Money / ownership fields are server-only after create: payment (createPaymentIntent + Stripe
+    // webhook), assignedTechId + payout (acceptOffer), remoteTechId (joinLiveSession), activeSessionId
+    // (createLiveSession / createTicketChannelCall). Ops staff (dispatch.manage) keep full access.
+    function ticketDoc(ticketId) {
+      return get(/databases/$(database)/documents/tickets/$(ticketId)).data;
+    }
+
+    function isTicketParty(ticket) {
+      return ticket.get('customerId', null) == uid()
+        || ticket.get('assignedTechId', null) == uid()
+        || ticket.get('remoteTechId', null) == uid()
+        || (hasRole('partner_dispatcher') && ticket.get('partnerId', null) == partnerTenant())
         || isOpsAdmin();
     }
 
-    function canWriteTicket(ticket) {
-      return ticket.customerId == uid()
-        || ticket.assignedTechId == uid()
-        || ticket.remoteTechId == uid()
-        || (hasRole('partner_dispatcher') && ticket.partnerId == partnerTenant())
-        || isOpsAdmin();
+    // Price estimate shown to the customer (display only — never a charge or payout amount).
+    function validEstimate(d) {
+      return d.get('pricing', {}) is map
+        && d.get('pricing', {}).keys().hasOnly(['estimateMin', 'estimateMax', 'currency']);
+    }
+
+    // A new ticket starts pending and unassigned, with nothing only the server may set.
+    function unassignedNewTicket(d) {
+      return d.get('status', null) == 'pending'
+        && d.get('assignedTechId', null) == null
+        && d.get('remoteTechId', null) == null
+        && d.get('signatureUrl', null) == null
+        && !d.keys().hasAny(['payout', 'activeSessionId', 'rating', 'partnerApprovedAt', 'partnerApprovedBy'])
+        && validEstimate(d);
+    }
+
+    function validNewTicket() {
+      let d = request.resource.data;
+      return (hasRole('customer')
+          && d.get('customerId', null) == uid()
+          && d.get('partnerId', null) == null
+          && d.get('partnerDispatcherId', null) == null
+          && d.get('payment', {'status': 'unpaid'}) == {'status': 'unpaid'}
+          && unassignedNewTicket(d))
+        || (hasRole('partner_dispatcher')
+          && d.get('partnerId', null) == partnerTenant()
+          && d.get('partnerDispatcherId', null) == uid()
+          && d.get('customerId', null) == null
+          && d.get('payment', {'status': 'partner_billed'}) == {'status': 'partner_billed'}
+          && unassignedNewTicket(d));
+    }
+
+    // Proof photos can be added, never removed or swapped out.
+    function photosAppendOnly() {
+      return !changes().hasAny(['photos'])
+        || (request.resource.data.photos is list
+            && request.resource.data.photos.size() <= 50
+            && request.resource.data.photos.hasAll(resource.data.get('photos', [])));
+    }
+
+    // The close-out signature is recorded once.
+    function signatureWriteOnce() {
+      return !changes().hasAny(['signatureUrl'])
+        || (resource.data.get('signatureUrl', null) == null && request.resource.data.signatureUrl is string);
     }
 
     match /tickets/{ticketId} {
-      allow read: if signedIn() && canReadTicket(resource.data);
-      allow create: if signedIn() && (
-        (hasRole('customer') && request.resource.data.customerId == uid()) ||
-        (hasRole('partner_dispatcher') && request.resource.data.partnerId == partnerTenant()) ||
-        isOpsAdmin()
-      );
-      allow update: if signedIn() && canWriteTicket(resource.data);
+      allow read: if signedIn() && isTicketParty(resource.data);
+      allow create: if signedIn() && (validNewTicket() || isOpsAdmin());
+
+      // Customer: descriptive edits while the job is open.
+      allow update: if signedIn() && resource.data.get('customerId', null) == uid()
+        && !(resource.data.status in ['completed', 'cancelled'])
+        && changes().hasOnly(['description', 'notes', 'photos', 'updatedAt'])
+        && photosAppendOnly();
+      // Customer: cancel before work starts.
+      allow update: if signedIn() && resource.data.get('customerId', null) == uid()
+        && resource.data.status in ['pending', 'assigned', 'en_route']
+        && request.resource.data.status == 'cancelled'
+        && changes().hasOnly(['status', 'cancelledAt', 'cancelReason', 'updatedAt'])
+        && shortString(request.resource.data.get('cancelReason', ''), 500);
+      // Customer: rate a completed job, once.
+      allow update: if signedIn() && resource.data.get('customerId', null) == uid()
+        && resource.data.status == 'completed'
+        && resource.data.get('rating', null) == null
+        && changes().hasOnly(['rating', 'review', 'ratedAt', 'updatedAt'])
+        && request.resource.data.rating is number
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && shortString(request.resource.data.get('review', ''), 2000);
+      // Assigned field tech: job progress, proof photos, close-out signature. No reopening.
+      allow update: if signedIn() && resource.data.get('assignedTechId', null) == uid()
+        && resource.data.status != 'cancelled'
+        && changes().hasOnly(['status', 'photos', 'signatureUrl', 'notes', 'completedAt', 'updatedAt'])
+        && request.resource.data.status in ['assigned', 'en_route', 'on_site', 'in_progress', 'escalated', 'completed']
+        && (resource.data.status != 'completed' || request.resource.data.status == 'completed')
+        && photosAppendOnly()
+        && signatureWriteOnce();
+      // Remote expert attached by joinLiveSession: status / notes while the escalation is live.
+      allow update: if signedIn() && resource.data.get('remoteTechId', null) == uid()
+        && resource.data.status in ['escalated', 'in_progress']
+        && changes().hasOnly(['status', 'notes', 'updatedAt'])
+        && request.resource.data.status in ['escalated', 'in_progress'];
+      // Partner dispatcher on own-tenant tickets: work-order details and close-out approval.
+      allow update: if signedIn() && hasRole('partner_dispatcher')
+        && resource.data.get('partnerId', null) == partnerTenant()
+        && changes().hasOnly(['status', 'title', 'description', 'address', 'urgency', 'contactPolicy', 'poc',
+                              'accessNotes', 'skillsRequired', 'partnerWorkOrderId', 'channelLocked', 'notes',
+                              'partnerApprovedAt', 'partnerApprovedBy', 'cancelledAt', 'cancelReason', 'updatedAt'])
+        && (!changes().hasAny(['status']) || request.resource.data.status in ['completed', 'cancelled'])
+        && (!changes().hasAny(['partnerApprovedBy']) || request.resource.data.partnerApprovedBy == uid());
+      allow update: if isOpsAdmin();
       allow delete: if isOpsAdmin();
 
+      // Append-only audit trail; a party may only log its own actions.
       match /events/{eventId} {
-        allow read: if signedIn() && canReadTicket(get(/databases/$(database)/documents/tickets/$(ticketId)).data);
-        allow create: if signedIn() && canWriteTicket(get(/databases/$(database)/documents/tickets/$(ticketId)).data);
+        allow read: if signedIn() && isTicketParty(ticketDoc(ticketId));
+        allow create: if signedIn() && isTicketParty(ticketDoc(ticketId))
+          && request.resource.data.get('actorId', null) == uid();
       }
 
+      // Thread between the ticket's parties only.
       match /messages/{messageId} {
-        allow read: if signedIn() && canReadTicket(get(/databases/$(database)/documents/tickets/$(ticketId)).data);
-        allow create: if signedIn() && canReadTicket(get(/databases/$(database)/documents/tickets/$(ticketId)).data)
-          && request.resource.data.senderId == uid();
+        allow read: if signedIn() && isTicketParty(ticketDoc(ticketId));
+        allow create: if signedIn() && isTicketParty(ticketDoc(ticketId))
+          && request.resource.data.get('senderId', null) == uid()
+          && shortString(request.resource.data.get('body', ''), 5000);
       }
     }
 
+    // Offers are generated by trusted code (ops staff / backend) — a client-forged offer could be
+    // accepted for any ticket at any payout. A tech may only read, or decline, their own offers;
+    // acceptance goes through the acceptOffer callable.
     match /offers/{offerId} {
-      allow read: if signedIn();
-      allow create: if signedIn() && (hasRole('field_tech') || isOpsAdmin());
-      allow update: if signedIn() && (resource.data.techId == uid() || isOpsAdmin());
+      allow read: if signedIn() && (resource.data.get('techId', null) == uid() || isOpsAdmin());
+      allow create, delete: if isOpsAdmin();
+      allow update: if isOpsAdmin();
+      allow update: if signedIn() && resource.data.get('techId', null) == uid()
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'declined'
+        && changes().hasOnly(['status', 'declinedAt']);
+    }
+
+    // Leta Live sessions are created/joined only through callables (Admin SDK). Signaling (SDP / ICE)
+    // is limited to the session's participants.
+    function isSessionParticipant(s) {
+      return s.get('fieldTechId', null) == uid()
+        || s.get('remoteTechId', null) == uid()
+        || s.get('partnerDispatcherId', null) == uid()
+        || (s.get('partnerId', null) != null && hasRole('partner_dispatcher') && s.get('partnerId', null) == partnerTenant())
+        || isOpsAdmin();
+    }
+
+    function liveSession(sessionId) {
+      return get(/databases/$(database)/documents/live_sessions/$(sessionId)).data;
     }
 
     match /live_sessions/{sessionId} {
-      allow read: if signedIn();
-      allow create: if signedIn();
-      allow update: if signedIn() && (
-        resource.data.fieldTechId == uid() ||
-        resource.data.remoteTechId == uid() ||
-        resource.data.partnerDispatcherId == uid() ||
-        isOpsAdmin()
-      );
+      allow read: if signedIn() && isSessionParticipant(resource.data);
+      allow create, delete: if false; // createLiveSession / createTicketChannelCall
+      allow update: if isOpsAdmin();
+      allow update: if signedIn() && isSessionParticipant(resource.data)
+        && changes().hasOnly(['status', 'endedAt', 'updatedAt'])
+        && request.resource.data.status == 'ended';
 
       match /signals/{signalId} {
-        allow read, write: if signedIn();
+        allow read: if signedIn() && isSessionParticipant(liveSession(sessionId));
+        allow create: if signedIn() && isSessionParticipant(liveSession(sessionId))
+          && request.resource.data.get('type', '') in ['offer', 'answer', 'ice'];
+        allow update, delete: if false; // append-only
       }
     }
 
+    // Leta Verified remote experts (users.verified is set only by techs.vet staff).
+    function isVerifiedRemoteTech() {
+      return hasRole('remote_tech') && userDoc().data.get('verified', false) == true;
+    }
+
     match /escalations/{escalationId} {
-      allow read: if signedIn() && (hasRole('remote_tech') || hasRole('field_tech') || isOpsAdmin());
-      allow create: if signedIn() && hasRole('field_tech');
-      allow update: if signedIn() && (hasRole('remote_tech') || isOpsAdmin());
+      // Verified remote experts see the waiting queue; parties see their own rows.
+      allow read: if signedIn() && (
+        resource.data.get('fieldTechId', null) == uid()
+        || resource.data.get('remoteTechId', null) == uid()
+        || (resource.data.get('status', null) == 'waiting' && isVerifiedRemoteTech())
+        || isOpsAdmin());
+      allow create, delete: if false; // createLiveSession; joinLiveSession claims rows
+      allow update: if isOpsAdmin();
+      allow update: if signedIn() && resource.data.get('remoteTechId', null) == uid()
+        && changes().hasOnly(['status', 'resolvedAt', 'updatedAt'])
+        && request.resource.data.status in ['resolved', 'closed'];
     }
   }
 }

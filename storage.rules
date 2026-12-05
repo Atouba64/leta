@@ -14,9 +14,40 @@ service firebase.storage {
         && firestore.get(/databases/(default)/documents/staff/$(request.auth.uid)).data.active == true;
     }
 
+    // Legacy mobile-app ticket media: parties to the Firestore ticket only. Partner role/tenant come from
+    // custom claims (set server-side by syncUserRoleClaims) so the worst case stays at two cross-service
+    // reads (the ticket + staff/{uid}).
+    function ticket(ticketId) {
+      return firestore.get(/databases/(default)/documents/tickets/$(ticketId)).data;
+    }
+
+    function ticketParty(ticketId) {
+      let t = ticket(ticketId);
+      return signedIn() && (
+        t.get('customerId', null) == request.auth.uid
+        || t.get('assignedTechId', null) == request.auth.uid
+        || t.get('remoteTechId', null) == request.auth.uid
+        || (request.auth.token.get('role', '') == 'partner_dispatcher'
+            && t.get('partnerId', null) != null
+            && t.get('partnerId', null) == request.auth.token.get('tenantId', ''))
+        || staffCan('dispatch.manage'));
+    }
+
+    // Who may capture the close-out signature: the assigned tech (on whose device the customer signs),
+    // the customer, or ops staff.
+    function signatureCapturer(ticketId) {
+      let t = ticket(ticketId);
+      return signedIn() && (
+        t.get('assignedTechId', null) == request.auth.uid
+        || t.get('customerId', null) == request.auth.uid
+        || staffCan('dispatch.manage'));
+    }
+
+    // Photos / PDFs: new objects only (the app uses unique names) so proof media can't be swapped out.
+    // Storage treats an overwrite as `create` too, hence the explicit `resource == null`.
     match /tickets/{ticketId}/{allPaths=**} {
-      allow read: if signedIn();
-      allow write: if signedIn()
+      allow read: if ticketParty(ticketId);
+      allow create: if resource == null && ticketParty(ticketId)
         && request.resource.size < 10 * 1024 * 1024
         && request.resource.contentType.matches('image/.*|application/pdf');
     }
@@ -39,9 +70,10 @@ service firebase.storage {
       allow delete: if signedIn() && (request.auth.uid == userId || staffCan('techs.vet'));
     }
 
+    // Signatures are write-once: no update or delete (ops can correct one with the Admin SDK).
     match /signatures/{ticketId}/{fileName} {
-      allow read: if signedIn();
-      allow write: if signedIn()
+      allow read: if ticketParty(ticketId);
+      allow create: if resource == null && signatureCapturer(ticketId)
         && request.resource.size < 2 * 1024 * 1024
         && request.resource.contentType.matches('image/.*');
     }

@@ -33,9 +33,14 @@ const TYPES = {
 };
 
 async function resolveFile(urlPath) {
-  const clean = decodeURIComponent(urlPath.split('?')[0]);
+  let clean;
+  try {
+    clean = decodeURIComponent(urlPath.split('?')[0]);
+  } catch {
+    return null; // malformed %-escape (e.g. /%E0%A4%A) → 404 instead of crashing the server
+  }
   const target = path.normalize(path.join(root, clean));
-  if (!target.startsWith(root)) return null; // path traversal guard
+  if (target !== root && !target.startsWith(root + path.sep)) return null; // path traversal guard (also blocks sibling dirs like ../website-old)
   const candidates = clean.endsWith('/')
     ? [path.join(target, 'index.html')]
     : [target, `${target}.html`, path.join(target, 'index.html')];
@@ -50,12 +55,20 @@ async function resolveFile(urlPath) {
 }
 
 createServer(async (req, res) => {
-  const file = await resolveFile(req.url || '/');
-  const status = file ? 200 : 404;
-  const body = file ? await readFile(file) : await readFile(path.join(root, '404.html')).catch(() => 'Not found');
-  const type = file ? TYPES[path.extname(file)] || 'application/octet-stream' : TYPES['.html'];
-  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
-  res.end(body);
+  // Any failure (e.g. a file removed between stat and read) answers 500 instead of an unhandled
+  // rejection that would kill the preview server for every open tab.
+  try {
+    const file = await resolveFile(req.url || '/');
+    const status = file ? 200 : 404;
+    const body = file ? await readFile(file) : await readFile(path.join(root, '404.html')).catch(() => 'Not found');
+    const type = file ? TYPES[path.extname(file)] || 'application/octet-stream' : TYPES['.html'];
+    res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+    res.end(body);
+  } catch (err) {
+    console.error(`serve: ${req.method} ${req.url} failed:`, err?.message || err);
+    if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Internal error');
+  }
 }).listen(port, () => {
   console.log(`Leta site → http://localhost:${port}`);
 });

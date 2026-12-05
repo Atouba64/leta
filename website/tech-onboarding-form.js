@@ -25,6 +25,15 @@
     statusEl.className = "form-status form-status--" + (type || "info");
   }
 
+  // Bring the status message on screen and announce it (it sits above the form, far from the submit button).
+  function focusStatus() {
+    if (!statusEl || statusEl.hidden) return;
+    statusEl.setAttribute("tabindex", "-1");
+    try {
+      statusEl.focus();
+    } catch (e) {}
+  }
+
   function togglePriorGigDetail() {
     var prior = form.querySelector('[name="prior_gig_work"]');
     var wrap = document.getElementById("prior-gig-detail-wrap");
@@ -49,107 +58,90 @@
     }
   }
 
-  function validateCheckboxGroup(stepEl, name, message) {
-    var boxes = stepEl.querySelectorAll('input[type="checkbox"][name="' + name + '"]');
-    if (!boxes.length) return true;
+  // "Pick at least one" checkbox groups. Only validity is enforced here: the HTML deliberately has no
+  // `required` on these boxes, because `required` on a checkbox means "this box must be ticked".
+  var CHECKBOX_GROUPS = {
+    availability: "Select when you are usually available.",
+    skills: "Select at least one skill you are comfortable with.",
+    certifications: "Select at least one certification option (including “None yet”).",
+    work_preferences: "Select at least one type of work you want.",
+  };
+  var MUST_BE_YES = {
+    vehicle_reliable: "Reliable vehicle",
+    drivers_license_valid: "Valid driver’s license",
+    smartphone: "Smartphone with mobile data",
+  };
+  var ESSAYS = ["profile_pitch", "why_leta", "enjoy_helping", "proud_job", "tough_customer"];
+
+  function setGroupValidity(scope, name) {
+    var boxes = scope.querySelectorAll('input[type="checkbox"][name="' + name + '"]');
+    if (!boxes.length) return;
     var checked = Array.prototype.some.call(boxes, function (b) {
       return b.checked;
     });
-    if (checked) {
-      Array.prototype.forEach.call(boxes, function (b) {
-        b.setCustomValidity("");
-      });
-      return true;
-    }
-    boxes[0].setCustomValidity(message || "Select at least one option.");
-    boxes[0].reportValidity();
-    return false;
+    Array.prototype.forEach.call(boxes, function (b, i) {
+      b.setCustomValidity(!checked && i === 0 ? CHECKBOX_GROUPS[name] : "");
+    });
   }
 
-  function validateSelectYes(stepEl, name, label) {
-    var el = stepEl.querySelector('[name="' + name + '"]');
-    if (!el) return true;
-    if (el.value === "Yes") {
-      el.setCustomValidity("");
-      return true;
-    }
-    el.setCustomValidity(label + " must be Yes for Leta field work.");
-    el.reportValidity();
-    return false;
+  // US mobile numbers: 10 digits, or 11 starting with the country code 1. The `pattern` attribute only
+  // limits the characters, so the digit count is checked here.
+  function phoneDigitsOk(value) {
+    var digits = String(value || "").replace(/\D/g, "");
+    return digits.length === 10 || (digits.length === 11 && digits.charAt(0) === "1");
   }
 
-  function validateTextareaEssay(stepEl, name) {
-    var el = stepEl.querySelector('[name="' + name + '"]');
-    if (!el || !el.required) return true;
-    var text = (el.value || "").trim();
-    if (text.length >= MIN_ESSAY) {
-      el.setCustomValidity("");
-      return true;
+  /**
+   * Recompute every custom (JS-only) rule for a step before checking validity. Doing this first, every
+   * time, means a message left over from an earlier attempt can never block an answer that is now fixed.
+   */
+  function applyCustomValidity(stepEl) {
+    Object.keys(CHECKBOX_GROUPS).forEach(function (name) {
+      setGroupValidity(stepEl, name);
+    });
+
+    var phone = stepEl.querySelector('[name="phone"]');
+    if (phone) {
+      phone.setCustomValidity(phone.value && !phoneDigitsOk(phone.value) ? "Enter a 10-digit US mobile number." : "");
     }
-    el.setCustomValidity("Please write at least " + MIN_ESSAY + " characters (a few real sentences).");
-    el.reportValidity();
-    return false;
+
+    Object.keys(MUST_BE_YES).forEach(function (name) {
+      var el = stepEl.querySelector('[name="' + name + '"]');
+      // An empty select is left to the native `required` message.
+      if (el) el.setCustomValidity(el.value && el.value !== "Yes" ? MUST_BE_YES[name] + " must be Yes for Leta field work." : "");
+    });
+
+    if (stepEl.querySelector('[name="skills"]')) toggleSkillsOther();
+    var otherInput = stepEl.querySelector('[name="skills_other"]');
+    if (otherInput) {
+      otherInput.setCustomValidity(otherInput.required && !(otherInput.value || "").trim() ? "Describe the other skills you selected." : "");
+    }
+
+    ESSAYS.forEach(function (name) {
+      var el = stepEl.querySelector('[name="' + name + '"]');
+      if (!el) return;
+      var short = el.required && (el.value || "").trim().length < MIN_ESSAY;
+      el.setCustomValidity(short ? "Please write at least " + MIN_ESSAY + " characters (a few real sentences)." : "");
+    });
   }
 
-  function validateStep(stepEl) {
-    var ok = true;
+  /**
+   * Validate one step. Works whether or not the step is currently shown: controls inside the step are
+   * checked even when the whole step is hidden, but conditional sub-fields that are collapsed (their own
+   * hidden wrapper inside the step) are skipped. Reports the first problem when `report` isn't false.
+   */
+  function validateStep(stepEl, report) {
+    applyCustomValidity(stepEl);
+    var firstInvalid = null;
     var fields = stepEl.querySelectorAll("input, select, textarea");
-
     Array.prototype.forEach.call(fields, function (field) {
-      if (field.type === "checkbox" && field.name === "availability") return;
-      if (field.type === "checkbox" && field.name === "skills") return;
-      if (field.type === "checkbox" && field.name === "certifications") return;
-      if (field.hidden || field.closest("[hidden]")) return;
-      if (!field.checkValidity()) {
-        field.reportValidity();
-        ok = false;
-      }
+      if (firstInvalid || field.type === "hidden" || field.disabled) return;
+      var hiddenAncestor = field.closest("[hidden]");
+      if (hiddenAncestor && hiddenAncestor !== stepEl) return;
+      if (!field.checkValidity()) firstInvalid = field;
     });
-
-    if (stepEl.querySelector('input[name="availability"]')) {
-      if (!validateCheckboxGroup(stepEl, "availability", "Select when you are usually available.")) {
-        ok = false;
-      }
-    }
-    if (stepEl.querySelector('input[name="skills"]')) {
-      if (!validateCheckboxGroup(stepEl, "skills", "Select at least one skill you are comfortable with.")) {
-        ok = false;
-      }
-      toggleSkillsOther();
-      var otherInput = stepEl.querySelector('[name="skills_other"]');
-      if (otherInput && otherInput.required && !(otherInput.value || "").trim()) {
-        otherInput.setCustomValidity("Describe the other skills you selected.");
-        otherInput.reportValidity();
-        ok = false;
-      }
-    }
-    if (stepEl.querySelector('input[name="certifications"]')) {
-      if (!validateCheckboxGroup(stepEl, "certifications", "Select at least one certification option (including “None yet”).")) {
-        ok = false;
-      }
-    }
-    if (stepEl.querySelector('input[name="work_preferences"]')) {
-      if (!validateCheckboxGroup(stepEl, "work_preferences", "Select at least one type of work you want.")) {
-        ok = false;
-      }
-    }
-    if (stepEl.querySelector('[name="profile_pitch"]') && !validateTextareaEssay(stepEl, "profile_pitch")) {
-      ok = false;
-    }
-
-    if (stepEl.querySelector('[name="vehicle_reliable"]')) {
-      if (!validateSelectYes(stepEl, "vehicle_reliable", "Reliable vehicle")) ok = false;
-      if (!validateSelectYes(stepEl, "drivers_license_valid", "Valid driver’s license")) ok = false;
-      if (!validateSelectYes(stepEl, "smartphone", "Smartphone with mobile data")) ok = false;
-    }
-
-    ["why_leta", "enjoy_helping", "proud_job", "tough_customer"].forEach(function (name) {
-      if (stepEl.querySelector('[name="' + name + '"]') && !validateTextareaEssay(stepEl, name)) {
-        ok = false;
-      }
-    });
-
-    return ok;
+    if (firstInvalid && report !== false) firstInvalid.reportValidity();
+    return !firstInvalid;
   }
 
   function updateProgressUi() {
@@ -171,8 +163,14 @@
     if (fineEl) fineEl.hidden = currentStep !== totalSteps - 1;
   }
 
-  function showStep(index) {
+  /**
+   * Show a step. On first page load (opts.initial) nothing is focused or scrolled, so visitors land on the
+   * page heading and intro. When moving between steps, the top of the wizard card is brought into view and
+   * focus moves to the step's first field without a second scroll jump.
+   */
+  function showStep(index, opts) {
     if (index < 0 || index >= totalSteps) return;
+    var initial = Boolean(opts && opts.initial);
     currentStep = index;
     steps.forEach(function (step, i) {
       var active = i === currentStep;
@@ -181,14 +179,17 @@
     });
     updateProgressUi();
     setStatus("", "info");
-    var first = steps[currentStep].querySelector("input, select, textarea");
+    if (initial) return;
+    var scrollTarget = document.getElementById("onboard-wizard-card") || progressText;
+    if (scrollTarget && scrollTarget.scrollIntoView) {
+      var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      scrollTarget.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    }
+    var first = steps[currentStep].querySelector("input:not([type=hidden]), select, textarea");
     if (first && typeof first.focus === "function") {
       try {
-        first.focus();
+        first.focus({ preventScroll: true });
       } catch (e) {}
-    }
-    if (wizardNav && wizardNav.scrollIntoView) {
-      wizardNav.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
   }
 
@@ -246,6 +247,7 @@
       steps.forEach(function (s) {
         s.hidden = true;
       });
+      focusStatus();
     }
   }
 
@@ -274,16 +276,27 @@
     });
   }
 
+  // Ticking any box in a "pick at least one" group clears that group's error straight away.
+  form.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t && t.type === "checkbox" && Object.prototype.hasOwnProperty.call(CHECKBOX_GROUPS, t.name)) {
+      setGroupValidity(form, t.name);
+    }
+  });
+
   prefillFromQuery();
   if (!new URLSearchParams(window.location.search).get("success")) {
-    showStep(0);
+    showStep(0, { initial: true });
   }
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();
+    if (submitBtn && submitBtn.disabled) return; // already submitting
     for (var i = 0; i < steps.length; i++) {
-      if (!validateStep(steps[i])) {
+      if (!validateStep(steps[i], false)) {
+        // Reveal the failing step first; a validation bubble can't be shown on a hidden control.
         showStep(i);
+        validateStep(steps[i]);
         return;
       }
     }
@@ -322,13 +335,15 @@
     })
       .then(function (res) {
         if (!res.ok) throw new Error("Network error");
-        window.location.href = "tech-onboarding.html?success=1";
+        // The fragment lands the reloaded page on the form section, where the confirmation is shown.
+        window.location.href = "tech-onboarding.html?success=1#tech-onboarding-form";
       })
       .catch(function () {
         setStatus(
           "Something went wrong. Email your answers to " + fallbackEmail + " and we’ll pick it up manually.",
           "error"
         );
+        focusStatus();
         if (submitBtn) {
           submitBtn.disabled = false;
           submitBtn.textContent = originalLabel;

@@ -1263,16 +1263,30 @@ async function clients({ view, m, alive }) {
   list.addEventListener('click', (e) => {
     const b = e.target.closest('[data-client]');
     const u = b && rows.find((x) => x.id === b.dataset.client);
-    if (u) openClientSheet(u, render);
+    if (u) {
+      openClientSheet(u, (saved) => {
+        if (saved && notesByUid) notesByUid.set(u.id, { ...(notesByUid.get(u.id) || {}), ...saved });
+        render();
+      });
+    }
   });
   await section(list, 'clients', async () => {
-    rows = (await getDocs(col('users'), fb.where('role', '==', 'customer'), fb.limit(500))).sort((a, b) => (toDate(b.createdAt)?.getTime() || 0) - (toDate(a.createdAt)?.getTime() || 0));
+    const [users, notes] = await Promise.all([
+      getDocs(col('users'), fb.where('role', '==', 'customer'), fb.limit(500)),
+      // One cheap list read for the Flags column; the column is hidden if this title can't read staff_notes.
+      getDocs(col('staff_notes'), fb.limit(1000)).catch((err) => {
+        console.warn('[staff] staff_notes list', err?.code || err);
+        return null;
+      }),
+    ]);
+    rows = users.sort((a, b) => (toDate(b.createdAt)?.getTime() || 0) - (toDate(a.createdAt)?.getTime() || 0));
+    notesByUid = notes ? new Map(notes.map((n) => [n.id, n])) : null;
     if (alive()) render();
   });
 }
 
 function openClientSheet(u, onChange) {
-  const flags = new Set(u.flags || []);
+  const flags = new Set();
   const canSeeJobs = allowed('jobs.moderate') || allowed('jobs.publish') || allowed('dispatch.manage');
   const dlg = openSheet({
     title: u.displayName || u.email || 'Client',
@@ -1287,16 +1301,49 @@ function openClientSheet(u, onChange) {
       ['Joined', esc(formatDateTime(u.createdAt))],
     ])}
       <form class="form card card--sunken" data-client-form>
-        <label class="switch"><input type="checkbox" role="switch" class="switch__input" name="isActive" ${u.isActive === false ? '' : 'checked'} /><span class="switch__track" aria-hidden="true"></span>Account active</label>
-        <fieldset class="fieldset"><legend>Flags</legend><div class="chip-group" role="group" aria-label="Flags">${CLIENT_FLAGS.map(([id, l]) => `<button type="button" class="chip chip--sm" data-flag="${id}" aria-pressed="${flags.has(id)}">${esc(l)}</button>`).join('')}</div></fieldset>
-        <div class="field"><label class="field__label" for="cl-notes">Account notes <span class="field__optional">(internal)</span></label><textarea class="textarea" id="cl-notes" name="accountNotes" maxlength="4000" rows="4">${esc(u.accountNotes || '')}</textarea></div>
+        <div class="stack stack--xs">
+          <label class="switch"><input type="checkbox" role="switch" class="switch__input" name="accountActive" ${isSuspended(u) ? '' : 'checked'} aria-describedby="cl-active-help" /><span class="switch__track" aria-hidden="true"></span>Account active</label>
+          <p class="field__help" id="cl-active-help">Turning this off suspends the account: it can’t post, edit or apply to jobs.</p>
+        </div>
+        <div class="stack stack--sm" data-staff-notes aria-busy="true">
+          <p class="text-xs text-muted">Flags and notes below are staff-only — the client never sees them.</p>
+          <fieldset class="fieldset"><legend>Flags</legend><div class="chip-group" role="group" aria-label="Flags">${CLIENT_FLAGS.map(([id, l]) => `<button type="button" class="chip chip--sm" data-flag="${id}" aria-pressed="false" disabled>${esc(l)}</button>`).join('')}</div></fieldset>
+          <div class="field"><label class="field__label" for="cl-notes">Account notes <span class="field__optional">(staff only)</span></label><textarea class="textarea" id="cl-notes" name="accountNotes" maxlength="4000" rows="4" disabled aria-describedby="cl-notes-help"></textarea><p class="field__help" id="cl-notes-help">Loading notes…</p></div>
+        </div>
       </form>
       <section class="stack stack--sm"><h3 class="h4">Jobs</h3><div data-client-jobs>${canSeeJobs ? loadingHtml('Loading jobs…') : '<p class="text-sm text-muted">Your title can’t view client jobs.</p>'}</div></section>`,
     foot: '<button type="button" class="btn btn--ghost" data-close>Cancel</button><button type="button" class="btn btn--primary" data-save-client>Save</button>',
   });
+  // Flags + account notes live in staff_notes/{uid} (users/{uid} is readable by the client).
+  const notesBox = dlg.body.querySelector('[data-staff-notes]');
+  const notesField = dlg.body.querySelector('#cl-notes');
+  const notesHelp = dlg.body.querySelector('#cl-notes-help');
+  let notesLoaded = false;
+  let saved = { accountNotes: '', flags: [] };
+  readStaffNotes(u.id).then((sn) => {
+    if (!notesField.isConnected) return;
+    notesBox.removeAttribute('aria-busy');
+    if (sn === null) {
+      notesHelp.textContent = 'Couldn’t load staff notes. You can still change the account status.';
+      return;
+    }
+    // One-time carry-over of legacy fields that used to sit on users/{uid}.
+    const legacy = !sn.accountNotes && !sn.flags && (u.accountNotes || (u.flags || []).length);
+    saved = { accountNotes: sn.accountNotes || '', flags: Array.isArray(sn.flags) ? sn.flags : [] };
+    const startFlags = legacy ? u.flags || [] : saved.flags;
+    startFlags.forEach((f) => flags.add(f));
+    notesField.value = legacy ? u.accountNotes || '' : saved.accountNotes;
+    for (const chip of dlg.body.querySelectorAll('[data-flag]')) {
+      chip.disabled = false;
+      chip.setAttribute('aria-pressed', String(flags.has(chip.dataset.flag)));
+    }
+    notesField.disabled = false;
+    notesLoaded = true;
+    notesHelp.textContent = legacy ? 'Carried over from the old account record — saving moves it to staff-only notes.' : 'Up to 4,000 characters.';
+  });
   dlg.body.addEventListener('click', (e) => {
     const chip = e.target.closest('[data-flag]');
-    if (!chip) return;
+    if (!chip || chip.disabled) return;
     const on = chip.getAttribute('aria-pressed') !== 'true';
     chip.setAttribute('aria-pressed', String(on));
     if (on) flags.add(chip.dataset.flag);
@@ -1306,15 +1353,29 @@ function openClientSheet(u, onChange) {
     if (!allowed('clients.manage')) return;
     const btn = e.currentTarget;
     const form = dlg.body.querySelector('[data-client-form]');
-    const patch = { isActive: form.isActive.checked, accountNotes: form.accountNotes.value.trim().slice(0, 4000), flags: [...flags], updatedAt: fb.serverTimestamp() };
+    const accountStatus = form.accountActive.checked ? 'active' : 'suspended';
+    const statusChanged = accountStatus !== (isSuspended(u) ? 'suspended' : 'active');
+    const notes = { accountNotes: notesField.value.trim().slice(0, 4000), flags: [...flags].slice(0, 20) };
+    const notesChanged = notesLoaded && (notes.accountNotes !== saved.accountNotes || notes.flags.join() !== saved.flags.join());
+    if (!statusChanged && !notesChanged) {
+      dlg.close();
+      return;
+    }
+    if (statusChanged && accountStatus === 'suspended') {
+      const ok = await confirmDialog({ title: 'Suspend this account?', message: `${u.companyName || u.displayName || u.email || 'This client'} won’t be able to post, edit or apply to jobs until you reactivate the account.`, confirmLabel: 'Suspend', danger: true });
+      if (!ok) return;
+    }
     setBusy(btn, true);
     try {
-      // Rules: clients.manage may change only isActive, accountNotes, flags, updatedAt.
-      await fb.updateDoc(docRef('users', u.id), patch);
-      Object.assign(u, { isActive: patch.isActive, accountNotes: patch.accountNotes, flags: patch.flags });
-      toast('Client updated.', { type: 'success' });
+      if (notesChanged) await writeStaffNotes(u.id, notes);
+      if (statusChanged) {
+        // Rules: clients.manage may change only accountStatus, updatedAt on users/{uid}.
+        await fb.updateDoc(docRef('users', u.id), { accountStatus, updatedAt: fb.serverTimestamp() });
+        u.accountStatus = accountStatus;
+      }
+      toast(statusChanged && accountStatus === 'suspended' ? 'Account suspended.' : 'Client updated.', { type: 'success' });
       dlg.close();
-      onChange?.();
+      onChange?.(notesChanged ? notes : null);
     } catch (err) {
       toastError(err);
       setBusy(btn, false);
@@ -1382,6 +1443,63 @@ async function support({ view, m, param, alive }) {
   if (param) openTicketThread(param, () => load(), alive);
 }
 
+/* Internal ticket notes: support_tickets/{id}/internal/notes — the ticket doc itself is readable by the
+   requester, so staff-only text never goes there. Read/write: support.handle, or compliance.review on
+   category 'compliance' tickets. */
+function ticketNotesHtml() {
+  return `<form class="card card--sunken form" data-ticket-notes aria-busy="true"><h3 class="h4">Internal notes</h3>
+    <div class="field"><label class="field__label" for="tk-notes">Notes <span class="field__optional">(staff only — the requester never sees these)</span></label><textarea class="textarea" id="tk-notes" name="text" maxlength="4000" rows="3" disabled aria-describedby="tk-notes-help"></textarea><p class="field__help" id="tk-notes-help">Loading notes…</p></div>
+    <div class="form-actions"><button type="submit" class="btn btn--secondary btn--sm" disabled>Save notes</button></div></form>`;
+}
+
+function wireTicketNotes(root, ticket) {
+  const notesForm = root.querySelector('[data-ticket-notes]');
+  if (!notesForm) return;
+  const ta = notesForm.querySelector('#tk-notes');
+  const help = notesForm.querySelector('#tk-notes-help');
+  const saveBtn = notesForm.querySelector('[type=submit]');
+  const ref = docRef('support_tickets', ticket.id, 'internal', 'notes');
+  let savedText = '';
+  fb.getDoc(ref).then(
+    (snap) => {
+      if (!ta.isConnected) return;
+      savedText = snap.exists() ? snap.data().text || '' : '';
+      // One-time carry-over of legacy ticket.internalNotes (the old field can't be cleared from here).
+      const legacy = !savedText && ticket.internalNotes;
+      ta.value = legacy ? ticket.internalNotes : savedText;
+      help.textContent = legacy ? 'Carried over from the old ticket field — saving stores it as a staff-only note.' : 'Up to 4,000 characters.';
+      ta.disabled = false;
+      saveBtn.disabled = false;
+      notesForm.removeAttribute('aria-busy');
+    },
+    (err) => {
+      console.warn('[staff] ticket notes read', err?.code || err);
+      if (!ta.isConnected) return;
+      help.textContent = 'Couldn’t load internal notes.';
+      notesForm.removeAttribute('aria-busy');
+    },
+  );
+  notesForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = ta.value.trim().slice(0, 4000);
+    if (text === savedText) {
+      toast('No changes to save.', { type: 'info', timeout: 2500 });
+      return;
+    }
+    setBusy(saveBtn, true);
+    try {
+      await fb.setDoc(ref, { text, updatedAt: fb.serverTimestamp(), updatedBy: session.uid }, { merge: true });
+      savedText = text;
+      help.textContent = 'Up to 4,000 characters.';
+      toast('Internal notes saved.', { type: 'success' });
+    } catch (err) {
+      toastError(err);
+    } finally {
+      setBusy(saveBtn, false);
+    }
+  });
+}
+
 async function openTicketThread(ticketId, onChange, alive) {
   let ticket;
   try {
@@ -1394,6 +1512,7 @@ async function openTicketThread(ticketId, onChange, alive) {
   if (alive && !alive()) return;
   const staffList = await loadStaff();
   const canHandle = allowed('support.handle');
+  const canNote = canHandle || (allowed('compliance.review') && ticket.category === 'compliance');
   const dlg = openSheet({
     title: ticket.subject || 'Support ticket',
     label: `${ticket.category || 'support'} · ${ticket.requesterEmail || ''}`,
@@ -1406,9 +1525,10 @@ async function openTicketThread(ticketId, onChange, alive) {
         <div class="field"><label class="field__label" for="tk-status">Status</label><select class="select select--sm" id="tk-status" name="status">${[['open', 'Open'], ['pending', 'Pending (waiting on requester)'], ['resolved', 'Resolved']].map(([s, l]) => `<option value="${s}" ${ticket.status === s ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
         <div class="field"><label class="field__label" for="tk-pri">Priority</label><select class="select select--sm" id="tk-pri" name="priority">${[['low', 'Low'], ['normal', 'Normal'], ['high', 'High']].map(([s, l]) => `<option value="${s}" ${(ticket.priority || 'normal') === s ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
         <div class="field field--full"><label class="field__label" for="tk-asg">Assignee</label><select class="select select--sm" id="tk-asg" name="assigneeId"><option value="">Unassigned</option>${staffList.filter((s) => s.active !== false).map((s) => `<option value="${esc(s.uid || s.id)}" ${ticket.assigneeId === (s.uid || s.id) ? 'selected' : ''}>${esc(s.name || s.email)}${(s.uid || s.id) === session.uid ? ' (me)' : ''}</option>`).join('')}</select></div>
-        <div class="field field--full"><label class="field__label" for="tk-notes">Internal notes <span class="field__optional">(staff only)</span></label><textarea class="textarea" id="tk-notes" name="internalNotes" maxlength="4000" rows="2">${esc(ticket.internalNotes || '')}</textarea></div>
-        <div class="form-actions"><button type="submit" class="btn btn--secondary btn--sm">Save ticket</button></div></div></form>` : '<p class="text-sm text-muted">Read-only: your title can view compliance tickets but not reply.</p>'}`,
+        <div class="form-actions"><button type="submit" class="btn btn--secondary btn--sm">Save ticket</button></div></div></form>` : '<p class="text-sm text-muted">Read-only: your title can view compliance tickets but not reply.</p>'}
+      ${canNote ? ticketNotesHtml() : ''}`,
   });
+  if (canNote) wireTicketNotes(dlg.body, ticket);
   const msgsEl = dlg.body.querySelector('[data-msgs]');
   const loadMsgs = () => section(msgsEl, 'messages', async (el) => {
     const msgs = await getDocs(col('support_tickets', ticket.id, 'messages'), fb.orderBy('createdAt', 'asc'), fb.limit(200));
@@ -1419,7 +1539,7 @@ async function openTicketThread(ticketId, onChange, alive) {
 
   const meta = dlg.body.querySelector('[data-ticket-meta]');
   const saveMeta = async (patch) => {
-    // Rules: support.handle may change only status, priority, assigneeId, assigneeName, updatedAt, internalNotes.
+    // Rules: support.handle may change only status, priority, assigneeId, assigneeName, updatedAt.
     await fb.updateDoc(docRef('support_tickets', ticket.id), { ...patch, updatedAt: fb.serverTimestamp() });
     Object.assign(ticket, patch);
     onChange?.();
@@ -1432,7 +1552,7 @@ async function openTicketThread(ticketId, onChange, alive) {
     const s = staffList.find((x) => (x.uid || x.id) === assigneeId);
     setBusy(btn, true);
     try {
-      await saveMeta({ status: String(fd.get('status')), priority: String(fd.get('priority')), assigneeId, assigneeName: s ? s.name || s.email : null, internalNotes: String(fd.get('internalNotes') || '').slice(0, 4000) });
+      await saveMeta({ status: String(fd.get('status')), priority: String(fd.get('priority')), assigneeId, assigneeName: s ? s.name || s.email : null });
       toast('Ticket saved.', { type: 'success' });
     } catch (err) {
       toastError(err);
@@ -1760,7 +1880,10 @@ async function compliance({ view, m, alive }) {
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-ct]');
       const t = b && tickets.find((x) => x.id === b.dataset.ct);
-      if (t) openSheet({ title: t.subject || 'Compliance ticket', label: t.requesterEmail || 'Compliance', wide: true, body: `${kvHtml([['Status', statusBadge(t.status)], ['Opened', esc(formatDateTime(t.createdAt))], ['Requester', esc(t.requesterEmail || t.requesterId || '')], ['Job', t.jobId ? `<span class="ops-code">${esc(t.jobId)}</span>` : '—']])}<p class="pre-line text-sm">${esc(t.body || '')}</p><p class="text-xs text-muted">Replies are handled in the support inbox by staff with support access.</p>` });
+      if (!t) return;
+      const canNote = allowed('compliance.review') && t.category === 'compliance';
+      const dlg = openSheet({ title: t.subject || 'Compliance ticket', label: t.requesterEmail || 'Compliance', wide: true, body: `${kvHtml([['Status', statusBadge(t.status)], ['Opened', esc(formatDateTime(t.createdAt))], ['Requester', esc(t.requesterEmail || t.requesterId || '')], ['Job', t.jobId ? `<span class="ops-code">${esc(t.jobId)}</span>` : '—']])}<p class="pre-line text-sm">${esc(t.body || '')}</p><p class="text-xs text-muted">Replies are handled in the support inbox by staff with support access.</p>${canNote ? ticketNotesHtml() : ''}` });
+      if (canNote) wireTicketNotes(dlg.body, t);
     });
   });
 }

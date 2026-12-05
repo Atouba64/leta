@@ -10,11 +10,15 @@ Opportunities are scattered: SAM.gov (federal), eVA (Virginia), eMMA (Maryland),
 
 | Included | Built today | Next |
 | --- | --- | --- |
-| Curated bid feed: IT field/low-voltage NAICS (541512, 541513, 541519, 811210, 238210) from SAM.gov + state portals | SAM.gov connector in the aggregator; feed filtered by `group=government` | State feeds as research confirms terms |
-| Instant alerts for matching bids | `alerts.instant` + `bids.curatedAlerts` gates | Email digests |
+| Curated bid feed: IT field/low-voltage NAICS (541512, 541513, 541519, 811210, 238210) from SAM.gov | SAM.gov connector in the aggregator; feed filtered by `group=government` | State feeds as research confirms terms (DC OCP and Montgomery County MD are `auto_ingest` in the registry but have no connector yet) |
+| One-click searches for deep-link state portals (eVA, eMMA, Georgia GPR) | Deep-link search chips on /jobs.html | — |
+| Up to 25 saved searches | `limitFor(…, 'savedSearches')` | — |
+| Alerts for matching bids (checked each ingest run, several times a day — not instant) | `alerts.instant` + `bids.curatedAlerts` gates exist, but as of 2026-12-04 the aggregator alert job only sends to `plan == 'pro'`, so Bid Desk subscribers get none yet | Fix the alert gate, then add alerts to the public copy; email digests |
 | Registration Launchpads (SAM.gov, eVA, eMMA, DC, GA, APEX Accelerators, SBA SubNet) | Launchpad entries in the registry | Progress reminders before registrations expire (SAM renews yearly) |
 | "Sources sought" + subcontracting opportunities from primes | Deep links to SBA SubNet, prime portals | Teaming board |
 | Monthly bid-prep office hours | — | Staff workflow |
+
+Public copy (pricing.html, government.html, index.html) promises only what is built today: curated SAM.gov opportunities, deep-link searches and saved searches. It does not offer a per-opportunity bid/no-bid checklist, APEX prep notes or alerts until those exist; if a staff-delivered extra is added, describe it as a human service with no turnaround guarantee.
 
 ## Why it sells
 

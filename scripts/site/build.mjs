@@ -15,8 +15,10 @@
  *    and git-ignored — never edit it by hand.
  *
  * 3. Service worker: on deploy builds (env NETLIFY or CI, or --stamp-sw) the VERSION constant in
- *    website/sw.js is set to a hash of everything under website/assets, so returning visitors never
- *    get stale cached CSS/JS after a release. Local builds leave sw.js untouched.
+ *    website/sw.js is set to a hash of everything under website/assets plus every other file sw.js
+ *    precaches (e.g. /offline.html, which embeds the header/footer partials), so returning visitors
+ *    never get stale cached CSS/JS or a stale offline page after a release. Local builds leave sw.js
+ *    untouched.
  */
 import { readFile, writeFile, readdir, mkdir, rm, cp, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -120,6 +122,20 @@ async function hashDir(dir, hash) {
   }
 }
 
+/**
+ * Site-relative paths sw.js precaches outside /assets/ (already hashed as a whole). Read from sw.js
+ * itself so the hash and the precache list can't drift apart: every quoted "/…" entry in the PRECACHE
+ * array, plus the OFFLINE_URL constant it references.
+ */
+function precachedNonAssetPaths(sw) {
+  const paths = new Set();
+  const offline = sw.match(/const OFFLINE_URL = "([^"]+)";/);
+  if (offline) paths.add(offline[1]);
+  const block = sw.match(/const PRECACHE = \[([\s\S]*?)\];/);
+  for (const m of (block ? block[1] : '').matchAll(/"(\/[^"]*)"/g)) paths.add(m[1]);
+  return [...paths].filter((p) => !p.startsWith('/assets/')).sort();
+}
+
 async function stampServiceWorker() {
   const swPath = path.join(websiteDir, 'sw.js');
   let sw;
@@ -130,6 +146,14 @@ async function stampServiceWorker() {
   }
   const hash = createHash('sha256');
   await hashDir(path.join(websiteDir, 'assets'), hash);
+  // Runs after syncPartials, so offline.html is hashed with its current header/footer.
+  for (const rel of precachedNonAssetPaths(sw)) {
+    try {
+      hash.update(rel).update(await readFile(path.join(websiteDir, rel.replace(/^\/+/, ''))));
+    } catch {
+      /* missing file: nothing to hash (the worker's install would fail loudly anyway) */
+    }
+  }
   const version = `leta-${hash.digest('hex').slice(0, 12)}`;
   const next = sw.replace(/const VERSION = "[^"]*";/, `const VERSION = "${version}";`);
   if (next !== sw) await writeFile(swPath, next);

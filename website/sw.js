@@ -8,7 +8,9 @@
  * Never cached: cross-origin requests (Google Fonts, Firebase, googleapis, Stripe, chat widgets),
  * non-GET requests, /api/*, /.netlify/*, Firebase reserved /__/*, and the staff / ops consoles.
  *
- * Bump VERSION on deploys that change cached assets; old caches are deleted on activate.
+ * VERSION is stamped by scripts/site/build.mjs on deploy builds: a hash of /assets/** plus the other
+ * precached files (e.g. /offline.html), so any change to them installs a new worker. Old caches are
+ * deleted on activate.
  */
 const VERSION = "leta-2026-12-04-1";
 const ASSET_CACHE = VERSION + "-assets";

@@ -1,0 +1,25 @@
+# gitleaks configuration (v8.25+ syntax). Used by CI (.github/workflows/ci.yml) and pre-commit.
+#   gitleaks git --config .gitleaks.toml --redact .      # full history
+#   gitleaks dir --config .gitleaks.toml --redact .      # working tree only
+title = "Leta gitleaks config"
+
+[extend]
+# Start from gitleaks' built-in rule set; we only add one narrowly-scoped allowlist below.
+useDefault = true
+
+# The Firebase *Web* API key is public by design: it ships to every browser in the web app's
+# config and only identifies the Firebase project. It grants no access by itself — data access
+# is enforced by Firestore/Storage Security Rules and Firebase Auth (see
+# https://firebase.google.com/docs/projects/api-keys). It is allowlisted ONLY:
+#   * for the gcp-api-key / generic-api-key rules,
+#   * in files under website/ (where the browser config lives),
+#   * when the match has the AIza… API-key shape.
+# Any other Google API key, anywhere else (functions/, services/, app/, infra/ …), still fails
+# the scan. Restrict the key in Google Cloud console (HTTP referrers + API restrictions).
+[[allowlists]]
+description = "Public Firebase Web API key in website/ browser config"
+targetRules = ["gcp-api-key", "generic-api-key"]
+condition = "AND"
+paths = ['''^website/''']
+regexTarget = "match"
+regexes = ['''AIza[0-9A-Za-z_\-]{35}''']

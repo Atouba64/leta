@@ -175,6 +175,9 @@
 
             <p id="tech-form-status" class="form-status" hidden role="status"></p>
 
+            <!-- novalidate: tech-onboarding-form.js validates every step itself (incl. "pick at least one" checkbox
+                 groups) and jumps to the first failing step. Native validation can't focus controls in hidden steps,
+                 so it would block submission silently. -->
             <form
               id="leta-tech-onboarding-form"
               class="form"
@@ -183,6 +186,7 @@
               action="/"
               data-netlify="true"
               netlify-honeypot="bot-field"
+              novalidate
             >
               <input type="hidden" name="form-name" value="tech-onboarding" />
               <p class="honeypot" aria-hidden="true">
@@ -222,7 +226,7 @@
                         required
                         maxlength="24"
                         minlength="10"
-                        pattern="[\d\s().+\-]{10,}"
+                        pattern="[\d\s\(\)\.\+\-]{10,24}"
                         placeholder="(434) 555-0100"
                         aria-describedby="phone-help"
                       />
@@ -369,7 +373,7 @@
                     <div class="field field--full">
                       <span class="field__label" id="availability-label">When are you usually available?</span>
                       <div class="check-group check-group--grid" role="group" aria-labelledby="availability-label" aria-describedby="availability-help">
-                        <label class="check"><input type="checkbox" name="availability" value="Weekday mornings" required /><span>Weekday mornings</span></label>
+                        <label class="check"><input type="checkbox" name="availability" value="Weekday mornings" /><span>Weekday mornings</span></label>
                         <label class="check"><input type="checkbox" name="availability" value="Weekday afternoons" /><span>Weekday afternoons</span></label>
                         <label class="check"><input type="checkbox" name="availability" value="Weekday evenings" /><span>Weekday evenings</span></label>
                         <label class="check"><input type="checkbox" name="availability" value="Weekends" /><span>Weekends</span></label>
@@ -413,7 +417,7 @@
                     <div class="field field--full">
                       <span class="field__label" id="skills-label">What are you comfortable doing on site?</span>
                       <div class="check-group check-group--grid" role="group" aria-labelledby="skills-label">
-                        <label class="check"><input type="checkbox" name="skills" value="PC / Mac repair" required /><span>PC / Mac repair &amp; troubleshooting</span></label>
+                        <label class="check"><input type="checkbox" name="skills" value="PC / Mac repair" /><span>PC / Mac repair &amp; troubleshooting</span></label>
                         <label class="check"><input type="checkbox" name="skills" value="Networking / Wi-Fi" /><span>Networking / Wi-Fi</span></label>
                         <label class="check"><input type="checkbox" name="skills" value="Printers / peripherals" /><span>Printers &amp; peripherals</span></label>
                         <label class="check"><input type="checkbox" name="skills" value="POS / retail systems" /><span>POS / retail systems</span></label>
@@ -431,7 +435,7 @@
                       <span class="field__label" id="certs-label">Certifications</span>
                       <p class="field__help" id="certs-help">Select at least one. "None yet" is fine if you're still building credentials.</p>
                       <div class="check-group check-group--grid" role="group" aria-labelledby="certs-label" aria-describedby="certs-help">
-                        <label class="check"><input type="checkbox" name="certifications" value="CompTIA A+" required /><span>CompTIA A+</span></label>
+                        <label class="check"><input type="checkbox" name="certifications" value="CompTIA A+" /><span>CompTIA A+</span></label>
                         <label class="check"><input type="checkbox" name="certifications" value="CompTIA Network+" /><span>CompTIA Network+</span></label>
                         <label class="check"><input type="checkbox" name="certifications" value="CompTIA Security+" /><span>CompTIA Security+</span></label>
                         <label class="check"><input type="checkbox" name="certifications" value="Apple ACMT / ACiT" /><span>Apple ACMT / ACiT</span></label>
@@ -491,7 +495,7 @@
                     <div class="field field--full">
                       <span class="field__label" id="work-pref-label">Types of work you want</span>
                       <div class="check-group check-group--grid" role="group" aria-labelledby="work-pref-label">
-                        <label class="check"><input type="checkbox" name="work_preferences" value="Quick break-fix" required /><span>Quick break-fix</span></label>
+                        <label class="check"><input type="checkbox" name="work_preferences" value="Quick break-fix" /><span>Quick break-fix</span></label>
                         <label class="check"><input type="checkbox" name="work_preferences" value="Multi-hour projects" /><span>Multi-hour projects</span></label>
                         <label class="check"><input type="checkbox" name="work_preferences" value="Partner dispatch jobs" /><span>Partner dispatch jobs</span></label>
                         <label class="check"><input type="checkbox" name="work_preferences" value="Premium travel 60+ mi" /><span>Premium travel (60+ mi)</span></label>
@@ -747,6 +751,5 @@
       })();
     </script>
     <script src="/tech-onboarding-form.js" defer></script>
-    <script src="/tech-onboarding-autofill.js" defer></script>
   </body>
 </html>

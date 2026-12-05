@@ -2,6 +2,7 @@
  * Callable handlers for the Leta jobs platform, staff console and billing.
  * Contract: docs/platform/data-model.md. Business rules live in ./logic.js (unit-tested).
  */
+const crypto = require('node:crypto');
 const { HttpsError } = require('firebase-functions/v2/https');
 const { FieldValue } = require('firebase-admin/firestore');
 const logic = require('./logic');
@@ -43,6 +44,28 @@ async function requireStaff(ctx, request, perm) {
   return { auth, staff: snap.data() };
 }
 
+/** Staff (clients.manage) set users/{uid}.accountStatus = 'suspended': no posting, editing or applying. */
+function assertNotSuspended(profile) {
+  if (profile?.accountStatus === 'suspended') throw new HttpsError('permission-denied', 'This account is suspended — contact support.');
+}
+
+/**
+ * Leta staff with jobs.publish may post through the client callables (no customer role needed,
+ * 500-row batches, no active-job limit). The claim alone isn't enough — a deactivated staffer's ID
+ * token keeps its perms for up to an hour — so an active staff/{uid} record is required too
+ * (requireStaff throws permission-denied otherwise).
+ */
+async function isStaffPoster(ctx, request) {
+  if (!ctx.core.can(request.auth.token, 'jobs.publish')) return false;
+  await requireStaff(ctx, request, 'jobs.publish');
+  return true;
+}
+
+/** Active-job limit for a poster; clientSaveJobs and clientJobAction must agree on it. */
+function activeJobLimit(core, staffPoster, entitlements) {
+  return staffPoster ? Infinity : core.limitFor(entitlements, 'clientActiveJobs');
+}
+
 async function audit(db, { actorId, actorTitle = null, action, target = null, details = null }) {
   await db.collection('audit_log').add({ actorId, actorTitle, action, target, details, at: FieldValue.serverTimestamp() });
 }
@@ -63,6 +86,34 @@ async function notify(db, uid, notification) {
 async function getEntitlements(db, uid) {
   const snap = await db.doc(`entitlements/${uid}`).get();
   return snap.exists ? snap.data() : null;
+}
+
+/**
+ * Parked boosts just started (logic.pendingBoostPatch): give their purchase records in
+ * entitlements/{uid}.addOns — written by the webhook as { until: null, pending: true } — the real end
+ * date. Best effort, after the job write: the job doc is the source of truth for the boost.
+ * @param {Map<string, string>} untilByJob jobId → featuredUntil (ISO)
+ */
+async function stampStartedBoosts(db, uid, untilByJob) {
+  if (!uid || !untilByJob.size) return;
+  const ref = db.doc(`entitlements/${uid}`);
+  try {
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const addOns = snap.exists ? snap.data().addOns || [] : [];
+      let changed = false;
+      const next = addOns.map((a) => {
+        if (!a || a.plan !== 'boost' || !a.pending || !untilByJob.has(a.jobId)) return a;
+        changed = true;
+        const rest = { ...a };
+        delete rest.pending;
+        return { ...rest, until: untilByJob.get(a.jobId) };
+      });
+      if (changed) tx.update(ref, { addOns: next, updatedAt: FieldValue.serverTimestamp() });
+    });
+  } catch (err) {
+    console.error('stampStartedBoosts failed', uid, [...untilByJob.keys()], err);
+  }
 }
 
 async function activeJobCount(db, uid) {
@@ -86,8 +137,9 @@ async function clientSaveJobs(ctx, request) {
   const { db, core } = ctx;
   const auth = requireAuth(request);
   const profile = await userProfile(db, auth.uid);
+  assertNotSuspended(profile);
   const role = await appRole(db, auth, profile);
-  const staffPoster = core.can(auth.token, 'jobs.publish');
+  const staffPoster = await isStaffPoster(ctx, request);
   if (role !== 'customer' && !staffPoster) {
     throw new HttpsError('permission-denied', 'Only client accounts can post jobs. Create an account with "I\'m hiring".');
   }
@@ -99,8 +151,8 @@ async function clientSaveJobs(ctx, request) {
   if (jobs.length > batchLimit) {
     throw new HttpsError('resource-exhausted', `You can save up to ${batchLimit} jobs at a time on your plan. Business allows 500.`);
   }
-  const activeLimit = staffPoster ? Infinity : core.limitFor(entitlements, 'clientActiveJobs');
-  let activeCount = publish ? await activeJobCount(db, auth.uid) : 0;
+  const activeLimit = activeJobLimit(core, staffPoster, entitlements);
+  const startActiveCount = publish && Number.isFinite(activeLimit) ? await activeJobCount(db, auth.uid) : 0;
 
   const posterName = profile.companyName || profile.displayName || null;
   const prepared = [];
@@ -116,52 +168,67 @@ async function clientSaveJobs(ctx, request) {
   if (!prepared.length) return { saved: [], errors };
 
   const refs = prepared.map((p) => db.collection('jobs').doc(p.id));
-  const snaps = await db.getAll(...refs);
-  const batch = db.batch();
-  const saved = [];
-  const nowIso = new Date().toISOString();
+  const now = new Date();
+  const nowIso = now.toISOString();
 
-  prepared.forEach((p, i) => {
-    let ref = refs[i];
-    let existing = snaps[i].exists ? snaps[i].data() : null;
-    if (existing && existing.clientId !== auth.uid) {
-      // Someone else's id — never overwrite; create a fresh one instead.
-      ref = db.collection('jobs').doc(`leta-client__${db.collection('jobs').doc().id}`);
-      existing = null;
-    }
-    if (existing && !logic.CLIENT_EDITABLE_STATUSES.includes(existing.status)) {
-      errors.push({ index: p.index, message: `This job is ${existing.status} and can no longer be edited.` });
-      return;
-    }
+  // A transaction, not getAll + batch: each doc is replaced wholesale, so the server-owned fields
+  // carried over from it (applicantCount, featured*, boostPendingDays) must not race applyToJob or
+  // the Stripe webhook. Everything below may run more than once, so it only fills fresh locals.
+  const outcome = await db.runTransaction(async (tx) => {
+    const snaps = await tx.getAll(...refs);
+    const saved = [];
+    const skipped = [];
+    const startedBoosts = new Map();
+    let activeCount = startActiveCount;
 
-    let status = 'draft';
-    if (publish) {
-      const alreadyActive = existing && logic.ACTIVE_STATUSES.includes(existing.status);
-      if (alreadyActive || activeCount < activeLimit) {
-        status = autoApprove() ? 'open' : 'pending_review';
-        if (!alreadyActive) activeCount += 1;
-      } else {
-        errors.push({ index: p.index, message: `Saved as a draft. ${limitMessage(activeLimit)}` });
+    prepared.forEach((p, i) => {
+      let ref = refs[i];
+      let existing = snaps[i].exists ? snaps[i].data() : null;
+      if (existing && existing.clientId !== auth.uid) {
+        // Someone else's id — never overwrite; create a fresh one instead.
+        ref = db.collection('jobs').doc(`leta-client__${db.collection('jobs').doc().id}`);
+        existing = null;
       }
-    }
+      if (existing && !logic.CLIENT_EDITABLE_STATUSES.includes(existing.status)) {
+        skipped.push({ index: p.index, message: `This job is ${existing.status} and can no longer be edited.` });
+        return;
+      }
 
-    const job = { ...p.job, id: ref.id, status };
-    job.contentHash = core.contentHash(job);
-    batch.set(ref, {
-      ...job,
-      postedAt: status === 'open' ? nowIso : existing?.postedAt || job.postedAt,
-      featured: existing?.featured || false,
-      featuredUntil: existing?.featuredUntil || null,
-      applicantCount: existing?.applicantCount || 0,
-      submittedAt: status === 'pending_review' ? nowIso : existing?.submittedAt || null,
-      createdAt: existing?.createdAt || FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
+      let status = 'draft';
+      if (publish) {
+        const alreadyActive = existing && logic.ACTIVE_STATUSES.includes(existing.status);
+        if (alreadyActive || activeCount < activeLimit) {
+          status = autoApprove() ? 'open' : 'pending_review';
+          if (!alreadyActive) activeCount += 1;
+        } else {
+          skipped.push({ index: p.index, message: `Saved as a draft. ${limitMessage(activeLimit)}` });
+        }
+      }
+
+      const job = { ...p.job, id: ref.id, status };
+      job.contentHash = core.contentHash(job);
+      // Auto-approved straight to 'open': a boost bought while the job was in review starts now.
+      const boost = status === 'open' && existing ? logic.pendingBoostPatch(existing, now) : {};
+      if (boost.featuredUntil) startedBoosts.set(ref.id, boost.featuredUntil);
+      tx.set(ref, {
+        ...job,
+        postedAt: status === 'open' ? nowIso : existing?.postedAt || job.postedAt,
+        featured: existing?.featured || false,
+        featuredUntil: existing?.featuredUntil || null,
+        ...(existing?.boostPendingDays ? { boostPendingDays: existing.boostPendingDays } : {}),
+        ...boost,
+        applicantCount: existing?.applicantCount || 0,
+        submittedAt: status === 'pending_review' ? nowIso : existing?.submittedAt || null,
+        createdAt: existing?.createdAt || FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      saved.push({ index: p.index, id: ref.id, status });
     });
-    saved.push({ index: p.index, id: ref.id, status });
+    return { saved, skipped, startedBoosts };
   });
 
-  if (saved.length) await batch.commit();
-  return { saved, errors };
+  await stampStartedBoosts(db, auth.uid, outcome.startedBoosts);
+  return { saved: outcome.saved, errors: [...errors, ...outcome.skipped] };
 }
 
 async function clientJobAction(ctx, request) {
@@ -169,32 +236,55 @@ async function clientJobAction(ctx, request) {
   const auth = requireAuth(request);
   const { id, action } = request.data || {};
   if (!validDocId(id)) throw badRequest('A valid job id is required.');
+  assertNotSuspended(await userProfile(db, auth.uid));
   const ref = db.doc(`jobs/${id}`);
-  const snap = await ref.get();
-  if (!snap.exists) throw new HttpsError('not-found', 'Job not found.');
-  const job = snap.data();
-  if (job.clientId !== auth.uid) throw new HttpsError('permission-denied', 'This is not your job.');
+  const now = new Date();
 
-  let status;
-  try {
-    status = logic.clientActionStatus(action, job.status, { autoApprove: autoApprove() });
-  } catch (err) {
-    throw new HttpsError('failed-precondition', err.message);
-  }
+  // Read → write in one transaction: a boost the Stripe webhook parks on this job at the same moment
+  // is then either seen (and started) here, or the webhook sees the job already open.
+  const result = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new HttpsError('not-found', 'Job not found.');
+    const job = snap.data();
+    if (job.clientId !== auth.uid) throw new HttpsError('permission-denied', 'This is not your job.');
 
-  if (status === null) {
-    await ref.delete();
-    return { id, status: 'deleted' };
-  }
-  if (logic.ACTIVE_STATUSES.includes(status) && !logic.ACTIVE_STATUSES.includes(job.status)) {
-    const limit = core.limitFor(await getEntitlements(db, auth.uid), 'clientActiveJobs');
-    if ((await activeJobCount(db, auth.uid)) >= limit) throw new HttpsError('resource-exhausted', limitMessage(limit));
-  }
-  const patch = { status, updatedAt: FieldValue.serverTimestamp() };
-  if (status === 'open') patch.postedAt = new Date().toISOString();
-  if (status === 'pending_review') patch.submittedAt = new Date().toISOString();
-  await ref.update(patch);
-  return { id, status };
+    let status;
+    try {
+      status = logic.clientActionStatus(action, job.status, { autoApprove: autoApprove() });
+    } catch (err) {
+      throw new HttpsError('failed-precondition', err.message);
+    }
+
+    if (status === null) {
+      // A draft can still carry a parked, paid boost (saved back to draft while in review).
+      if (Number(job.boostPendingDays) > 0) {
+        throw new HttpsError('failed-precondition', 'This draft has a paid boost waiting to start. Publish it instead, or contact support.');
+      }
+      tx.delete(ref);
+      return { status: 'deleted' };
+    }
+    const goesActive = logic.ACTIVE_STATUSES.includes(status) && !logic.ACTIVE_STATUSES.includes(job.status);
+    if (goesActive) {
+      if (logic.isPastExpiry(job, now)) {
+        throw new HttpsError('failed-precondition', "This job's closing date has passed. Edit the job and pick a new date before publishing it again.");
+      }
+      // Same staff/plan treatment as clientSaveJobs.
+      const staffPoster = await isStaffPoster(ctx, request);
+      const limit = activeJobLimit(core, staffPoster, staffPoster ? null : await getEntitlements(db, auth.uid));
+      if (Number.isFinite(limit) && (await activeJobCount(db, auth.uid)) >= limit) {
+        throw new HttpsError('resource-exhausted', limitMessage(limit));
+      }
+    }
+    const patch = { status, updatedAt: FieldValue.serverTimestamp() };
+    if (goesActive) patch.closedReason = null; // e.g. 'expired' from housekeeping no longer applies
+    if (status === 'open') Object.assign(patch, { postedAt: now.toISOString() }, logic.pendingBoostPatch(job, now));
+    if (status === 'pending_review') patch.submittedAt = now.toISOString();
+    tx.update(ref, patch);
+    return { status, boostUntil: patch.boostPendingDays === null ? patch.featuredUntil : null };
+  });
+
+  if (result.boostUntil) await stampStartedBoosts(db, auth.uid, new Map([[id, result.boostUntil]]));
+  return { id, status: result.status };
 }
 
 /* ------------------------------------------------------------------ */
@@ -205,6 +295,7 @@ async function applyToJob(ctx, request) {
   const { db, core } = ctx;
   const auth = requireAuth(request);
   const profile = await userProfile(db, auth.uid);
+  assertNotSuspended(profile);
   const role = await appRole(db, auth, profile);
   if (role !== 'field_tech') {
     throw new HttpsError('permission-denied', 'Sign in with a technician account to apply.');
@@ -242,6 +333,9 @@ async function applyToJob(ctx, request) {
       techName: logic.cleanText(profile.displayName || auth.token.name || 'Technician', 120),
       techSkills: Array.isArray(profile.skills) ? profile.skills.slice(0, 20) : [],
       techState: profile.state || null,
+      // Snapshot for the client's applicant card (users/{uid} isn't readable by clients).
+      techCity: logic.cleanText(typeof profile.city === 'string' ? profile.city : '', 80) || null,
+      techCertifications: logic.cleanStringList(profile.certifications, 20, 80),
       techVerified: profile.verified === true,
       techPro: core.activePlans(entitlements).includes('pro'),
       clientId: job.clientId || null,
@@ -323,16 +417,23 @@ async function staffModerateJob(ctx, request) {
   const { id, action, reason } = request.data || {};
   if (!validDocId(id)) throw badRequest('A valid job id is required.');
   const ref = db.doc(`jobs/${id}`);
-  const snap = await ref.get();
-  if (!snap.exists) throw new HttpsError('not-found', 'Job not found.');
-  const job = snap.data();
-  let patch;
-  try {
-    patch = logic.moderationPatch(action, job, { actorUid: auth.uid, reason });
-  } catch (err) {
-    throw new HttpsError('failed-precondition', err.message);
+  // Transaction: approving starts a boost the Stripe webhook may be parking on this job right now.
+  const { job, patch } = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new HttpsError('not-found', 'Job not found.');
+    const current = snap.data();
+    let next;
+    try {
+      next = logic.moderationPatch(action, current, { actorUid: auth.uid, reason });
+    } catch (err) {
+      throw new HttpsError('failed-precondition', err.message);
+    }
+    tx.update(ref, { ...next, updatedAt: FieldValue.serverTimestamp() });
+    return { job: current, patch: next };
+  });
+  if (patch.boostPendingDays === null && job.clientId) {
+    await stampStartedBoosts(db, job.clientId, new Map([[id, patch.featuredUntil]]));
   }
-  await ref.update({ ...patch, updatedAt: FieldValue.serverTimestamp() });
   await audit(db, { actorId: auth.uid, actorTitle: staff.title, action: `job.${action}`, target: id, details: { reason: patch.moderation.reason, from: job.status } });
 
   if (job.clientId && action === 'approve') {
@@ -392,6 +493,22 @@ function staffClaims(core, title) {
   return { role: 'staff', staffTitle: title, perms: core.permsForTitle(title) };
 }
 
+/**
+ * Take over an Auth account Leta didn't create: random password nobody knows, every non-password
+ * provider (Google, phone…) and second factor removed, email marked unverified, refresh tokens revoked.
+ */
+async function resetForeignCredentials(admin, user, displayName) {
+  const providers = [...new Set((user.providerData || []).map((p) => p.providerId).filter((p) => p && p !== 'password'))];
+  await admin.auth().updateUser(user.uid, {
+    password: crypto.randomBytes(32).toString('base64url'),
+    emailVerified: false,
+    displayName,
+    ...(providers.length ? { providersToUnlink: providers } : {}),
+    ...(user.multiFactor?.enrolledFactors?.length ? { multiFactor: { enrolledFactors: null } } : {}),
+  });
+  await admin.auth().revokeRefreshTokens(user.uid);
+}
+
 async function staffInvite(ctx, request) {
   const { db, core, admin } = ctx;
   const { auth, staff: actor } = await requireStaff(ctx, request, 'staff.manage');
@@ -406,16 +523,26 @@ async function staffInvite(ctx, request) {
 
   let user = null;
   let created = false;
+  let profile = {};
   try {
     user = await admin.auth().getUserByEmail(email);
   } catch (err) {
     if (err.code !== 'auth/user-not-found') throw err;
   }
   if (user) {
-    const profile = await userProfile(db, user.uid);
+    profile = await userProfile(db, user.uid);
     if (APP_ROLES.includes(profile.role)) {
       throw new HttpsError('failed-precondition', 'That email already has a Leta client or technician account. Staff accounts are kept separate — use a work email.');
     }
+    // Existing staff (active or not, including yourself) change title/status only through staffUpdate,
+    // which enforces the no-self-change, title-ceiling and last-active-founder guards.
+    if ((await db.doc(`staff/${user.uid}`).get()).exists) {
+      throw new HttpsError('already-exists', 'That email is already a Leta staff account. Change its title or status from Staff & titles instead (staffUpdate).');
+    }
+    // Leta didn't create this account, and signup doesn't prove ownership of the address, so whoever
+    // did may hold its password or a linked provider. Wipe every credential and revoke sessions
+    // *before* granting staff claims; the invitee sets a password from the setup email.
+    await resetForeignCredentials(admin, user, name);
   } else {
     user = await admin.auth().createUser({ email, displayName: name, emailVerified: false, disabled: false });
     created = true;
@@ -427,9 +554,11 @@ async function staffInvite(ctx, request) {
     uid: user.uid, email, name, title, active: true, invitedBy: auth.uid,
     createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
   }, { merge: true });
-  batch.set(db.doc(`users/${user.uid}`), { role: 'staff', email, displayName: name, createdAt: FieldValue.serverTimestamp() }, { merge: true });
+  batch.set(db.doc(`users/${user.uid}`), {
+    role: 'staff', email, displayName: name,
+    ...(profile.createdAt ? {} : { createdAt: FieldValue.serverTimestamp() }),
+  }, { merge: true });
   await batch.commit();
-  if (!created) await admin.auth().revokeRefreshTokens(user.uid);
   await audit(db, { actorId: auth.uid, actorTitle: actor.title, action: 'staff.invite', target: user.uid, details: { email, title, created } });
   return { uid: user.uid, created };
 }
@@ -527,34 +656,53 @@ async function createBillingPortalSession(ctx, request) {
   return { url: session.url };
 }
 
+/**
+ * Record a subscription's *current* Stripe state on entitlements/{uid}. uid comes from the metadata
+ * set at checkout; the plan comes only from the price it is billed at now (logic.subscriptionPlanId),
+ * so Billing Portal plan switches are honoured in both directions.
+ */
 async function applySubscription(ctx, subscription) {
   const { db, core } = ctx;
-  const uid = subscription.metadata?.uid;
-  const planId = subscription.metadata?.planId;
-  const plan = core.PLANS[planId];
-  if (!uid || !plan?.grants) return false;
+  const uid = subscription?.metadata?.uid;
+  if (!uid || !subscription.id) return false;
+  const planId = logic.subscriptionPlanId(core.PLANS, subscription, process.env);
+  const plan = planId ? core.PLANS[planId] : null;
+  if (!plan) console.warn('applySubscription: no Leta plan for the price(s) of', subscription.id);
   const ref = db.doc(`entitlements/${uid}`);
-  await db.runTransaction(async (tx) => {
+  return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const existing = snap.exists ? snap.data() : {};
-    const subscriptions = {
-      ...(existing.subscriptions || {}),
-      [subscription.id]: {
-        plan: plan.grants,
-        planId,
-        status: subscription.status,
-        currentPeriodEnd: logic.subscriptionPeriodEnd(subscription),
-        cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
-      },
-    };
+    const known = existing.subscriptions || {};
+    let subscriptions;
+    if (plan) {
+      subscriptions = {
+        ...known,
+        [subscription.id]: {
+          plan: plan.grants,
+          planId,
+          status: subscription.status,
+          currentPeriodEnd: logic.subscriptionPeriodEnd(subscription),
+          cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
+        },
+      };
+    } else if (known[subscription.id]) {
+      // Switched to a price Leta doesn't map (or its STRIPE_PRICE_* env is missing): it must stop
+      // granting the plan it had — never fall back to the checkout-time metadata.planId.
+      subscriptions = { ...known };
+      delete subscriptions[subscription.id];
+    } else {
+      return false;
+    }
     const next = logic.computeEntitlements(existing, subscriptions);
     tx.set(ref, {
       ...next,
+      // set+merge deep-merges maps, so a dropped subscription has to be deleted explicitly.
+      subscriptions: plan ? next.subscriptions : { ...next.subscriptions, [subscription.id]: FieldValue.delete() },
       stripeCustomerId: existing.stripeCustomerId || (typeof subscription.customer === 'string' ? subscription.customer : null),
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
+    return true;
   });
-  return true;
 }
 
 async function applyOneOffPurchase(ctx, session) {
@@ -565,15 +713,26 @@ async function applyOneOffPurchase(ctx, session) {
   const entRef = db.doc(`entitlements/${uid}`);
 
   if (planId === 'client_boost' && jobId) {
-    const until = new Date(Date.now() + (plan.boostDays || 14) * 864e5).toISOString();
+    const days = plan.boostDays || 14;
     const jobRef = db.doc(`jobs/${jobId}`);
     await db.runTransaction(async (tx) => {
       const [jobSnap, entSnap] = await Promise.all([tx.get(jobRef), tx.get(entRef)]);
-      if (jobSnap.exists && jobSnap.data().clientId === uid) {
-        tx.update(jobRef, { featured: true, featuredUntil: until, updatedAt: FieldValue.serverTimestamp() });
+      const addOnsBefore = entSnap.exists ? entSnap.data().addOns || [] : [];
+      // Already recorded (a retried delivery whose marker write failed): don't add the days twice.
+      if (addOnsBefore.some((a) => a?.sessionId === session.id)) return;
+      let addOn = { plan: 'boost', until: new Date(Date.now() + days * 864e5).toISOString(), jobId, sessionId: session.id };
+      const job = jobSnap.exists ? jobSnap.data() : null;
+      if (job && job.clientId === uid) {
+        if (job.status === 'open') {
+          tx.update(jobRef, { featured: true, featuredUntil: addOn.until, updatedAt: FieldValue.serverTimestamp() });
+        } else {
+          // Not live yet (in review, rejected, closed…): park the paid days; they start when the job
+          // goes open (logic.pendingBoostPatch on approve / publish / reopen / auto-approve).
+          tx.update(jobRef, { boostPendingDays: (Number(job.boostPendingDays) || 0) + days, updatedAt: FieldValue.serverTimestamp() });
+          addOn = { ...addOn, until: null, pending: true };
+        }
       }
-      const addOns = (entSnap.exists ? entSnap.data().addOns || [] : []).concat({ plan: 'boost', until, jobId, sessionId: session.id });
-      tx.set(entRef, { addOns, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      tx.set(entRef, { addOns: addOnsBefore.concat(addOn), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     });
     return true;
   }
@@ -616,8 +775,14 @@ async function processStripeEvent(ctx, event) {
     }
     case 'customer.subscription.created':
     case 'customer.subscription.updated':
-    case 'customer.subscription.deleted':
-      return (await applySubscription(ctx, object)) ? 'subscription' : 'ignored';
+    case 'customer.subscription.deleted': {
+      // Stripe doesn't order events and retries failed deliveries, so the event's snapshot may be
+      // stale (a late past_due after the renewal succeeded, an update after the cancellation…).
+      // Apply the subscription as it is now; retrieve also returns cancelled subscriptions.
+      const sub = await stripe.subscriptions.retrieve(object.id);
+      if (!sub.metadata?.uid && object.metadata?.uid) sub.metadata = { ...sub.metadata, uid: object.metadata.uid };
+      return (await applySubscription(ctx, sub)) ? 'subscription' : 'ignored';
+    }
     case 'payment_intent.succeeded': {
       const ticketId = object.metadata?.ticketId;
       if (ticketId && validDocId(ticketId)) {
