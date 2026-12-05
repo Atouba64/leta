@@ -21,18 +21,21 @@ param officerPrincipalId string = ''
 @allowed(['User', 'Group', 'ServicePrincipal'])
 param officerPrincipalType string = 'User'
 
-@description('Purge protection (free, recommended). Once on it cannot be turned off and the name stays reserved for softDeleteRetentionInDays after deletion.')
-param enablePurgeProtection bool = true
-
 // Built-in role definition IDs.
 var keyVaultSecretsUser = '4633458b-17de-408a-b874-0445c86b69e6'
 var keyVaultSecretsOfficer = 'b86a8fe4-44ce-4948-aee5-eccb2c155cd7'
 
+// Purge protection is free and always on. Once set it cannot be turned off, and after the lab
+// is deleted the vault name stays reserved for softDeleteRetentionInDays (7) — redeploying in
+// that window needs `az keyvault recover` (see README).
+//
 // Public network access stays on: a Consumption environment without VNet integration resolves
 // Key Vault references over the public endpoint. Locking the vault to a network would need a
 // Private Endpoint (billed hourly) — out of scope for a $1 lab. Access is RBAC-only (no access
-// policies, no shared keys) and scoped to this vault.
+// policies) and scoped to this vault.
 resource kv 'Microsoft.KeyVault/vaults@2023-07-01' = {
+  // checkov:skip=CKV_AZURE_109: network-restricting the vault requires a billed Private Endpoint (or VNet-integrated env); lab is RBAC-only, $1 budget
+  // checkov:skip=CKV_AZURE_189: same — disabling public access needs a billed Private Endpoint for Container Apps to reach the vault
   name: name
   location: location
   tags: tags
@@ -45,7 +48,7 @@ resource kv 'Microsoft.KeyVault/vaults@2023-07-01' = {
     enableRbacAuthorization: true
     enableSoftDelete: true
     softDeleteRetentionInDays: 7
-    enablePurgeProtection: enablePurgeProtection ? true : null
+    enablePurgeProtection: true
     enabledForDeployment: false
     enabledForDiskEncryption: false
     enabledForTemplateDeployment: false

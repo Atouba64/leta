@@ -43,6 +43,7 @@ const reqsOf = (s) => s.onboarding?.requirements || s.requirements || [];
 const feesOf = (s) => s.onboarding?.fees || s.fees || null;
 const termsOf = (s) => s.onboarding?.paymentTerms || s.paymentTerms || null;
 const approvalOf = (s) => s.onboarding?.typicalApprovalTime || s.typicalApprovalTime || null;
+const firstSentence = (t) => String(t || '').split(/(?<=[.!?])\s+/)[0] || '';
 const groupOf = (s) => SOURCE_CATEGORIES[s.category]?.group || 'staffing';
 
 function statusBadgeHtml(status) {
@@ -114,7 +115,7 @@ function cardHtml(s) {
       ${statusBadgeHtml(p.status)}
     </div>
     <h3 class="card__title"><a class="card__link" href="#${encodeURIComponent(s.id)}">${esc(s.name)}</a></h3>
-    <p class="card__text text-sm">${esc(truncate(s.fitForLeta || '', 150))}</p>
+    <p class="card__text text-sm">${esc(truncate(firstSentence(s.fitForLeta), 150))}</p>
     <div class="card__footer stack stack--xs">
       <div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(s.name)} onboarding steps"><span class="progress__bar" style="--value:${pct}%"></span></div>
       <p class="progress-label text-xs text-muted"><span>${done}/${total} steps</span>${fee ? `<span>${esc(fee)}</span>` : ''}</p>

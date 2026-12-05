@@ -12,7 +12,7 @@ param amount int
 param startDate string
 
 @description('Extra e-mail recipients. Owners of the resource group are always notified.')
-param contactEmails string[] = []
+param contactEmails array = []
 
 var recipients = {
   contactEmails: contactEmails

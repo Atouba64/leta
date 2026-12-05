@@ -50,7 +50,7 @@ param gcpServiceAccount string
   'resend-api-key'
   'otel-exporter-otlp-headers'
 ])
-param keyVaultSecrets string[] = []
+param keyVaultSecrets array = []
 
 @description('Ingest schedule (cron, UTC).')
 param ingestCron string = '17 * * * *'
@@ -81,7 +81,7 @@ param kvOperatorPrincipalType string = 'User'
 param budgetAmount int = 1
 
 @description('Extra budget alert e-mails (resource-group Owners are always notified).')
-param budgetContactEmails string[] = []
+param budgetContactEmails array = []
 
 @description('Budget start: first day of the current month (defaults to now).')
 param budgetStartDate string = '${utcNow('yyyy-MM')}-01'
@@ -146,22 +146,35 @@ module environment 'modules/environment.bicep' = {
   }
 }
 
-var commonEnv = concat(
-  [
-    { name: 'APP_ENV', value: 'lab' }
-    { name: 'NODE_ENV', value: 'production' }
-    { name: 'LOG_LEVEL', value: 'info' }
-    { name: 'FIREBASE_PROJECT_ID', value: gcpProjectId }
-    { name: 'GCP_AUTH_MODE', value: 'azure-wif' }
-    { name: 'AZURE_CLIENT_ID', value: identity.outputs.clientId }
-    { name: 'AZURE_FEDERATION_AUDIENCE', value: federationAudience }
-    { name: 'GCP_WIF_AUDIENCE', value: gcpWifAudience }
-    { name: 'GCP_SERVICE_ACCOUNT', value: gcpServiceAccount }
-    { name: 'OTEL_SERVICE_NAME', value: 'leta-aggregator' }
-    { name: 'OTEL_RESOURCE_ATTRIBUTES', value: 'deployment.environment=lab,cloud.provider=azure' }
-  ],
-  empty(otelEndpoint) ? [] : [{ name: 'OTEL_EXPORTER_OTLP_ENDPOINT', value: otelEndpoint }]
-)
+// Plain env shared by the API and the job. (Single-line concat() calls keep the file parseable
+// by Checkov's Bicep parser.)
+var baseEnv = [
+  { name: 'APP_ENV', value: 'lab' }
+  { name: 'NODE_ENV', value: 'production' }
+  { name: 'LOG_LEVEL', value: 'info' }
+  { name: 'FIREBASE_PROJECT_ID', value: gcpProjectId }
+  { name: 'GCP_AUTH_MODE', value: 'azure-wif' }
+  { name: 'AZURE_CLIENT_ID', value: identity.outputs.clientId }
+  { name: 'AZURE_FEDERATION_AUDIENCE', value: federationAudience }
+  { name: 'GCP_WIF_AUDIENCE', value: gcpWifAudience }
+  { name: 'GCP_SERVICE_ACCOUNT', value: gcpServiceAccount }
+  { name: 'OTEL_SERVICE_NAME', value: 'leta-aggregator' }
+  { name: 'OTEL_RESOURCE_ATTRIBUTES', value: 'deployment.environment=lab,cloud.provider=azure' }
+]
+var otelEnv = empty(otelEndpoint) ? [] : [{ name: 'OTEL_EXPORTER_OTLP_ENDPOINT', value: otelEndpoint }]
+var commonEnv = concat(baseEnv, otelEnv)
+
+var apiEnv = [
+  { name: 'PORT', value: '8080' }
+  // Container Apps ingress (Envoy) appends exactly one X-Forwarded-For hop.
+  { name: 'TRUST_PROXY_HOPS', value: '1' }
+]
+var corsEnv = empty(corsOrigins) ? [] : [{ name: 'CORS_ORIGINS', value: corsOrigins }]
+
+var ingestEnv = [
+  { name: 'INGEST_MAX_WRITES_PER_RUN', value: string(maxWritesPerRun) }
+  { name: 'INGEST_TIMEOUT_MS', value: string(ingestTimeoutMs) }
+]
 
 module api 'modules/containerapp.bicep' = {
   scope: rg
@@ -177,15 +190,7 @@ module api 'modules/containerapp.bicep' = {
     keyVaultUri: keyVault.outputs.uri
     keyVaultSecrets: keyVaultSecrets
     kvEnvMap: kvEnvMap
-    env: concat(
-      commonEnv,
-      [
-        { name: 'PORT', value: '8080' }
-        // Container Apps ingress (Envoy) appends exactly one X-Forwarded-For hop.
-        { name: 'TRUST_PROXY_HOPS', value: '1' }
-      ],
-      empty(corsOrigins) ? [] : [{ name: 'CORS_ORIGINS', value: corsOrigins }]
-    )
+    env: concat(commonEnv, apiEnv, corsEnv)
   }
 }
 
@@ -205,10 +210,7 @@ module ingest 'modules/job.bicep' = {
     kvEnvMap: kvEnvMap
     cronExpression: ingestCron
     replicaTimeoutSeconds: replicaTimeoutSeconds
-    env: concat(commonEnv, [
-      { name: 'INGEST_MAX_WRITES_PER_RUN', value: string(maxWritesPerRun) }
-      { name: 'INGEST_TIMEOUT_MS', value: string(ingestTimeoutMs) }
-    ])
+    env: concat(commonEnv, ingestEnv)
   }
 }
 

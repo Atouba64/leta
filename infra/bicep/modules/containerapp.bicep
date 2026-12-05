@@ -23,7 +23,7 @@ param identityId string
 param keyVaultUri string
 
 @description('Key Vault secret names to mount. Each must already exist in the vault, or the revision fails to provision.')
-param keyVaultSecrets string[]
+param keyVaultSecrets array
 
 @description('Map of Key Vault secret name → environment variable name.')
 param kvEnvMap object

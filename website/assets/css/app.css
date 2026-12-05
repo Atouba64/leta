@@ -264,6 +264,30 @@
 .role-picker .check--card {
   align-items: flex-start;
 }
+.auth-card fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.auth-card legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+.auth-or {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--step--1);
+}
+.auth-or::before,
+.auth-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
 
 /* ---------- portals (tech / client) ---------- */
 .portal-gate {

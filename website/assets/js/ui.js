@@ -143,6 +143,10 @@ const AUTH_MESSAGES = {
   'auth/expired-action-code': 'This link has expired. Request a new one.',
   'auth/invalid-action-code': 'This link is invalid or was already used.',
   'auth/api-key-not-valid.-please-pass-a-valid-api-key.': 'Sign-in isn’t configured on this site yet.',
+  // Email/Password provider not enabled in the Firebase project (or sign-ups disabled).
+  'auth/configuration-not-found': 'Accounts aren’t switched on yet — we’re finishing setup. Please try again soon or contact support.',
+  'auth/admin-restricted-operation': 'New sign-ups are paused right now. Please try again soon or contact support.',
+  'auth/unauthorized-domain': 'Sign-in isn’t enabled on this web address yet.',
 };
 
 function cleanServerMessage(msg) {
