@@ -42,3 +42,21 @@ firestore-debug.log
 storage-debug.log
 ui-debug.log
 **/firestore-debug.log
+
+# Native mobile app (mobile/): generated native projects, build output and per-machine secrets.
+# Real Firebase configs and the Play upload key live in ~/.leta-secrets (and GitHub secrets), never in git.
+mobile/node_modules/
+mobile/.expo/
+mobile/android/
+mobile/ios/
+mobile/dist*/
+mobile/coverage/
+mobile/google-services.json
+mobile/GoogleService-Info.plist
+mobile/e2e/screenshots/
+mobile/e2e/.logs/
+*.jks
+*.keystore
+*.p8
+*.p12
+upload.properties
