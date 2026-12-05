@@ -205,6 +205,19 @@ function isBoosted(job) {
   return !until || until > new Date();
 }
 
+/** Boost bought before approval: the webhook stores boostPendingDays; approval turns it into featuredUntil. */
+function boostPending(job) {
+  return Number(job?.boostPendingDays) > 0 && !isBoosted(job);
+}
+
+const BOOST_PENDING_TEXT = 'Boost starts when the job is approved';
+
+function boostBadge(job) {
+  if (isBoosted(job)) return `<span class="badge badge--accent">${icon('i-star', 'icon--sm')}Boosted${job.featuredUntil ? ` until ${esc(formatDate(job.featuredUntil))}` : ''}</span>`;
+  if (boostPending(job)) return `<span class="badge badge--warning">${icon('i-clock', 'icon--sm')}${BOOST_PENDING_TEXT}</span>`;
+  return '';
+}
+
 function jobsByStatus(status) {
   return (S.jobs || []).filter((j) => (status === 'all' ? true : status === 'closed' ? ['closed', 'filled'].includes(j.status) : j.status === status));
 }
@@ -854,7 +867,7 @@ function wizardStepHtml(step, errors) {
     ${result?.error ? callout('warning', 'i-info', 'Saved with a note', result.error) : ''}
     ${result?.limit ? upsellBusinessHtml() : ''}
     ${boostable ? `<label class="check check--card"><input type="checkbox" data-wz="boost" ${w.boost ? 'checked' : ''} />
-      <span class="check__text"><strong>Boost this job — ${esc(formatPrice(PLANS.client_boost))}</strong><span class="check__hint">Featured at the top of the board and in matching alerts for ${PLANS.client_boost.boostDays} days. You’ll pay on the next screen after submitting.</span></span></label>` : ''}
+      <span class="check__text"><strong>Boost this job — ${esc(formatPrice(PLANS.client_boost))}</strong><span class="check__hint">Featured at the top of the board and in matching alerts for ${PLANS.client_boost.boostDays} days, counted from when the job is approved. You’ll pay on the next screen after submitting.</span></span></label>` : ''}
     <div class="form-actions">
       <button type="button" class="btn btn--ghost" data-act="wiz-back">Back</button>
       <span class="toolbar__spacer"></span>
@@ -1382,7 +1395,7 @@ function jobActionsHtml(j) {
   if (j.applicantCount || (S.apps || []).some((x) => x.jobId === j.id)) a.push(`<a class="btn btn--secondary btn--sm" href="#applicants/${encodeURIComponent(j.id)}">Applicants${j.applicantCount ? ` (${j.applicantCount})` : ''}</a>`);
   if (['draft', 'pending_review', 'rejected', 'open', 'closed'].includes(j.status)) a.push(`<a class="btn btn--ghost btn--sm" href="#post/${encodeURIComponent(j.id)}">Edit</a>`);
   if (['draft', 'rejected'].includes(j.status)) a.push(btn('publish', j.status === 'rejected' ? 'Resubmit' : 'Submit for review', 'primary'));
-  if (ACTIVE.includes(j.status) && !isBoosted(j) && !isStaffViewer()) a.push(`<button type="button" class="btn btn--secondary btn--sm" data-act="boost" data-id="${esc(j.id)}">${icon('i-zap')}Boost</button>`);
+  if (ACTIVE.includes(j.status) && !isBoosted(j) && !boostPending(j) && !isStaffViewer() && !isSuspended()) a.push(`<button type="button" class="btn btn--secondary btn--sm" data-act="boost" data-id="${esc(j.id)}">${icon('i-zap')}Boost</button>`);
   if (ACTIVE.includes(j.status)) a.push(btn('close', 'Close'));
   if (['closed', 'filled'].includes(j.status)) a.push(btn('reopen', 'Reopen', 'secondary'));
   if (j.status === 'draft') a.push(btn('delete', 'Delete', 'ghost'));
@@ -1406,7 +1419,7 @@ function renderJobs(main) {
         : `<ul class="list-plain">${list.map((j) => `<li class="card card--pad-sm">
             <div class="row-card">
               <div class="row-card__main">
-                <div class="cluster cluster--sm">${statusBadge(j.status)}${isBoosted(j) ? `<span class="badge badge--accent">${icon('i-star', 'icon--sm')}Boosted${j.featuredUntil ? ` until ${esc(formatDate(j.featuredUntil))}` : ''}</span>` : ''}${j.import?.label ? `<span class="badge badge--neutral">${esc(truncate(j.import.label, 40))}</span>` : ''}</div>
+                <div class="cluster cluster--sm">${statusBadge(j.status)}${boostBadge(j)}${j.import?.label ? `<span class="badge badge--neutral">${esc(truncate(j.import.label, 40))}</span>` : ''}</div>
                 <h3 class="fw-700">${esc(j.title)}</h3>
                 <p class="text-sm text-soft">${esc(formatLocation(j.location))} · ${esc(formatPay(j.pay))} · ${esc(JOB_KIND_LABELS[j.kind] || j.kind)}</p>
                 <p class="text-xs text-muted">${j.status === 'open' ? `Live since ${esc(formatDate(j.postedAt))}` : j.updatedAt ? `Updated ${esc(relativeTime(j.updatedAt))}` : ''}${j.applicantCount ? ` · ${esc(pluralize(j.applicantCount, 'applicant'))}` : ''}</p>
@@ -1452,7 +1465,7 @@ function boostDialog(jobId) {
     title: 'Boost this job',
     body: `<p><strong>${esc(job.title)}</strong></p>
       <ul class="list-check text-sm"><li>Pinned at the top of matching searches on the Leta board</li><li>Highlighted in technicians’ saved-search alerts</li><li>Featured for ${plan.boostDays} days — one-time ${esc(formatPrice(plan))}</li></ul>
-      ${job.status === 'pending_review' ? '<p class="text-sm text-muted">Your job is still in review — the boost starts as soon as it goes live.</p>' : ''}`,
+      ${job.status === 'pending_review' ? `<p class="text-sm text-muted">Your job is still in review. ${BOOST_PENDING_TEXT} — the ${plan.boostDays} days don’t start until then.</p>` : ''}`,
     foot: `<button type="button" class="btn btn--ghost" data-close>Cancel</button><button type="button" class="btn btn--primary" data-go>Continue to payment · ${esc(formatPrice(plan))}</button>`,
   });
   dlg.foot.querySelector('[data-go]').addEventListener('click', (e) => checkout('client_boost', e.currentTarget, { jobId }));
@@ -1471,7 +1484,7 @@ function renderApplicants(main) {
   const jobOptions = [...new Map((apps || []).map((a) => [a.jobId, a.jobTitle || a.jobId])).entries()];
   const filtered = (apps || []).filter((a) => (!S.appJob || a.jobId === S.appJob) && (S.appFilter === 'all' ? true : S.appFilter === 'active' ? ['submitted', 'shortlisted'].includes(a.status) : a.status === S.appFilter));
   main.innerHTML = `
-    ${pageHeader('Applicants', 'Technicians who applied to your jobs on Leta. Shortlist, hire or decline — they’re notified automatically.')}
+    ${pageHeader('Applicants', 'Compare skills, certifications, home base and verification status. Shortlist, hire or decline — technicians are notified automatically.')}
     ${staffNotice()}
     <div class="stack">
       <div class="stack stack--sm">
@@ -1495,6 +1508,11 @@ function applicantHtml(a) {
   const next = APP_TRANSITIONS[a.status] || [];
   const job = (S.jobs || []).find((j) => j.id === a.jobId);
   const rateUnit = job?.pay?.period === 'hour' ? '/hr' : '';
+  const city = typeof a.techCity === 'string' ? a.techCity.trim() : '';
+  const state = typeof a.techState === 'string' ? a.techState.trim() : '';
+  const homeBase = city && state ? `${city}, ${state}` : city || state;
+  const certs = (Array.isArray(a.techCertifications) ? a.techCertifications : []).filter((c) => typeof c === 'string' && c.trim()).slice(0, 20);
+  const skills = Array.isArray(a.techSkills) ? a.techSkills.slice(0, 8) : [];
   return `<li class="card card--pad-sm">
     <div class="row-card">
       <div class="row-card__main">
@@ -1505,13 +1523,15 @@ function applicantHtml(a) {
           ${a.techVerified ? `<span class="badge badge--success">${icon('i-check-circle', 'icon--sm')}Leta Verified</span>` : ''}
           ${a.techPro ? '<span class="badge badge--accent">Pro</span>' : ''}
         </div>
-        <p class="text-sm text-soft">Applied to <a href="#jobs">${esc(a.jobTitle || 'your job')}</a> · ${esc(relativeTime(a.createdAt))}${a.techState ? ` · based in ${esc(a.techState)}` : ''}</p>
+        <p class="text-sm text-soft">Applied to <a href="#jobs">${esc(a.jobTitle || 'your job')}</a> · ${esc(relativeTime(a.createdAt))}</p>
         <dl class="kv">
+          <dt>Home base</dt><dd>${esc(homeBase || 'Not provided')}</dd>
           <dt>Rate</dt><dd>${a.rate != null ? `$${esc(a.rate)}${rateUnit}` : 'Accepts posted pay'}</dd>
           <dt>Availability</dt><dd>${esc(a.availability || '—')}</dd>
         </dl>
         ${a.note ? `<p class="text-sm pre-line">${esc(a.note)}</p>` : ''}
-        ${a.techSkills?.length ? `<ul class="chip-list">${a.techSkills.slice(0, 8).map((s) => `<li class="chip chip--sm chip--static">${esc(skillLabel(s))}</li>`).join('')}</ul>` : ''}
+        ${skills.length ? `<ul class="chip-list" aria-label="Skills">${skills.map((s) => `<li class="chip chip--sm chip--static">${esc(skillLabel(s))}</li>`).join('')}</ul>` : ''}
+        ${certs.length ? `<div class="stack stack--xs"><p class="text-xs text-muted">Certifications</p><ul class="chip-list" aria-label="Certifications">${certs.map((c) => `<li class="chip chip--sm chip--static">${icon('i-shield', 'icon--sm')}${esc(truncate(c.trim(), 60))}</li>`).join('')}</ul></div>` : ''}
       </div>
     </div>
     ${next.length ? `<div class="row-card__actions">${next.map((st) => `<button type="button" class="btn ${st === 'hired' ? 'btn--primary' : st === 'shortlisted' ? 'btn--secondary' : 'btn--ghost'} btn--sm" data-act="app-status" data-id="${esc(a.id)}" data-status="${st}">${esc(APP_ACTION_LABELS[st])}</button>`).join('')}</div>` : ''}

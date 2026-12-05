@@ -1,0 +1,36 @@
+# LAB — not production. Copy to terraform.tfvars (git-ignored). Placeholder values only.
+
+# Azure (or export ARM_SUBSCRIPTION_ID / ARM_TENANT_ID instead)
+subscription_id = "00000000-0000-0000-0000-000000000000"
+tenant_id       = "00000000-0000-0000-0000-000000000000"
+location        = "eastus2"
+
+# SEPARATE GCP lab project — never leta-e7d8d.
+gcp_lab_project_id                = "leta-lab-example"
+gcp_lab_create_firestore_database = false
+
+# Prefer an immutable reference once CI has published one.
+image = "ghcr.io/atouba64/leta-aggregator:main"
+
+ingest_cron        = "17 * * * *"
+max_writes_per_run = 300
+api_max_replicas   = 2
+
+# Who may set secret values (your object ID: az ad signed-in-user show --query id -o tsv).
+key_vault_secret_officer_ids = []
+
+# Wire secrets only AFTER they exist in the vault (a missing one fails the revision):
+#   az keyvault secret set --vault-name "$(tofu output -raw key_vault_name)" --name sam-api-key --value "$SAM_API_KEY"
+key_vault_secrets = {
+  # "sam-api-key"                = "SAM_API_KEY"
+  # "adzuna-app-id"              = "ADZUNA_APP_ID"
+  # "adzuna-app-key"             = "ADZUNA_APP_KEY"
+  # "resend-api-key"             = "RESEND_API_KEY"
+  # "otel-exporter-otlp-headers" = "OTEL_EXPORTER_OTLP_HEADERS"
+}
+
+budget_amount         = 1
+budget_contact_emails = ["you@example.com"]
+
+github_repository  = "Atouba64/leta"
+github_environment = "lab"

@@ -565,3 +565,67 @@
 .client-map:not([open]) > summary .h4::after {
   content: " ▸";
 }
+
+/* ---------- technician portal ---------- */
+/* "All sections" sheet button: only needed while the sidebar is hidden (phones). */
+@media (min-width: 768px) {
+  .tech-more {
+    display: none;
+  }
+}
+.tech-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+}
+.tech-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.tech-fieldset > legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+.tech-jobs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+@media (min-width: 1024px) and (max-width: 1179.98px) {
+  /* Sidebar + two cards is too tight between 1024 and 1180 — one column of compact cards. */
+  .app-shell .tech-jobs.job-list--grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.tech-profile {
+  max-width: 48rem;
+}
+.tech-signout {
+  width: 100%;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+}
+.tracker-list > li + li {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.tracker-row .row-card__actions {
+  align-items: center;
+}
+.tracker-row .select--sm {
+  width: auto;
+  min-width: 9rem;
+}
+.tracker-board .board__col {
+  min-width: 15rem;
+}
+.tracker-card {
+  padding: var(--space-3);
+}
+.tracker-card .select--sm {
+  width: auto;
+  flex: 1 1 8rem;
+}

@@ -7,10 +7,19 @@
  *
  * Direct Firestore writes here mirror firestore.rules exactly:
  *   users/{uid}                    techs.vet → verified, vetting, updatedAt
- *                                  clients.manage → isActive, accountNotes, flags, updatedAt
+ *                                    (vetting = { status, requestedAt, source, reviewedBy, reviewedAt } — never `notes`)
+ *                                  clients.manage → accountStatus ('active'|'suspended'), updatedAt
+ *                                    (never isActive — that's the mobile app's online toggle)
+ *   staff_notes/{uid}              staff-only, never readable by the user; setDoc(..., { merge: true })
+ *                                  clients.manage → accountNotes ≤4000, flags[] ≤20, updatedAt, updatedBy
+ *                                  techs.vet → vettingNotes ≤2000, updatedAt, updatedBy   (updatedBy = own uid)
  *   technician_applications/{id}   techs.vet → review, status, updatedAt
- *   support_tickets/{id}           support.handle → status, priority, assigneeId, assigneeName, updatedAt, internalNotes
+ *   support_tickets/{id}           support.handle → status, priority, assigneeId, assigneeName, updatedAt
+ *   support_tickets/{id}/internal/notes
+ *                                  support.handle, or compliance.review on category 'compliance'
+ *                                  → { text ≤4000, updatedAt, updatedBy }
  *   support_tickets/{id}/messages  { senderId: uid, senderRole: 'staff', body, createdAt }
+ * Staff-only notes never go on documents the subject user can read (users/{uid}, support_tickets/{id}).
  *   config/aggregator              sources.manage (connector settings only — never secrets)
  * Everything else goes through callables (staffModerateJob, staffPublishJob, staffInvite,
  * staffUpdate, updateApplication).
@@ -137,6 +146,22 @@ async function getDocs(ref, ...constraints) {
 
 const col = (...path) => fb.collection(fb.db, ...path);
 const docRef = (...path) => fb.doc(fb.db, ...path);
+
+/** staff_notes/{uid} (staff-only). Resolves {} when missing; null when this title can't read it. */
+async function readStaffNotes(uid) {
+  try {
+    const snap = await fb.getDoc(docRef('staff_notes', uid));
+    return snap.exists() ? snap.data() : {};
+  } catch (err) {
+    console.warn('[staff] staff_notes read', err?.code || err);
+    return null;
+  }
+}
+
+/** Merge-write staff_notes/{uid}; `fields` must be allowed for the caller's permission. */
+function writeStaffNotes(uid, fields) {
+  return fb.setDoc(docRef('staff_notes', uid), { ...fields, updatedAt: fb.serverTimestamp(), updatedBy: session.uid }, { merge: true });
+}
 
 async function countOf(ref, ...constraints) {
   const snap = await fb.getCountFromServer(fb.query(ref, ...constraints));
@@ -1155,17 +1180,37 @@ function openVerifiedSheet(user, onChange) {
       ['Currently verified', user.verified ? 'Yes' : 'No'],
     ])}
       <div class="callout callout--info">${icon('i-info')}<div class="callout__body"><p>Check ID, insurance and references before approving. Approval shows the Verified badge on the technician’s applications.</p></div></div>
-      <div class="field"><label class="field__label" for="vr-notes">Notes <span class="field__optional">(internal)</span></label><textarea class="textarea" id="vr-notes" maxlength="2000" rows="3">${esc(v.notes || '')}</textarea></div>`,
+      <div class="field"><label class="field__label" for="vr-notes">Notes <span class="field__optional">(staff only — never shown to the technician)</span></label><textarea class="textarea" id="vr-notes" maxlength="2000" rows="3" disabled aria-describedby="vr-notes-help"></textarea><p class="field__help" id="vr-notes-help">Loading notes…</p></div>`,
     foot: '<button type="button" class="btn btn--ghost" data-vr="rejected">Reject</button><button type="button" class="btn btn--secondary" data-vr="needs_info">Needs info</button><button type="button" class="btn btn--primary" data-vr="approved">Approve Verified</button>',
+  });
+  // Notes live in staff_notes/{uid}.vettingNotes (users/{uid} is readable by the technician).
+  const notesEl = dlg.body.querySelector('#vr-notes');
+  const notesHelp = dlg.body.querySelector('#vr-notes-help');
+  let notesLoaded = false;
+  let savedNotes = '';
+  readStaffNotes(user.id).then((sn) => {
+    if (!notesEl.isConnected) return;
+    if (sn === null) {
+      notesHelp.textContent = 'Couldn’t load staff notes — you can still record a decision.';
+      return;
+    }
+    savedNotes = sn.vettingNotes || '';
+    // One-time carry-over of legacy vetting.notes (it's dropped from users/{uid} on the next save).
+    notesEl.value = savedNotes || v.notes || '';
+    notesEl.disabled = false;
+    notesLoaded = true;
+    notesHelp.textContent = v.notes && !savedNotes ? 'Carried over from the old review record — saving moves it to staff-only notes.' : 'Up to 2,000 characters.';
   });
   dlg.foot.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-vr]');
     if (!btn || !allowed('techs.vet')) return;
     const decision = btn.dataset.vr;
-    const notes = dlg.body.querySelector('#vr-notes').value.trim().slice(0, 2000);
-    const vetting = { ...v, status: decision, reviewedBy: session.uid, reviewedAt: new Date().toISOString(), notes };
+    const notes = notesEl.value.trim().slice(0, 2000);
+    // Exactly the contract keys — a `notes` key here is rejected by the rules.
+    const vetting = { status: decision, requestedAt: v.requestedAt ?? null, source: v.source ?? null, reviewedBy: session.uid, reviewedAt: new Date().toISOString() };
     setBusy(btn, true);
     try {
+      if (notesLoaded && notes !== savedNotes) await writeStaffNotes(user.id, { vettingNotes: notes });
       // Rules: techs.vet may change only verified, vetting, updatedAt on users/{uid}.
       await fb.updateDoc(docRef('users', user.id), { verified: decision === 'approved', vetting, updatedAt: fb.serverTimestamp() });
       user.vetting = vetting;
@@ -1184,9 +1229,14 @@ function openVerifiedSheet(user, onChange) {
 
 const CLIENT_FLAGS = [['vip', 'VIP'], ['needs_followup', 'Needs follow-up'], ['payment_issue', 'Payment issue'], ['import_help', 'Import help'], ['fraud_review', 'Fraud review']];
 
+const isSuspended = (u) => u.accountStatus === 'suspended';
+const flagLabel = (f) => (CLIENT_FLAGS.find(([id]) => id === f) || [f, f])[1];
+
 async function clients({ view, m, alive }) {
   let rows = [];
   let q = '';
+  /** uid → staff_notes doc (flags live there now, off the client-readable users doc). null = unavailable. */
+  let notesByUid = null;
   view.innerHTML = `${headerHtml(m)}
     <div class="toolbar"><input class="input input--sm" type="search" id="cl-q" placeholder="Search name, company, email…" aria-label="Search clients" style="flex:1 1 14rem;width:auto" /><span class="text-xs text-muted" data-count></span></div>
     <div class="mt-4" data-list></div>`;
@@ -1195,11 +1245,14 @@ async function clients({ view, m, alive }) {
     const shown = rows.filter((u) => !q || [u.displayName, u.companyName, u.email, u.phone, u.zip, u.id].join(' ').toLowerCase().includes(q));
     view.querySelector('[data-count]').textContent = `${shown.length} of ${rows.length}`;
     list.innerHTML = tableHtml(
-      [{ label: 'Client' }, { label: 'Company' }, { label: 'Status' }, { label: 'Flags' }, { label: 'Joined' }],
-      shown.map((u) => `<tr><th scope="row" data-label="Client"><button type="button" class="btn btn--link" style="padding:0;text-align:left" data-client="${esc(u.id)}">${esc(u.displayName || u.email || shortId(u.id))}</button><div class="text-xs text-muted">${esc(u.email || '')}</div></th>
-        ${td('Company', esc(u.companyName || '—'))}${td('Status', u.isActive === false ? statusBadge('inactive') : statusBadge('active'))}
-        ${td('Flags', (u.flags || []).map((f) => `<span class="badge badge--warning">${esc((CLIENT_FLAGS.find(([id]) => id === f) || [f, f])[1])}</span>`).join(' ') || '<span class="text-muted">—</span>')}
-        ${td('Joined', when(u.createdAt))}</tr>`),
+      [{ label: 'Client' }, { label: 'Company' }, { label: 'Status' }, ...(notesByUid ? [{ label: 'Flags' }] : []), { label: 'Joined' }],
+      shown.map((u) => {
+        const flags = notesByUid?.get(u.id)?.flags || [];
+        return `<tr><th scope="row" data-label="Client"><button type="button" class="btn btn--link" style="padding:0;text-align:left" data-client="${esc(u.id)}">${esc(u.displayName || u.email || shortId(u.id))}</button><div class="text-xs text-muted">${esc(u.email || '')}</div></th>
+        ${td('Company', esc(u.companyName || '—'))}${td('Status', isSuspended(u) ? '<span class="badge badge--danger">Suspended</span>' : statusBadge('active'))}
+        ${notesByUid ? td('Flags', flags.map((f) => `<span class="badge badge--warning">${esc(flagLabel(f))}</span>`).join(' ') || '<span class="text-muted">—</span>') : ''}
+        ${td('Joined', when(u.createdAt))}</tr>`;
+      }),
       { empty: q ? 'No clients match.' : 'No client accounts yet.', caption: 'Clients' },
     );
   };

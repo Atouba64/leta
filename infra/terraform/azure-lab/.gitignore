@@ -1,0 +1,11 @@
+# Local OpenTofu/Terraform working files — never commit state, plans or real inputs.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+terraform.tfvars
+*.auto.tfvars
+backend.hcl
+# Keep: .terraform.lock.hcl, *.example

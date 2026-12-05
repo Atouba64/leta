@@ -1,0 +1,13 @@
+# LAB — not production. Copy to backend.hcl (git-ignored) and fill in the suffix printed by
+# infra/scripts/bootstrap-tfstate-azure.sh, then:
+#   tofu init -backend-config=backend.hcl
+#
+# Entra-only auth to the state blob (shared keys are disabled on the account). Locally this
+# uses your `az login`; in GitHub Actions also set `use_oidc = true` (or ARM_USE_OIDC=true)
+# together with ARM_CLIENT_ID / ARM_TENANT_ID / ARM_SUBSCRIPTION_ID.
+resource_group_name  = "rg-leta-tfstate"
+storage_account_name = "stletatfstate<suffix>"
+container_name       = "tfstate"
+key                  = "azure-lab.tfstate"
+use_azuread_auth     = true
+# use_oidc           = true
