@@ -1,8 +1,18 @@
 {
   "name": "leta",
   "private": true,
-  "description": "Leta monorepo — mobile app in app/, Cloud Functions in functions/",
+  "description": "Leta monorepo — website (leta.repair) in website/, shared domain library in packages/core, Cloud Functions in functions/, aggregator service in services/aggregator, mobile app in app/",
   "scripts": {
+    "dev": "node scripts/site/build.mjs && node scripts/site/serve.mjs 5173",
+    "site:build": "node scripts/site/build.mjs",
+    "site:check": "node scripts/site/build.mjs --check && node scripts/registry/build-registry.mjs --check",
+    "registry:build": "node scripts/registry/build-registry.mjs",
+    "test": "npm test --prefix packages/core && npm test --prefix functions",
+    "test:core": "npm test --prefix packages/core",
+    "test:functions": "npm test --prefix functions",
+    "test:emulator": "npm test --prefix tests/emulator",
+    "staff:bootstrap": "node scripts/staff/bootstrap-founder.mjs",
+    "install:emulator-tests": "npm install --prefix tests/emulator",
     "start": "npm run start --prefix app",
     "start:go": "npm run start:go --prefix app",
     "start:dev": "npm run start:dev --prefix app",
@@ -16,5 +26,8 @@
     "sheets:export": "node scripts/google-sheets/import-from-json.js",
     "tracker:sync": "node scripts/sync-partner-tracker.js",
     "tracker:migrate-crm": "node scripts/migrate-tracker-crm.js"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

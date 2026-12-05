@@ -1,0 +1,1355 @@
+[
+  {
+    "id": "field-nation",
+    "name": "Field Nation",
+    "category": "b2b_marketplace",
+    "region": "US",
+    "homepage": "https://www.fieldnation.com/",
+    "signupUrl": "https://fieldnation.com/providers/signup",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "login_required",
+      "officialApi": "employer_only",
+      "apiDocsUrl": "https://developer.fieldnation.com/docs/rest-api/introduction/",
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "restricted",
+      "tosUrl": "https://app.fieldnation.com/legal/?a=user",
+      "tosNotes": "The User Agreement (last modified Jan 2025) has no clause that names scraping. It does bar unauthorized access to platform data, compiling any database or list of users, and disclosing work order terms. The v2 REST API (OAuth) is for buyers who create and manage work orders. It is not a feed of available work.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "both",
+      "steps": [
+        { "title": "Create a free provider account", "detail": "Sign up and pick 'Just me (Independent Service Provider)'. Pick 'More than one' only if you run a service company, which needs an EIN and admin identity verification.", "url": "https://fieldnation.com/providers/signup" },
+        { "title": "Complete tax information (W-9)", "detail": "You can't be paid until the W-9 and tax profile are complete.", "url": "https://app.fieldnation.com/help/document/filling-out-tax-information" },
+        { "title": "Finish the Field Nation training", "detail": "Every provider must take a short training on requesting, accepting and logging work before getting marketplace access.", "url": "https://app.fieldnation.com/help/document/marketplace-access" },
+        { "title": "Upload insurance or accept platform coverage", "detail": "The Provider Terms ask for $1M CGL, $1M auto and workers' comp where required. Without a COI on file, a General Liability Insurance charge is taken from each payout.", "url": "https://app.fieldnation.com/legal/?a=provider" },
+        { "title": "Add verified screenings and certifications", "detail": "Order a background check or drug test through the built-in Checkr integration. They're optional, but many enterprise buyers filter on them. Add your licenses and certs.", "url": "https://fieldnation.com/insights/background-check-drug-tests" },
+        { "title": "Set payout method and request work", "detail": "Choose direct deposit or PayPal, then request or counter-offer on work orders in the app. Field Nation Pro (13.9% total fee) adds On-Demand Pay, SmartMatch and one free screening a year.", "url": "https://fieldnation.com/?p=18052" }
+      ],
+      "requirements": [
+        "W-9 / tax information",
+        "Field Nation platform training",
+        "CGL $1M + auto liability $1M + workers' comp as required, or pay the platform insurance charge",
+        "EIN for service-company accounts",
+        "Background check / drug test via Checkr (optional, often buyer-required)",
+        "Business entity validation in CA, MA, NJ, NY after 50+ work orders in 12 months"
+      ],
+      "fees": "10% of total work order value (Provider Terms say 'up to 10%'). About 1.5% more without your own GL COI (current amount unverified; a 2018 article said 1.95%). Field Nation Pro is 13.9% total (10% + 3.9% SaaS). Screenings cost extra unless you're on Pro.",
+      "paymentTerms": "The buyer sets net terms per work order, and the clock starts at buyer approval. Payouts go out every Friday by direct deposit (1-2 days to land) or PayPal. Field Nation says 45% of work orders are approved within 1 day and 90% within 9 days. Pro adds On-Demand Pay.",
+      "typicalApprovalTime": "Account creation is immediate. Marketplace access follows the short training (exact timing unverified)."
+    },
+    "fitForLeta": "This is the biggest IT field-work marketplace and a must-have Launchpad step for every Leta tech: account, W-9, training, COI, then Checkr screening. Leta as a business could also use the buyer API to dispatch its own overflow work.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://fieldnation.com/providers/signup",
+      "https://www.fieldnation.com/technician-signup",
+      "https://app.fieldnation.com/legal/?a=user",
+      "https://app.fieldnation.com/legal/?a=provider",
+      "https://fieldnation.com/insights/technician-fees",
+      "https://fieldnation.com/resources/getting-paid-on-field-nation",
+      "https://fieldnation.com/?p=18052",
+      "https://fieldnation.com/insights/background-check-drug-tests",
+      "https://checkr.com/resources/customer-stories/field-nation",
+      "https://app.fieldnation.com/help/document/filling-out-tax-information",
+      "https://community.fieldnation.com/kb/articles/20-%EF%B8%8F-what-is-a-service-company",
+      "https://community.fieldnation.com/discussion/279/tuesday-tip-business-entity-validation-bev",
+      "https://developer.fieldnation.com/docs/rest-api/introduction/"
+    ]
+  },
+  {
+    "id": "workmarket",
+    "name": "WorkMarket (an ADP company)",
+    "category": "b2b_marketplace",
+    "region": "US",
+    "homepage": "https://workmarket.adp.com/contractor-home",
+    "signupUrl": "https://workmarket.adp.com/contractors/join-workmarket",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "login_required",
+      "officialApi": "employer_only",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "prohibited",
+      "tosUrl": "https://workmarket.adp.com/tos",
+      "tosNotes": "The ToS ban accessing or using the platform 'by scripts, scraping tools, or automated services'. They also ban collecting WorkMarket information with automated data-gathering programs, including scrapers and aggregators, without consent. The REST API is for client (employer) businesses only.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "individual_tech",
+      "steps": [
+        { "title": "Create a contractor account", "detail": "Sign up in the browser or the WorkMarket mobile app. If a company invited you, use their invite link instead.", "url": "https://workmarket.adp.com/contractors/join-workmarket" },
+        { "title": "Build your IT Field Services profile", "detail": "List your skills (POS, digital signage, networking and cabling, security, PCs/servers/printers) so WorkMarket can match you to work.", "url": "https://workmarket.adp.com/contractors/itfs-marketplace" },
+        { "title": "Enter and verify tax information", "detail": "WorkMarket collects the W-9 electronically and verifies US tax IDs. You must submit tax info before you can add a bank account or be paid.", "url": "https://workmarket.adp.com/features/onboard-verify" },
+        { "title": "Join Labor Clouds and meet client requirements", "detail": "Accept talent-pool (Labor Cloud) invites and complete each client's requirements, such as background checks, drug tests, agreements and certificates.", "url": "https://workmarket.adp.com/contractor-home" },
+        { "title": "Set up payouts", "detail": "Add ACH or a pay card and turn on auto-withdraw. FastFunds is optional early payment for a 2.5% fee.", "url": "https://workmarket.adp.com/tos" }
+      ],
+      "requirements": [
+        "W-9 / verified US tax ID",
+        "Bank account for ACH (or pay card)",
+        "Client-specific: background check, drug test, signed agreements, certifications",
+        "Insurance optional (GL and Occupational Accident offered via a third party)"
+      ],
+      "fees": "No platform fee to workers; clients pay the Platform Fee. Optional FastFunds costs 2.5% of assignment value. Any third-party transfer fees are the worker's responsibility.",
+      "paymentTerms": "You're paid on the payment terms the client posted, after the assignment is approved. Company scorecards show each client's payment speed. FastFunds pays within about 1 business day.",
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "A core Launchpad target, since large IT services firms run their 1099 talent pools (Labor Clouds) here. Coach techs to finish the tax and ITFS profile and accept client Labor Cloud invites quickly. OnForce (acquired 2017) is now part of WorkMarket, so it isn't a separate source.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://workmarket.adp.com/contractor-home",
+      "https://workmarket.adp.com/contractors/itfs-marketplace",
+      "https://workmarket.adp.com/contractors/join-workmarket",
+      "https://workmarket.adp.com/tos",
+      "https://workmarket.adp.com/features/onboard-verify",
+      "https://workmarket.zendesk.com/hc/en-us/articles/360018762433-Background-Check-FAQs",
+      "https://www.globenewswire.com/news-release/2017/08/10/1083209/0/en/workmarket-acquires-onforce.html"
+    ]
+  },
+  {
+    "id": "fieldengineer",
+    "name": "Field Engineer (FieldEngineer.com)",
+    "category": "b2b_marketplace",
+    "region": "US",
+    "homepage": "https://www.fieldengineer.com/",
+    "signupUrl": "https://fieldengineer.com/engineer-signup",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "login_required",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": "https://fieldengineer.com/legal",
+      "tosNotes": "None of the legal pages reviewed (Provider User Agreement, general terms, payment terms) mention scraping. Jobs are shown only to registered engineers, and a Non-Circumvention policy applies. No public API was found (unverified).",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "individual_tech",
+      "steps": [
+        { "title": "Sign up as an engineer", "detail": "Create an account on the web or in the Field Engineer iOS/Android app.", "url": "https://fieldengineer.com/engineer-signup" },
+        { "title": "Complete profile, skills and certifications", "detail": "Add skills, certs, experience and your rate. Field Engineer checks that engineers represent their qualifications accurately.", "url": "https://fieldengineer.com/help/field-engineer-checks-certification-screen-engineers" },
+        { "title": "Clear a background check", "detail": "The check covers criminal history and a motor vehicle record review. Customers can require it per job. Vendor and cost aren't published.", "url": "https://fieldengineer.com/help/what-is-the-benefit-of-background-checks" },
+        { "title": "Add GL insurance or accept platform insurance", "detail": "Without your own general liability cover, a 1.5% Platform Insurance fee is taken from every transaction.", "url": "https://www.fieldengineer.com/help/how-is-the-pay-calculated-what-are-the-deductible-charges" },
+        { "title": "Connect a verified payout account", "detail": "Use a bank checking account (not savings), PayPal or Payoneer in the same name as the registered individual or entity.", "url": "https://fieldengineer.com/legal/payment-of-providers" },
+        { "title": "Search and apply for jobs", "detail": "Filter the marketplace by distance, skills, date and pay, then apply, do the work and submit hours and expenses.", "url": "https://fieldengineer.com/how-it-works-engineer" }
+      ],
+      "requirements": [
+        "Tax ID (SSN/EIN/TIN); 1099 contractor",
+        "Background check (criminal + MVR) when the customer requires it",
+        "General liability insurance or the 1.5% platform insurance fee",
+        "Bank checking, PayPal or Payoneer account matching your identity"
+      ],
+      "fees": "10% service fee on all payments (work order, expenses and allowances). Another 1.5% Platform Insurance fee applies if you have no GL insurance of your own.",
+      "paymentTerms": "Paid after the customer accepts the work. If the customer doesn't act within 5 days of completion, funds release automatically. Transfers run Tuesday and Friday and usually land in 2-3 business days.",
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "A secondary Launchpad target that is strong on telecom, networking and wireless work. Good as a second marketplace profile next to Field Nation.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://fieldengineer.com/engineer-signup",
+      "https://fieldengineer.com/how-it-works-engineer",
+      "https://www.fieldengineer.com/help/how-is-the-pay-calculated-what-are-the-deductible-charges",
+      "https://fieldengineer.com/help/what-is-the-payment-process-how-frequently-are-payments-processed",
+      "https://fieldengineer.com/legal/payment-of-providers",
+      "https://fieldengineer.com/legal/background-checks",
+      "https://fieldengineer.com/help/what-is-the-benefit-of-background-checks",
+      "https://fieldengineer.com/legal/general-terms",
+      "https://fieldengineer.com/legal"
+    ]
+  },
+  {
+    "id": "cloudwork-pro",
+    "name": "Cloudwork|PRO",
+    "category": "b2b_marketplace",
+    "region": "US",
+    "homepage": "https://cloudworkpro.com",
+    "signupUrl": "https://app.cloudworkpro.com/sign-up_tech",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "login_required",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "prohibited",
+      "tosUrl": "https://cloudworkpro.com/terms-of-use/",
+      "tosNotes": "The Terms of Use (updated 06-21-26), Section 12(a), prohibit misusing, copying, scraping, data-mining or making derivative works of the Platform, or using Platform data to train ML models. Section 12(b) bars unauthorized use of data or APIs.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "both",
+      "steps": [
+        { "title": "Create a technician profile", "detail": "Takes about 10 minutes: profile photo, skills, 3-5 photos of past work, and a W-9 (or W-8BEN), plus optional certs and work history.", "url": "https://app.cloudworkpro.com/sign-up_tech" },
+        { "title": "Interview with the recruiting team", "detail": "A one-on-one call reviews your work history, skills, insurance and certifications. Same-day slots are sometimes available.", "url": "https://cloudworkpro.com/independent-technicians/technician-faqs/" },
+        { "title": "Pass the background check", "detail": "Run by Backgrounds Online: a state and national criminal database search. Only listed felonies, felonies in the last 7 years, or unlicensed contracting disqualify you.", "url": "https://cloudworkpro.com/background-check-policy/" },
+        { "title": "Upload a $1M GL certificate", "detail": "Commercial General Liability of at least $1,000,000 per occurrence is required; professional liability doesn't count.", "url": "https://cloudworkpro.com/independent-technicians/technician-faqs/" },
+        { "title": "Set up Hyperwallet and take matched jobs", "detail": "After approval you're notified about matching work orders and can express interest or counter-offer. Set up Hyperwallet after your first eligible work order.", "url": "https://cloudworkpro.com/independent-technicians/" }
+      ],
+      "requirements": [
+        "W-9 (or W-8BEN)",
+        "Background check (Backgrounds Online)",
+        "Commercial General Liability insurance >= $1M per occurrence",
+        "Workers' comp if applicable",
+        "Recruiter interview",
+        "Profile with 3-5 work photos"
+      ],
+      "fees": "The FAQ lists no technician commission, and the 2022 launch release promised zero technician fees. But the ToS updated 06-21-26 (Sections 7.3-7.4) says technicians pay a platform fee on gross payout, expenses included, per an unpublished Fee Schedule. The rate is unverified, so confirm it before onboarding. ExpressPay costs 3.9%.",
+      "paymentTerms": "Standard payout is 14 days plus the client's terms after the client approves the work order. ExpressPay pays in 7 days for 3.9%. Payouts go through Hyperwallet (ACH, check, PayPal, Venmo); a 1099-NEC is issued.",
+      "typicalApprovalTime": "Usually within 2 days; some techs are approved the same day."
+    },
+    "fitForLeta": "A good Launchpad target for POS, digital signage, kiosk and network work, with fast approval. The guide should confirm the tech has a $1M GL COI first and flag the fee discrepancy.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://cloudworkpro.com",
+      "https://cloudworkpro.com/independent-technicians/technician-faqs/",
+      "https://cloudworkpro.com/terms-of-use/",
+      "https://cloudworkpro.com/background-check-policy/",
+      "https://www.digitalsignagetoday.com/news/cloudwork-pro-launches-trusted-technician-program-for-on-demand-it-service/",
+      "https://www.prnewswire.com/news-releases/cloudworkpro-releases-new-on-demand-it-field-services-marketplace-301516107.html"
+    ]
+  },
+  {
+    "id": "techlink-services",
+    "name": "TechLink Services",
+    "category": "b2b_marketplace",
+    "region": "US",
+    "homepage": "https://techlinkservices.com/",
+    "signupUrl": "https://portal.techlinksvc.net/signup",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "login_required",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "Only a privacy policy is published; no terms of use were found. Matching work orders appear only after logging in to the technician portal and MOBI app.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "individual_tech",
+      "steps": [
+        { "title": "Submit the work-order application", "detail": "Open to technicians and electricians in the US, Canada and Puerto Rico. A representative then contacts you to start onboarding.", "url": "https://techlinkservices.com/apply-for-work-orders/" },
+        { "title": "Complete onboarding and your profile", "detail": "List skills and experience; TechLink project managers match you to rollout and install jobs.", "url": "https://techlinkservices.com/technicians/" },
+        { "title": "Log in and accept work orders", "detail": "See matching jobs in the technician portal and accept the ones you want.", "url": "https://portal.techlinksvc.net/signup" },
+        { "title": "Work in the MOBI app and invoice", "detail": "Upload deliverables and photos in MOBI, then submit your invoice. ExpressPay is optional.", "url": "https://techlinkservices.com/technicians/" }
+      ],
+      "requirements": [
+        "US/Canada/Puerto Rico location",
+        "Technician or electrician skills",
+        "Insurance, W-9 and background check requirements not published (unverified)"
+      ],
+      "fees": "No mandatory fees. Optional 1.5% insurance fee and optional 6% ExpressPay fee.",
+      "paymentTerms": "Invoice after completion. Standard net terms aren't published; ExpressPay is available for faster payment.",
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "A rollout and install network (POS, signage, kiosks, cabling, network, cameras) for retail and QSR brands. Add it to the Launchpad for techs who want multi-site project work. It may be affiliated with Cloudwork|PRO, which is also based in Bend, OR (unverified).",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://techlinkservices.com/",
+      "https://techlinkservices.com/technicians/",
+      "https://techlinkservices.com/apply-for-work-orders/",
+      "https://www.digitalsignagetoday.com/companies/media/techlink-services/"
+    ]
+  },
+  {
+    "id": "kinettix",
+    "name": "Kinettix",
+    "category": "b2b_marketplace",
+    "region": "US",
+    "homepage": "https://www.kinettix.com/",
+    "signupUrl": null,
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "login_required",
+      "officialApi": "employer_only",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "restricted",
+      "tosUrl": "https://www.kinettix.com/terms-of-use-2023",
+      "tosNotes": "The website terms allow personal, non-commercial use only and bar access to non-public features; there is no explicit scraping clause. Kinettix's Dispatch1 platform offers API integration for clients. No public technician job listings exist.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "individual_tech",
+      "steps": [
+        { "title": "Get established on Field Nation / WorkMarket", "detail": "Kinettix coordinates dispatch and helps its clients build talent pools on platforms like Field Nation, so a strong profile there is the most likely way in (unverified).", "url": "https://fieldnation.com/insights/kinettix-interview" },
+        { "title": "Contact Kinettix", "detail": "The careers page asks for resumes at humanresources@kinettix.com. Those roles are mostly employee roles; no 1099 technician sign-up was found.", "url": "https://www.kinettix.com/company/careers" },
+        { "title": "Watch job boards for Kinettix tech postings", "detail": "Kinettix posts some onsite and deskside tech roles on third-party job boards.", "url": null }
+      ],
+      "requirements": [
+        "Not published; postings ask for 3+ years experience and CompTIA A+ / BICSI-type certs (unverified)"
+      ],
+      "fees": null,
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "A dispatcher/MSP (25K+ techs, Dispatch1 platform), not an open marketplace. Treat it as a target client or prime contractor that Leta (the company) can pitch as a regional Virginia subcontractor. Techs reach Kinettix work mainly through Field Nation and WorkMarket pools.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.kinettix.com/",
+      "https://www.kinettix.com/company/careers",
+      "https://www.kinettix.com/terms-of-use-2023",
+      "https://fieldnation.com/insights/kinettix-interview"
+    ]
+  },
+  {
+    "id": "techmate",
+    "name": "Techmate (Techmate Technologies)",
+    "category": "b2b_marketplace",
+    "region": "US",
+    "homepage": "https://www.techmate.com/",
+    "signupUrl": "https://techmate.com/become-a-technician/",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "login_required",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "Only a privacy policy is linked; no terms of use were found. Work is dispatched internally and there are no public listings.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "individual_tech",
+      "steps": [
+        { "title": "Review the technician page", "detail": "Techmate wants desktop and network skills plus a customer-service focus, and says it accepts only the top 5% of applicants.", "url": "https://techmate.com/become-a-technician/" },
+        { "title": "Reach out to apply", "detail": "The page has no application form; use its Contact Us link to ask about joining the technician network.", "url": "https://techmate.com/become-a-technician/" },
+        { "title": "Complete the 4-step vetting", "detail": "Techmate describes a 4-step vetting process for its 7,000+ technician network. The steps aren't published.", "url": "https://www.techmate.com/" }
+      ],
+      "requirements": [
+        "Desktop and network skills",
+        "Customer-service orientation",
+        "4-step vetting (details unpublished)"
+      ],
+      "fees": null,
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "A YC-backed smart-hands and deskside provider in 450+ US cities that markets steady local work to its techs. A good Launchpad add for desktop-support techs.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.techmate.com/",
+      "https://techmate.com/become-a-technician/",
+      "https://channele2e.com/news/techmate-on-demand-tech-support"
+    ]
+  },
+  {
+    "id": "barrister-global-services",
+    "name": "Barrister Global Services Network",
+    "category": "b2b_marketplace",
+    "region": "US",
+    "homepage": "https://www.barrister.com/",
+    "signupUrl": null,
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "mixed",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "Only a privacy policy is linked, and the only portal is for customers. Its 1099 technician openings are syndicated to third-party job boards, so they may legitimately show up through job-aggregator APIs.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "individual_tech",
+      "steps": [
+        { "title": "Submit a technician recruitment inquiry", "detail": "On the contact form, choose 'Technician Work Opportunities / Recruitment' and give your coverage area and skills.", "url": "https://barrister.com/contact/" },
+        { "title": "Apply to Barrister 1099 postings", "detail": "Barrister posts 'Field Service Technician (Independent Contractor)' roles on job boards; apply through the posting.", "url": "https://www.career.com/job/barrister-global-services-network-inc/field-service-technician-independent-contractor/j202605061203113092922" },
+        { "title": "Prepare for dispatch", "detail": "Have basic tools, a valid driver's license and vehicle, a smartphone, ideally a laptop, and be able to pass client-required background checks.", "url": null }
+      ],
+      "requirements": [
+        "1+ year onsite IT field service experience",
+        "Basic technician tools, smartphone (laptop preferred)",
+        "Valid driver's license and reliable transportation",
+        "US work authorization",
+        "Client-required background checks when applicable"
+      ],
+      "fees": null,
+      "paymentTerms": "ACH only, Net 7 or Net 30 depending on the client program. A May 2026 posting quoted about a $35 flat rate for break/fix and projects from about $25/hr.",
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "A large break/fix network (printers, PCs, POS) with low flat rates. List it in the Launchpad as a fill-in source and show rate expectations up front.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.barrister.com/",
+      "https://barrister.com/careers/",
+      "https://barrister.com/contact/",
+      "https://www.career.com/job/barrister-global-services-network-inc/field-service-technician-independent-contractor/j202605061203113092922"
+    ]
+  },
+  {
+    "id": "fieldtechnicians-com",
+    "name": "FieldTechnicians.com",
+    "category": "b2b_marketplace",
+    "region": "US",
+    "homepage": "https://fieldtechnicians.com/",
+    "signupUrl": "https://fieldtechnicians.com/fsp/signup",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "login_required",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "prohibited",
+      "tosUrl": "https://fieldtechnicians.com/terms",
+      "tosNotes": "The Provider Terms (version 2026-11-17), Section 32, say users 'may not copy, modify, reverse engineer, scrape, resell or misuse' platform materials. Work orders are matched and pushed to signed-up technicians, not listed publicly.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "both",
+      "steps": [
+        { "title": "Sign up and build your profile", "detail": "Add skills, tools and coverage area (cabling, POS, CCTV, networking, break/fix).", "url": "https://fieldtechnicians.com/fsp/signup" },
+        { "title": "Submit W-9 and complete Stripe onboarding", "detail": "A W-9 (or W-8BEN/W-8BEN-E) is required, and payouts run through Stripe Connect.", "url": "https://fieldtechnicians.com/terms" },
+        { "title": "Upload a qualifying COI (recommended)", "detail": "A COI naming FieldTechnicians.com, LLC as additional insured, with $1M/$2M GL, $1M auto CSL, and WC plus $1M EL, drops your fee from 8.75% to 7.5%.", "url": "https://fieldtechnicians.com/terms" },
+        { "title": "Accept matched work orders and submit deliverables", "detail": "Submit deliverables within 24 hours of dispatch unless the work order says otherwise. Deliverables more than 30 days late may go unpaid.", "url": "https://fieldtechnicians.com/terms" }
+      ],
+      "requirements": [
+        "W-9 (or W-8BEN/W-8BEN-E)",
+        "Stripe Connect onboarding",
+        "Optional but fee-reducing COI: GL $1M/$2M, auto $1M CSL, WC + $1M employer's liability",
+        "Buyer-specific screening (criminal, MVR, drug) per job"
+      ],
+      "fees": "7.5% of labor and travel with a qualifying COI, or 8.75% without one. No membership, bid or app fees, and approved reimbursable expenses aren't charged.",
+      "paymentTerms": "Paid at least weekly once work and deliverables are complete, even if the buyer hasn't paid yet. Paid via Stripe Connect.",
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "A newer network with lower fees than Field Nation and weekly pay that doesn't wait on the buyer. A good second or third Launchpad profile.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://fieldtechnicians.com/",
+      "https://fieldtechnicians.com/terms"
+    ]
+  },
+  {
+    "id": "servicechannel",
+    "name": "ServiceChannel Provider Network",
+    "category": "b2b_marketplace",
+    "region": "US",
+    "homepage": "https://servicechannel.com/",
+    "signupUrl": "https://servicechannel.com/services-providers/get-started/",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "login_required",
+      "officialApi": "partner_only",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "ToS not reviewed (unverified). Work comes through customer network invitations inside the platform, and providers can buy web-service (XML/cXML) integration.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Register and complete the business profile", "detail": "Register through the Get Started page (Fixxbook contractor sign-up).", "url": "https://servicechannel.com/services-providers/get-started/" },
+        { "title": "Add technicians and activate the Provider app", "detail": "Add your techs under the company account and turn on the mobile app for check-in and check-out.", "url": "https://servicechannel.com/services-providers/get-started/" },
+        { "title": "Accept customer invites and complete compliance", "detail": "Accept network invitations from facilities customers and meet their compliance requirements (COI and others; minimums unverified).", "url": "https://servicechannel.com/services-providers/trade-partner-guide/" }
+      ],
+      "requirements": [
+        "Registered business entity",
+        "Customer-specific compliance (COI, licenses; unverified)",
+        "Payment info for invoicing"
+      ],
+      "fees": "Software usage fee of 1.5% of the pre-tax invoice subtotal, capped at $4 per approved invoice (effective June 14, 2024). Work won through Scout, Search or Managed programs carries a 5% commission that includes the usage fee.",
+      "paymentTerms": "Set by each customer (not published).",
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "For Leta as a business, not for individual techs. Registering Leta as a provider can win retail and facilities low-voltage, network and POS work from multi-site brands.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://servicechannel.com/services-providers/get-started/",
+      "https://servicechannel.atlassian.net/wiki/spaces/SCUCP/pages/586088951/ServiceChannel+Usage+Fees",
+      "https://servicechannel.com/services-providers/trade-partner-guide/"
+    ]
+  },
+  {
+    "id": "dice",
+    "name": "Dice",
+    "category": "staffing_board",
+    "region": "US",
+    "homepage": "https://www.dice.com/",
+    "signupUrl": "https://www.dice.com/register",
+    "searchUrl": "https://www.dice.com/jobs",
+    "searchUrlTemplate": "https://www.dice.com/jobs?q={q}&location={location}",
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "public_open",
+      "apiDocsUrl": "https://www.dice.com/about/mcp",
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "restricted",
+      "tosUrl": "https://www.dice.com/about/terms-and-conditions",
+      "tosNotes": "Without prior written authorization, the Terms (updated 12/03/2025, Sec. 8.2(j), 8.2(aa)) bar using robots, spiders or retrieval tools to retrieve, index, data-mine or reproduce the site. Sec. 2.1 bars republishing and Sec. 8.2(h) bars reselling. Dice runs an official no-auth job-search MCP server (https://mcp.dice.com/mcp) for personal AI clients, but it publishes no terms that allow third-party boards to ingest it.",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "individual_tech",
+      "steps": [
+        { "title": "Create a free Dice account", "detail": "Register as a technologist; it's free for job seekers.", "url": "https://www.dice.com/register" },
+        { "title": "Build a profile aimed at contract work", "detail": "Upload a resume, list certs (A+, Network+, BICSI), and set your employment-type preference to Contract and/or Third Party (C2C).", "url": null },
+        { "title": "Search contract field roles", "detail": "Search terms like 'field technician', 'deskside support', 'smart hands' or 'POS technician' near your city, then filter by employment type (Contract / Third Party).", "url": "https://www.dice.com/jobs" },
+        { "title": "Apply and respond to recruiters", "detail": "Use Easy Apply or the employer link. Most contract postings come from staffing firms that pay W-2, 1099 or C2C.", "url": null }
+      ],
+      "requirements": ["Resume", "For C2C roles: your own LLC/corporation and EIN (employer-specific; unverified)"],
+      "fees": "Free for job seekers.",
+      "paymentTerms": "Set by the hiring staffing firm or employer (W-2, 1099 or C2C).",
+      "typicalApprovalTime": "Immediate (no approval step)."
+    },
+    "fitForLeta": "A tech-only board with heavy contract/C2C volume from staffing firms, including desktop and field support roles. Deep-link with the tech's keyword and city. Ask Dice (DHI Group) in writing for permission before any automated use of its MCP search.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.dice.com/about/terms-and-conditions",
+      "https://www.dice.com/about/mcp",
+      "https://www.dice.com/register",
+      "https://www.dice.com/jobs?q=field%20technician&location=Lynchburg%2C%20VA"
+    ]
+  },
+  {
+    "id": "clearancejobs",
+    "name": "ClearanceJobs",
+    "category": "staffing_board",
+    "region": "US",
+    "homepage": "https://www.clearancejobs.com/",
+    "signupUrl": null,
+    "searchUrl": "https://www.clearancejobs.com/jobs",
+    "searchUrlTemplate": "https://www.clearancejobs.com/jobs?keywords={q}&location={location}",
+    "access": {
+      "listingsVisibility": "mixed",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "prohibited",
+      "tosUrl": "https://about.clearancejobs.com/terms-of-service",
+      "tosNotes": "The Terms (updated Dec 3, 2025) bar any unapproved device used to navigate, search or store site information (Sec. 8.2(j)), and any robot, spider or retrieval app (Sec. 8.2(aa)). They also bar republishing (Sec. 2.1) and AI training (Sec. 8.2(k)). Operated by DHI Group, the same parent as Dice.",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "individual_tech",
+      "steps": [
+        { "title": "Confirm your clearance status", "detail": "Employers may only post jobs that require a security clearance (Terms Sec. 8.2(c)), so this board is only useful if you hold an active or current clearance.", "url": "https://about.clearancejobs.com/terms-of-service" },
+        { "title": "Create a candidate profile", "detail": "Register and record your clearance level, investigation date, polygraph and location. You must be 18+.", "url": "https://www.clearancejobs.com/" },
+        { "title": "Search cleared field and desktop roles", "detail": "Filter by clearance, location, job type and remote/onsite. Field-tech demand clusters around Northern Virginia, DC and Hampton Roads.", "url": "https://www.clearancejobs.com/jobs" },
+        { "title": "Apply or message recruiters", "detail": "Recruiters contact candidates directly on the platform.", "url": null }
+      ],
+      "requirements": ["Active/current US security clearance (practically required)", "Age 18+", "Resume"],
+      "fees": "Free for candidates (unverified).",
+      "paymentTerms": "Set by employer (mostly W-2 at defense contractors).",
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "A niche board for Leta techs who hold active clearances (data-center smart hands and on-site IT at federal and defense sites). Show it only to techs who report a clearance.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://about.clearancejobs.com/terms-of-service",
+      "https://about.clearancejobs.com/privacy-policy",
+      "https://www.clearancejobs.com/jobs?keywords=field%20technician&location=Virginia"
+    ]
+  },
+  {
+    "id": "indeed",
+    "name": "Indeed",
+    "category": "staffing_board",
+    "region": "US",
+    "homepage": "https://www.indeed.com/",
+    "signupUrl": null,
+    "searchUrl": "https://www.indeed.com/jobs",
+    "searchUrlTemplate": "https://www.indeed.com/jobs?q={q}&l={location}",
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "employer_only",
+      "apiDocsUrl": "https://docs.indeed.com/support/faq",
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "prohibited",
+      "tosUrl": "https://www.indeed.com/legal",
+      "tosNotes": "The Terms (Sec. 21, Site Rules) ban any automated system (bots, scrapers, spiders, AI or agentic AI) used to access or data-mine the site. They also ban crawling, scraping or reproducing content except as robots.txt allows. The Affiliate AUP bars redistributing or storing job search results. Job seeker use is personal and non-commercial, and automating Indeed Apply is prohibited. Current APIs (Job Sync, Sponsored Jobs) are for ATSs and employers, and the official MCP connector is Claude-only and needs an Indeed sign-in.",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "individual_tech",
+      "steps": [
+        { "title": "Create an Indeed account and upload a resume", "detail": "Free. Make the resume searchable so staffing firms can find you.", "url": "https://www.indeed.com/" },
+        { "title": "Search contract field roles", "detail": "Search terms like 'field service technician contract', 'POS installer' or 'low voltage technician' plus your city, then filter job type to Contract.", "url": "https://www.indeed.com/jobs" },
+        { "title": "Set job alerts", "detail": "Save searches for daily email alerts. Leta must not automate applications, which the Terms prohibit.", "url": null }
+      ],
+      "requirements": ["Resume"],
+      "fees": "Free for job seekers.",
+      "paymentTerms": "Set by the employer or staffing firm.",
+      "typicalApprovalTime": "Immediate."
+    },
+    "fitForLeta": "The highest volume of contract field-tech postings, mostly from staffing firms and MSP subcontractors. Deep-link only (the URL template is unverified because Indeed blocks automated checks). Never scrape or auto-apply. Legitimately syndicated Indeed-style listings are available through Adzuna, Jooble or Careerjet instead.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.indeed.com/legal",
+      "https://docs.indeed.com/support/faq",
+      "https://docs.indeed.com/mcp",
+      "https://jobspipe.dev/blog/indeed-publisher-api.md"
+    ]
+  },
+  {
+    "id": "ziprecruiter",
+    "name": "ZipRecruiter",
+    "category": "staffing_board",
+    "region": "US",
+    "homepage": "https://www.ziprecruiter.com/",
+    "signupUrl": null,
+    "searchUrl": "https://www.ziprecruiter.com/Search-Jobs-Near-Me",
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "public_open",
+      "apiDocsUrl": "https://www.ziprecruiter.com/partner/documentation/",
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "restricted",
+      "tosUrl": "https://www.ziprecruiter.com/terms",
+      "tosNotes": "The Terms of Use prohibit crawling or scraping by bots, scrapers or spiders, and using content to train AI (per a third-party copy; the official page returned 403 to us). ZipRecruiter's official llms.txt advertises a read-only, no-auth MCP search_jobs tool (https://api.ziprecruiter.com/mcp) for AI agents. The Partner Platform Jobs API (Basic auth) only posts jobs. Republishing on a third-party board isn't granted anywhere we found.",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "individual_tech",
+      "steps": [
+        { "title": "Create a ZipRecruiter account", "detail": "Free. Upload a resume so the matching engine can invite you to apply.", "url": "https://www.ziprecruiter.com/" },
+        { "title": "Search contract field roles", "detail": "Use the job search home with a field-tech title and your city, then filter employment type to Contract.", "url": "https://www.ziprecruiter.com/Search-Jobs-Near-Me" },
+        { "title": "Turn on alerts and 1-click apply", "detail": "Enable job alerts; the tech applies, never Leta automation.", "url": null }
+      ],
+      "requirements": ["Resume"],
+      "fees": "Free for job seekers.",
+      "paymentTerms": "Set by the employer or staffing firm.",
+      "typicalApprovalTime": "Immediate."
+    },
+    "fitForLeta": "Deep-link only. Per llms.txt, title pages follow /Jobs/[Job-Title]/-in-[City],[ST], but ZipRecruiter warns that slugs it doesn't cover return 404, so link only to curated titles. Ask about a partner agreement if Leta wants MCP-based ingestion.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.ziprecruiter.com/terms",
+      "https://www.ziprecruiter.com/llms.txt",
+      "https://api.ziprecruiter.com/mcp/docs",
+      "https://www.ziprecruiter.com/partner/documentation/job-api/",
+      "https://www.ziprecruiter.com/partner/documentation/authentication/",
+      "https://conductatlas.com/platform/ziprecruiter/ziprecruiter-terms-of-use/ai-and-web-scraping-prohibition/"
+    ]
+  },
+  {
+    "id": "linkedin",
+    "name": "LinkedIn Jobs",
+    "category": "staffing_board",
+    "region": "Global",
+    "homepage": "https://www.linkedin.com/",
+    "signupUrl": null,
+    "searchUrl": "https://www.linkedin.com/jobs/search",
+    "searchUrlTemplate": "https://www.linkedin.com/jobs/search?keywords={q}&location={location}",
+    "access": {
+      "listingsVisibility": "mixed",
+      "officialApi": "partner_only",
+      "apiDocsUrl": "https://learn.microsoft.com/en-us/linkedin/talent/job-postings/api/overview?view=li-lts-2026-04",
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "prohibited",
+      "tosUrl": "https://www.linkedin.com/legal/user-agreement",
+      "tosNotes": "User Agreement Sec. 8.2 (effective Nov 3, 2025) bars software, scripts or robots used to scrape or copy the Services. It also bars bots and unauthorized automated access, and copying content without the owner's consent. The Job Posting API only posts jobs (for ATSs and distributors), and LinkedIn says it is 'currently not accepting new partnerships'. No API exposes job search to third parties.",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "individual_tech",
+      "steps": [
+        { "title": "Create or tune your profile", "detail": "Use a headline like 'IT Field Technician | POS | Low-Voltage | Smart Hands' and add certifications and a service area.", "url": "https://www.linkedin.com/" },
+        { "title": "Turn on Open to Work for contract roles", "detail": "Select Contract and Temporary job types and your commute radius.", "url": null },
+        { "title": "Save searches and follow MSPs", "detail": "Set alerts for field-tech searches and follow MSPs, integrators and field-service firms that post contract work.", "url": "https://www.linkedin.com/jobs/search" }
+      ],
+      "requirements": ["LinkedIn account"],
+      "fees": "Free (Premium optional).",
+      "paymentTerms": "Set by the employer.",
+      "typicalApprovalTime": "Immediate."
+    },
+    "fitForLeta": "Good for networking with MSP dispatchers and recruiters. Deep-link searches only; the contract filter f_JT=C is documented by third parties and is unverified. Never automate anything on LinkedIn.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.linkedin.com/legal/user-agreement",
+      "https://www.linkedin.com/help/linkedin/answer/a1341387",
+      "https://learn.microsoft.com/en-us/linkedin/talent/job-postings/api/overview?view=li-lts-2026-04",
+      "https://www.linkedin.com/jobs/search?keywords=field%20technician&location=Lynchburg%2C%20Virginia"
+    ]
+  },
+  {
+    "id": "rfpdb",
+    "name": "The RFP Database (RFPDB)",
+    "category": "rfp_aggregator",
+    "region": "US",
+    "homepage": "https://www.rfpdb.com/",
+    "signupUrl": null,
+    "searchUrl": "https://www.rfpdb.com/view/category/name/information-technology",
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "mixed",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "rss",
+      "feedUrl": "https://www.rfpdb.com/view/feed/identifier/c14192df9fad.rss",
+      "tosAutomatedAccess": "restricted",
+      "tosUrl": "https://www.rfpdb.com/view/agreement",
+      "tosNotes": "Unless MyGovWatch.com grants authorization, the User Agreement strictly prohibits scraping and 'creating a program to crawl through The Database service and extract its data'. A 'Lead' is limited to buyer, RFP title and due date, without documents. Per-category RSS/Atom feeds are offered, but nothing licenses republishing them on a third-party site.",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Register an account", "detail": "Use the Register link on rfpdb.com. Access to project documents uses credits, which you can earn by contributing RFPs.", "url": "https://www.rfpdb.com/" },
+        { "title": "Follow the IT category", "detail": "Browse the Information Technology category or subscribe to its RSS feed in a personal reader.", "url": "https://www.rfpdb.com/view/category/name/information-technology" }
+      ],
+      "requirements": ["Account (credits for documents)"],
+      "fees": "Credit/subscription model; pricing not published (unverified).",
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "Low value. On 2026-12-04, /view/all showed only about 6 RFPs and the IT RSS feed had 0 items. Link to it from the business resources page but don't build a connector. Ask MyGovWatch for permission if that changes.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.rfpdb.com/",
+      "https://www.rfpdb.com/view/agreement",
+      "https://www.rfpdb.com/view/category/name/information-technology",
+      "https://www.rfpdb.com/view/feed/identifier/c14192df9fad.rss",
+      "https://www.rfpdb.com/view/all"
+    ]
+  },
+  {
+    "id": "bidnet-direct",
+    "name": "Bidnet Direct (SOVRA)",
+    "category": "rfp_aggregator",
+    "region": "US",
+    "homepage": "https://www.bidnetdirect.com/",
+    "signupUrl": "https://www.bidnetdirect.com/public/user-registration",
+    "searchUrl": "https://www.bidnetdirect.com/public/solicitations/home",
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "mixed",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": "https://www.bidnetdirect.com/terms-conditions",
+      "tosNotes": "The Terms page has 'Limited copyright license' and 'Member obligations' sections, but the clause text wasn't machine-readable (unverified), so treat automated use as not permitted. Solicitation abstracts appear on public pages, and document downloads need a free vendor registration.",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Register as a vendor (free)", "detail": "Create a free Basic account to see and download bids from member agencies and get real-time bid matches.", "url": "https://www.bidnetdirect.com/public/user-registration" },
+        { "title": "Pick commodity codes and regions", "detail": "Choose codes for IT services, network cabling and low-voltage, and computer equipment install/repair so matches are relevant.", "url": "https://www.sovra.com/wp-content/uploads/2025/04/Guide-to-Register-on-Bidnetdirect.com_.pdf" },
+        { "title": "Upgrade only if needed", "detail": "Paid plans add aggregated non-member bids, saved advanced searches and daily summaries.", "url": "https://www.sovra.com/pricing-suppliers/" }
+      ],
+      "requirements": ["Business name and contact info", "Commodity code selection"],
+      "fees": "Basic: free (member-agency bids). SOVRA's supplier pricing page lists Local (1 state) $100/mo, Regional (3 states) $200/mo and National $330/mo. A third party captured annual prices on Aug 26, 2026: Local $599/yr, Regional $1,199/yr, National $1,999/yr (unverified).",
+      "paymentTerms": null,
+      "typicalApprovalTime": "Immediate (self-registration)."
+    },
+    "fitForLeta": "For Leta as a business: free registration for public-sector cabling and IT install bids. Deep-link vendors to the registration guide; don't ingest.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.bidnetdirect.com/terms-conditions",
+      "https://www.bidnetdirect.com/public/user-registration",
+      "https://www.bidnetdirect.com/public/solicitations/home",
+      "https://www.sovra.com/pricing-suppliers/",
+      "https://www.sovra.com/wp-content/uploads/2025/04/Guide-to-Register-on-Bidnetdirect.com_.pdf",
+      "https://civiciq.com/blog/civic-iq-bidnet-direct-pricing"
+    ]
+  },
+  {
+    "id": "public-bid-tracker",
+    "name": "Public Bid Tracker",
+    "category": "rfp_aggregator",
+    "region": "US",
+    "homepage": "https://publicbidtracker.com/",
+    "signupUrl": null,
+    "searchUrl": "https://publicbidtracker.com/search/",
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "An independent, free site ('not a government site') with no terms of use, API or RSS; its only machine-readable page is a site-statistics page. It republishes open bids from 9 state portals (OR, WA, CA, FL, TX, GA, VA, PA, AZ) and USAspending.gov, updated daily. The underlying government sources are the better legal basis for any ingestion.",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Browse Virginia IT bids", "detail": "No account needed. The VA Information Technology page listed 40 open solicitations on 2026-12-04; the category is loose, so check each one.", "url": "https://publicbidtracker.com/virginia/information-technology/" },
+        { "title": "Respond on the official portal", "detail": "Each listing links to the source record. For Virginia that is eVA, where you must register as a vendor to respond.", "url": "https://mvendor.cgieva.com/Vendor/public/AllOpportunities.jsp" }
+      ],
+      "requirements": ["None to browse; vendor registration on the source portal to respond"],
+      "fees": "Free.",
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "A free daily check of Virginia public-sector IT bids for Leta (the business). Deep-link to it, but build any connector from the primary sources (SAM.gov API; eVA public listings or open data).",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://publicbidtracker.com/",
+      "https://publicbidtracker.com/about",
+      "https://publicbidtracker.com/search/",
+      "https://publicbidtracker.com/virginia/information-technology/",
+      "https://mvendor.cgieva.com/Vendor/public/AllOpportunities.jsp"
+    ]
+  },
+  {
+    "id": "sam-gov-opportunities",
+    "name": "SAM.gov Get Opportunities Public API",
+    "category": "rfp_aggregator",
+    "region": "US",
+    "homepage": "https://sam.gov/",
+    "signupUrl": "https://sam.gov/",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "public_keyed",
+      "apiDocsUrl": "https://open.gsa.gov/api/get-opportunities-public-api/",
+      "feed": "json",
+      "feedUrl": "https://api.sam.gov/opportunities/v2/search",
+      "tosAutomatedAccess": "permitted_via_api",
+      "tosUrl": null,
+      "tosNotes": "This is an official GSA API for federal contract opportunities, using a free personal API key from your SAM.gov account. The docs don't address redistribution; federal opportunity notices are public government information (treat as permitted, unverified). GSA docs for sibling SAM APIs list 10 requests/day for a non-federal personal key without a role, and 1,000/day with a role or a system account.",
+      "integrationMode": "auto_ingest"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Create a SAM.gov account and request an API key", "detail": "Sign in to SAM.gov and request a public API key on the Account Details page.", "url": "https://open.gsa.gov/api/get-opportunities-public-api/" },
+        { "title": "Register the entity to bid", "detail": "Responding to federal solicitations requires a SAM.gov entity registration (UEI), which is free.", "url": "https://sam.gov/" }
+      ],
+      "requirements": ["SAM.gov account (Login.gov)", "Entity registration (UEI) to bid"],
+      "fees": "Free.",
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "Added source: the cleanest legal RFP feed. Query NAICS 238210 (low-voltage wiring), 541512/541519 and 811210 with state=VA for the business 'gov bids' lane. These are B2G contracts, not 1099 gigs.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://open.gsa.gov/api/get-opportunities-public-api/",
+      "https://open.gsa.gov/api/exclusions-api",
+      "https://open.gsa.gov/api/contract-awards/"
+    ]
+  },
+  {
+    "id": "upwork",
+    "name": "Upwork",
+    "category": "freelance_marketplace",
+    "region": "Global",
+    "homepage": "https://www.upwork.com/",
+    "signupUrl": "https://www.upwork.com/nx/signup/",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "mixed",
+      "officialApi": "partner_only",
+      "apiDocsUrl": "https://www.upwork.com/developer/documentation/graphql",
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "prohibited",
+      "tosUrl": "https://www.upwork.com/legal",
+      "tosNotes": "Without written permission, the Terms bar robots, spiders and scrapers. The API & MCP Terms also bar scraping and enumeration, and the help center says even API-key holders can't scrape. API keys are reviewed per use case, and commercial API use is limited to select partners with prior written permission. Job RSS feeds were discontinued after Aug 20, 2024.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "individual_tech",
+      "steps": [
+        { "title": "Sign up as a freelancer", "detail": "Choose 'I'm a freelancer' and sign up with Google, Apple or email. Keep only one account; multiple accounts violate the ToS.", "url": "https://www.upwork.com/nx/signup/" },
+        { "title": "Complete and submit your profile", "detail": "Add a title, skills, portfolio and hourly rate. You can search and propose once the profile is approved.", "url": "https://support.upwork.com/hc/en-us/articles/24492534968211-How-to-sign-up-as-a-freelancer-on-Upwork" },
+        { "title": "Verify your identity", "detail": "When prompted (often at your first proposal), verify with a government photo ID plus a video call or photo within 7 days. Review can take up to 48 hours.", "url": "https://support.upwork.com/hc/en-us/articles/360001176427-How-to-verify-your-identity-as-a-freelancer" },
+        { "title": "Add tax info and payout method", "detail": "Submit a W-9 (US) and add a withdrawal method. Names must match across ID, payment method and tax info.", "url": null },
+        { "title": "Use Connects to submit proposals", "detail": "A Basic plan includes 10 free Connects a month; extra Connects cost $0.15 each.", "url": "https://www.upwork.com/resources/is-upwork-free" }
+      ],
+      "requirements": ["Government photo ID", "W-9 (US persons)", "Payout method", "Connects for proposals"],
+      "fees": "Variable freelancer service fee of 0-15% per contract, set at contract start (Upwork pricing page). Connects cost $0.15 each, with 10 free a month on Basic. Freelancer Plus is $19.99/mo with 100 Connects (third-party sources; unverified).",
+      "paymentTerms": "Hourly contracts are billed weekly and fixed-price milestones are funded into escrow; release timing and the security hold weren't verified.",
+      "typicalApprovalTime": "Profile approval varies; ID verification review takes up to 48 hours."
+    },
+    "fitForLeta": "Mostly remote IT work, with little onsite field work. A secondary Launchpad item for remote support and scripting side income; there is no ingestion path.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.upwork.com/legal",
+      "https://www.upwork.com/pricing/freelancer",
+      "https://www.upwork.com/resources/is-upwork-free",
+      "https://www.upwork.com/nx/signup/",
+      "https://www.upwork.com/developer/documentation/graphql",
+      "https://support.upwork.com/hc/en-us/articles/52052528243731-RSS-deprecation",
+      "https://support.upwork.com/hc/en-us/articles/17995890765459--Commercial-API-use",
+      "https://support.upwork.com/hc/en-us/articles/43342677368467-Use-bots-and-other-automation-properly",
+      "https://support.upwork.com/hc/en-us/articles/360001176427-How-to-verify-your-identity-as-a-freelancer",
+      "https://support.upwork.com/hc/en-us/articles/24492534968211-How-to-sign-up-as-a-freelancer-on-Upwork"
+    ]
+  },
+  {
+    "id": "angi",
+    "name": "Angi (Angi Pros / Angi Leads)",
+    "category": "home_services",
+    "region": "US",
+    "homepage": "https://www.angi.com/",
+    "signupUrl": "https://signup.angi.com/pro",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "login_required",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "prohibited",
+      "tosUrl": "https://www.angi.com/terms",
+      "tosNotes": "The Terms of Use (effective Aug 13, 2026) bar any 'deep-link, page-scrape, spider, robot, crawl, index, Internet agent or other automatic device' used to access, copy, search or monitor any part of the site, and bar access by artificial means. Because 'deep-link' is named, link only to the homepage or the pro signup page. Leads go privately to pros; no public API was found.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "both",
+      "steps": [
+        { "title": "Start the free pro sign-up", "detail": "Enter your service (e.g., computer repair, home networking, TV mounting), ZIP, name, business name (your own name is fine) and mobile number.", "url": "https://signup.angi.com/pro" },
+        { "title": "Authorize the owner background check", "detail": "The owner, principal or manager authorizes an FCRA consumer report (SSN, DOB) covering criminal records, bankruptcies, liens and judgments.", "url": "https://www.angi.com/terms" },
+        { "title": "Confirm licensing and insurance", "detail": "You must keep all applicable state and local licenses, be bonded and insured at levels required by law or industry standard, and show proof on request.", "url": "https://www.angi.com/terms" },
+        { "title": "Choose a lead plan and read the contract", "detail": "Approved Pros pay for leads by subscription, per lead or in bundles. Check your contract for an annual membership fee or early-termination fee before signing.", "url": "https://www.angi.com/terms" }
+      ],
+      "requirements": ["Owner background check (FCRA consumer report)", "Applicable state/local licenses", "Bonding/insurance as required by law or industry standard", "Payment method for lead charges"],
+      "fees": "Leads paid by subscription, per lead or bundle (Angi Pro Agreement, Oct 6, 2026). Per-lead price varies by task and location (third-party estimates $15-$85; unverified). An annual membership fee and early-termination fee may apply per contract. Payments collected through Angi carry a 3% convenience fee.",
+      "paymentTerms": "Homeowners pay the pro directly, or through Angi with a 3% fee. Lead charges bill to the pro's card.",
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "Only for techs building a residential side business (home network, Wi-Fi, smart home, PC repair). Leads cost money whether or not you win the job, so the guide should start with a cost warning.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.angi.com/terms",
+      "https://legal.angi.com/",
+      "https://signup.angi.com/pro",
+      "https://signup.angi.com/pro/join"
+    ]
+  },
+  {
+    "id": "thumbtack",
+    "name": "Thumbtack (Thumbtack Pro)",
+    "category": "home_services",
+    "region": "US",
+    "homepage": "https://www.thumbtack.com/",
+    "signupUrl": "https://www.thumbtack.com/pro",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "login_required",
+      "officialApi": "partner_only",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "prohibited",
+      "tosUrl": "https://www.thumbtack.com/terms",
+      "tosNotes": "The Terms (updated July 10, 2026) ban 'Unauthorized Scraping: Using automated tools (including robots, spiders, or scrapers, etc.) to access the Platform without Thumbtack's prior written consent'. They also ban copying Platform content 'for use on a mirrored, competitive, or third-party site'. The Thumbtack API (API Terms updated Apr 22, 2026) is for pro integrations such as CRMs receiving a pro's own leads and messages.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "individual_tech",
+      "steps": [
+        { "title": "Sign up as a pro", "detail": "Create a pro account and pick services (computer repair, home networking, TV mounting, smart home).", "url": "https://www.thumbtack.com/pro" },
+        { "title": "Pass the background check", "detail": "Account owners must pass a criminal background check through a third-party provider. It's free, accepts a passport or driver's license if you have no SSN, and is re-run annually.", "url": "https://help.thumbtack.com/article/background-checks" },
+        { "title": "Set lead prices and weekly budget", "detail": "You set a per-lead price per service (subject to minimums) and a weekly budget. The lead that exhausts the budget can push you over it.", "url": "https://help.thumbtack.com/article/set-lead-prices" },
+        { "title": "Respond fast to leads", "detail": "Quick responses and reviews drive ranking. Clients pay the pro directly for the job (unverified).", "url": "https://help.thumbtack.com/article/set-budget" }
+      ],
+      "requirements": ["Criminal background check (account owner)", "Payment method for lead charges"],
+      "fees": "Pay per lead at the price you set (subject to minimums), drawn from a weekly budget. Community-reported lead costs run about $16 to $80+ depending on category (anecdotal, unverified).",
+      "paymentTerms": "Leads charge to the pro's card; the customer pays the pro for the job.",
+      "typicalApprovalTime": "Depends on background check turnaround (unverified)."
+    },
+    "fitForLeta": "Residential home-tech gigs; same caveat as Angi (paid leads). Launchpad guide only, with a cost calculator.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.thumbtack.com/terms",
+      "https://www.thumbtack.com/pro",
+      "https://help.thumbtack.com/article/background-checks",
+      "https://help.thumbtack.com/article/set-lead-prices",
+      "https://help.thumbtack.com/article/set-budget",
+      "https://help.thumbtack.com/article/signing-up-as-a-professional",
+      "https://developers.thumbtack.com/content/termsofuse"
+    ]
+  },
+  {
+    "id": "adzuna-api",
+    "name": "Adzuna Jobs API",
+    "category": "job_aggregator_api",
+    "region": "US",
+    "homepage": "https://developer.adzuna.com/",
+    "signupUrl": "https://developer.adzuna.com/signup",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "public_keyed",
+      "apiDocsUrl": "https://developer.adzuna.com/docs/search",
+      "feed": "json",
+      "feedUrl": "https://api.adzuna.com/v1/api/jobs/us/search/1",
+      "tosAutomatedAccess": "restricted",
+      "tosUrl": "https://developer.adzuna.com/docs/terms_of_service",
+      "tosNotes": "The API may be used for 'Publishing Adzuna ad listings', but a commercial organisation may use it only for a 14-day trial to check data quality. After that, revenue- or lead-generating use needs a licence agreement. Every displayed ad must carry an 'Adzuna' label of at least 116x23 px linking to Adzuna. Resale and lead generation are prohibited without a written agreement.",
+      "integrationMode": "auto_ingest"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Register a developer account", "detail": "You get an app_id and app_key right away.", "url": "https://developer.adzuna.com/signup" },
+        { "title": "Validate coverage during the 14-day trial", "detail": "Run US searches with contract=1 and field-tech keywords to measure relevant volume.", "url": "https://developer.adzuna.com/docs/search" },
+        { "title": "Sign a commercial licence", "detail": "Leta is commercial, so it needs a licence agreement before production use. Pricing isn't published.", "url": "https://developer.adzuna.com/docs/terms_of_service" },
+        { "title": "Implement attribution and link-out", "detail": "Show the 'Adzuna' label linked to Adzuna on every listing and send users through redirect_url.", "url": "https://developer.adzuna.com/docs/terms_of_service" }
+      ],
+      "requirements": ["Developer account (app_id + app_key)", "Commercial licence after the 14-day trial", "'Adzuna' attribution label >=116x23 px", "Link out via redirect_url"],
+      "fees": "Free key; commercial licence price not published (unverified).",
+      "paymentTerms": null,
+      "typicalApprovalTime": "Key issued immediately; licence negotiation time unknown."
+    },
+    "fitForLeta": "Best single source of broad Indeed-style contract IT listings (contract=1, where, distance, what_or). Use it in production only after the licence is signed.",
+    "lastVerified": "2026-12-04",
+    "sources": ["https://developer.adzuna.com/docs/search", "https://developer.adzuna.com/swagger/spec/test2.json", "https://developer.adzuna.com/docs/terms_of_service", "https://developer.adzuna.com/overview"]
+  },
+  {
+    "id": "jooble-api",
+    "name": "Jooble REST API",
+    "category": "job_aggregator_api",
+    "region": "US",
+    "homepage": "https://jooble.org",
+    "signupUrl": "https://jooble.org/api/about",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "public_keyed",
+      "apiDocsUrl": "https://jooblehelpcenter.freshdesk.com/en/support/solutions/articles/60001448238-rest-api-documentation",
+      "feed": "json",
+      "feedUrl": "https://jooble.org/api/{api_key}",
+      "tosAutomatedAccess": "permitted_via_api",
+      "tosUrl": "https://jooble.org/info/terms",
+      "tosNotes": "Jooble says the API lets webmasters 'post the results on your website in your own design', with a key issued after a request form. No API-specific terms are published. The consumer Terms ban bots and republishing without prior express written permission, so get the key approval and display permission in writing.",
+      "integrationMode": "auto_ingest"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Request a US API key", "detail": "Submit the form (name, position, email, website, phone). Each country domain needs its own key.", "url": "https://jooble.org/api/about" },
+        { "title": "Confirm permitted use in writing", "detail": "Ask Jooble to confirm display rights and any attribution rules in the approval email.", "url": null },
+        { "title": "Integrate POST search", "detail": "POST JSON {keywords, location, radius, page, ResultOnPage} to https://jooble.org/api/{key} and link out via each job's 'link'.", "url": "https://jooblehelpcenter.freshdesk.com/en/support/solutions/articles/60001448238-rest-api-documentation" }
+      ],
+      "requirements": ["Per-country API key", "Live website", "Link out via Jooble 'link' URL"],
+      "fees": "Free tier: 100 requests/day per key; higher limits on request.",
+      "paymentTerms": null,
+      "typicalApprovalTime": "Manual review; timing not stated (unverified)."
+    },
+    "fitForLeta": "A free secondary aggregator. The 100 requests/day quota means scheduled, cached pulls per metro rather than live per-user search. It has no structured contract filter, so rely on keywords.",
+    "lastVerified": "2026-12-04",
+    "sources": ["https://jooble.org/api/about", "https://jooblehelpcenter.freshdesk.com/en/support/solutions/articles/60001448238-rest-api-documentation", "https://jooble.org/info/terms"]
+  },
+  {
+    "id": "careerjet-api",
+    "name": "Careerjet Job Search API (v4)",
+    "category": "job_aggregator_api",
+    "region": "Global",
+    "homepage": "https://www.careerjet.com",
+    "signupUrl": "https://www.careerjet.com/partners",
+    "searchUrl": "https://www.careerjet.com/jobs?s=field+technician&l=Lynchburg%2C+VA",
+    "searchUrlTemplate": "https://www.careerjet.com/jobs?s={q}&l={location}",
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "partner_only",
+      "apiDocsUrl": "https://www.careerjet.com/partners/api",
+      "feed": "json",
+      "feedUrl": "https://search.api.careerjet.net/v4/query",
+      "tosAutomatedAccess": "restricted",
+      "tosUrl": "https://www.careerjet.com/partners/api/terms-and-conditions",
+      "tosNotes": "The free API is for publishers who show jobs and send traffic to Careerjet 'in exchange for a revenue share'. It forbids building 'an independent job database, search index, or competing job search service', redistribution and AI training. Partners must declare fixed IPs, and 'dynamic IP addresses or serverless environments' are not supported.",
+      "integrationMode": "auto_ingest"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Open a publisher account", "detail": "Join the partner program; each site gets its own API key.", "url": "https://www.careerjet.com/partners" },
+        { "title": "Declare a static egress IP", "detail": "Firebase Functions and Netlify use dynamic IPs, so Leta needs a static-IP proxy or NAT.", "url": "https://www.careerjet.com/partners/api/terms-and-conditions" },
+        { "title": "Query live, don't warehouse", "detail": "Call /v4/query with Basic auth (key as username, empty password) and pass user_ip and user_agent. Show results live and link via the tracking url.", "url": "https://www.careerjet.com/partners/api" }
+      ],
+      "requirements": ["Publisher account + API key", "Fixed declared IP(s)", "Pass end-user user_ip and user_agent", "No stored job database or index built from Careerjet data"],
+      "fees": "Free; publisher earns a revenue share.",
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "Good contract filter (contract_type=c), but the terms suit live pass-through search, not storing jobs in Firestore. It also needs a static outbound IP.",
+    "lastVerified": "2026-12-04",
+    "sources": ["https://www.careerjet.com/partners/api", "https://www.careerjet.com/partners/api/terms-and-conditions", "https://www.careerjet.com/partners", "https://www.careerjet.com/faqs"]
+  },
+  {
+    "id": "usajobs-api",
+    "name": "USAJOBS API (OPM)",
+    "category": "job_aggregator_api",
+    "region": "US",
+    "homepage": "https://www.usajobs.gov",
+    "signupUrl": "https://developer.usajobs.gov/APIRequest/",
+    "searchUrl": "https://www.usajobs.gov/search/results/?k=it%20specialist&l=Lynchburg%2C%20VA",
+    "searchUrlTemplate": "https://www.usajobs.gov/search/results/?k={q}&l={location}",
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "public_keyed",
+      "apiDocsUrl": "https://developer.usajobs.gov/API-Reference/GET-api-Search",
+      "feed": "json",
+      "feedUrl": "https://data.usajobs.gov/api/search",
+      "tosAutomatedAccess": "permitted_via_api",
+      "tosUrl": "https://developer.usajobs.gov/guides/terms-of-use",
+      "tosNotes": "Public data may be 'published, redistributed' for 'lawful commercial or noncommercial purposes', and 'Prior OPM approval is not required.' Attribution to USAJOBS and links to the official announcement are encouraged. Implying OPM endorsement and circumventing rate limits are prohibited.",
+      "integrationMode": "auto_ingest"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Request an API key", "detail": "Fill out the API Request form; the key is emailed to you.", "url": "https://developer.usajobs.gov/APIRequest/" },
+        { "title": "Send required headers", "detail": "Send Host: data.usajobs.gov, User-Agent: <registered email> and Authorization-Key: <key>.", "url": "https://developer.usajobs.gov/Guides/Authentication" },
+        { "title": "Query IT series near the tech", "detail": "Filter by JobCategoryCode=2210 plus LocationName and Radius, and link to the official announcement.", "url": "https://developer.usajobs.gov/API-Reference/GET-api-Search" }
+      ],
+      "requirements": ["Free API key", "Registered email as User-Agent header", "No implied OPM endorsement"],
+      "fees": "Free",
+      "paymentTerms": null,
+      "typicalApprovalTime": "Key emailed after application (often about 1 day; unverified)."
+    },
+    "fitForLeta": "Legally the cleanest feed, but these are W-2 federal jobs, not 1099 gigs. Present them as a 'stable W-2 / bridge job' lane.",
+    "lastVerified": "2026-12-04",
+    "sources": ["https://developer.usajobs.gov/APIRequest/", "https://developer.usajobs.gov/guides/terms-of-use", "https://developer.usajobs.gov/Guides/Authentication", "https://developer.usajobs.gov/API-Reference/GET-api-Search", "https://developer.usajobs.gov/Guides/Rate-Limiting"]
+  },
+  {
+    "id": "greenhouse-job-board-api",
+    "name": "Greenhouse Job Board API",
+    "category": "ats_public_board",
+    "region": "Global",
+    "homepage": "https://www.greenhouse.com",
+    "signupUrl": null,
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "public_open",
+      "apiDocsUrl": "https://developers.greenhouse.io/job-board.html",
+      "feed": "json",
+      "feedUrl": "https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs?content=true",
+      "tosAutomatedAccess": "permitted_via_api",
+      "tosUrl": null,
+      "tosNotes": "The GET endpoints are officially documented and need no auth; only application POSTs need Basic Auth, and requests 'may be rate limited'. No clause addresses third-party aggregators (unverified), so reading is low-risk but not expressly licensed. Always link to absolute_url.",
+      "integrationMode": "auto_ingest"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Curate board tokens", "detail": "Keep a list of employer board tokens (boards.greenhouse.io/{token}) for MSPs, ISPs and data-center operators.", "url": null },
+        { "title": "Poll jobs with content", "detail": "GET /v1/boards/{token}/jobs?content=true, filter titles and locations on your side, then link to absolute_url.", "url": "https://developers.greenhouse.io/job-board.html" }
+      ],
+      "requirements": ["Curated board-token list", "Link out to absolute_url"],
+      "fees": "Free",
+      "paymentTerms": null,
+      "typicalApprovalTime": "None (no key)"
+    },
+    "fitForLeta": "Direct-employer field roles (data-center techs, installers) from a curated list. Tokens confirmed on 2026-12-04: spacex, coreweave, simplisafe, connectwise, ninjaone.",
+    "lastVerified": "2026-12-04",
+    "sources": ["https://developers.greenhouse.io/job-board.html", "https://boards-api.greenhouse.io/v1/boards/spacex/jobs", "https://boards-api.greenhouse.io/v1/boards/coreweave/jobs"]
+  },
+  {
+    "id": "lever-postings-api",
+    "name": "Lever Postings API",
+    "category": "ats_public_board",
+    "region": "Global",
+    "homepage": "https://www.lever.co",
+    "signupUrl": null,
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "public_open",
+      "apiDocsUrl": "https://github.com/lever/postings-api",
+      "feed": "json",
+      "feedUrl": "https://api.lever.co/v0/postings/{site}?mode=json",
+      "tosAutomatedAccess": "permitted_via_api",
+      "tosUrl": null,
+      "tosNotes": "Lever's official docs make published postings readable without auth and note they 'may be scraped by third parties'. Only apply POSTs need a key (2 requests/sec). No formal API terms are published.",
+      "integrationMode": "auto_ingest"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Curate Lever site slugs", "detail": "Collect {site} slugs (jobs.lever.co/{site}); EU tenants use api.eu.lever.co.", "url": "https://github.com/lever/postings-api" },
+        { "title": "Poll postings", "detail": "GET /v0/postings/{site}?mode=json&commitment=&location=&skip=&limit=, then link to hostedUrl or applyUrl.", "url": "https://github.com/lever/postings-api" }
+      ],
+      "requirements": ["Curated site-slug list", "Link out to hosted posting"],
+      "fees": "Free",
+      "paymentTerms": null,
+      "typicalApprovalTime": "None (no key)"
+    },
+    "fitForLeta": "The same curated-employer pattern as Greenhouse. The commitment filter (e.g., Contract) helps where employers tag it. Confirmed example: zoox.",
+    "lastVerified": "2026-12-04",
+    "sources": ["https://github.com/lever/postings-api", "https://api.lever.co/v0/postings/zoox?mode=json"]
+  },
+  {
+    "id": "ashby-posting-api",
+    "name": "Ashby Public Job Posting API",
+    "category": "ats_public_board",
+    "region": "Global",
+    "homepage": "https://www.ashbyhq.com",
+    "signupUrl": null,
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "public_open",
+      "apiDocsUrl": "https://developers.ashbyhq.com/docs/public-job-posting-api",
+      "feed": "json",
+      "feedUrl": "https://api.ashbyhq.com/posting-api/job-board/{JOB_BOARD_NAME}?includeCompensation=true",
+      "tosAutomatedAccess": "permitted_via_api",
+      "tosUrl": null,
+      "tosNotes": "An officially documented public endpoint keyed only by the job-board name. No auth, rate limits or aggregator-specific terms are documented (unverified). Skip isListed=false jobs and link to jobUrl or applyUrl.",
+      "integrationMode": "auto_ingest"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Curate Ashby board names", "detail": "The board name is the last segment of jobs.ashbyhq.com/{name}.", "url": "https://developers.ashbyhq.com/docs/public-job-posting-api" },
+        { "title": "Poll and filter", "detail": "Filter employmentType (Contract, Temporary) and workplaceType=OnSite, and skip isListed=false.", "url": "https://developers.ashbyhq.com/docs/public-job-posting-api" }
+      ],
+      "requirements": ["Curated board-name list", "Link out to jobUrl/applyUrl"],
+      "fees": "Free",
+      "paymentTerms": null,
+      "typicalApprovalTime": "None (no key)"
+    },
+    "fitForLeta": "The cleanest structured contract filter of any ATS. Confirmed: crusoe (e.g., Data Center Hardware Technician) and Lambda.",
+    "lastVerified": "2026-12-04",
+    "sources": ["https://developers.ashbyhq.com/docs/public-job-posting-api", "https://api.ashbyhq.com/posting-api/job-board/crusoe", "https://jobs.ashbyhq.com/crusoe"]
+  },
+  {
+    "id": "smartrecruiters-posting-api",
+    "name": "SmartRecruiters Posting API",
+    "category": "ats_public_board",
+    "region": "Global",
+    "homepage": "https://www.smartrecruiters.com",
+    "signupUrl": null,
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "public_open",
+      "apiDocsUrl": "https://developers.smartrecruiters.com/docs/posting-api",
+      "feed": "json",
+      "feedUrl": "https://api.smartrecruiters.com/v1/companies/{companyIdentifier}/postings?destination=PUBLIC",
+      "tosAutomatedAccess": "permitted_via_api",
+      "tosUrl": null,
+      "tosNotes": "SmartRecruiters' docs say endpoints with public data, such as the Posting API, can be reached without authentication; a key or OAuth is only for internal postings. The Customer API limit is 10 requests/sec. No aggregator-specific terms were found (unverified).",
+      "integrationMode": "auto_ingest"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Curate company identifiers", "detail": "Use the identifier from the employer's SmartRecruiters career-site URL.", "url": "https://developers.smartrecruiters.com/docs/endpoints" },
+        { "title": "Query public postings", "detail": "GET /v1/companies/{id}/postings?q=technician&country=us&destination=PUBLIC&locationType=ONSITE&limit=100&offset=0.", "url": "https://api.smartrecruiters.com/posting-api/v1/api-docs" }
+      ],
+      "requirements": ["Curated company-identifier list", "destination=PUBLIC only", "Link out to employer posting"],
+      "fees": "Free",
+      "paymentTerms": null,
+      "typicalApprovalTime": "None (no key)"
+    },
+    "fitForLeta": "Unlike the other ATS APIs, it has server-side keyword search (q) and incremental polling (releasedAfter). Confirmed: BoschGroup, Securitas, Vivint, Sodexo.",
+    "lastVerified": "2026-12-04",
+    "sources": ["https://developers.smartrecruiters.com/docs/posting-api", "https://developers.smartrecruiters.com/docs/endpoints", "https://developers.smartrecruiters.com/docs/customer-overview", "https://api.smartrecruiters.com/posting-api/v1/api-docs"]
+  },
+  {
+    "id": "workable-public-jobs",
+    "name": "Workable public jobs endpoint",
+    "category": "ats_public_board",
+    "region": "Global",
+    "homepage": "https://www.workable.com",
+    "signupUrl": null,
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "public_open",
+      "apiDocsUrl": "https://help.workable.com/hc/en-us/articles/115012771647",
+      "feed": "json",
+      "feedUrl": "https://www.workable.com/api/accounts/{subdomain}?details=true",
+      "tosAutomatedAccess": "permitted_via_api",
+      "tosUrl": null,
+      "tosNotes": "Workable's help center documents these as no-auth 'public endpoints' for published jobs; the authenticated /spi/v3 API is separate. The URL 302-redirects to apply.workable.com/api/v1/widget/accounts/{subdomain}. No formal aggregator terms were found (unverified).",
+      "integrationMode": "auto_ingest"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Curate Workable subdomains", "detail": "Collect account subdomains of small MSPs and field-service firms that use Workable.", "url": null },
+        { "title": "Poll published jobs", "detail": "GET /api/accounts/{subdomain}?details=true (follow the redirect) and link to the hosted job page.", "url": "https://help.workable.com/hc/en-us/articles/115012771647" }
+      ],
+      "requirements": ["Curated subdomain list", "Follow 302 redirect", "Link out to hosted job"],
+      "fees": "Free",
+      "paymentTerms": null,
+      "typicalApprovalTime": "None (no key)"
+    },
+    "fitForLeta": "Useful for the long tail of small regional MSPs. The endpoint works (checked with 'huntress', which had 0 open jobs), but no field-tech employer has been confirmed yet.",
+    "lastVerified": "2026-12-04",
+    "sources": ["https://help.workable.com/hc/en-us/articles/115012771647", "https://workable.readme.io/reference/jobs-1"]
+  },
+  {
+    "id": "_constants",
+    "irsMileageRate2026": 0.725,
+    "irsMileageSource": "https://www.irs.gov/newsroom/irs-sets-2026-business-standard-mileage-rate-at-725-cents-per-mile-up-25-cents",
+    "seTaxRate": 0.153,
+    "ssWageBase2026": 184500,
+    "notes": "Mileage: 72.5 cents/mile for business use in 2026, up 2.5 cents from 2025 (IR-2025-128, Dec. 29, 2025; Notice 2026-10 at https://www.irs.gov/pub/irs-drop/n-26-10.pdf). Medical/moving is 20.5 cents and charitable is 14 cents. SE tax is 15.3% = 12.4% Social Security + 2.9% Medicare, per https://www.irs.gov/businesses/small-businesses-self-employed/self-employment-tax-social-security-and-medicare-taxes and https://www.irs.gov/taxtopics/tc554. The 12.4% applies only to the first $184,500 of combined wages, tips and net SE earnings in 2026 (same IRS page; SSA 2026 fact sheet https://www.ssa.gov/news/en/cola/factsheets/2026.html). The 2.9% Medicare part is uncapped, and an extra 0.9% Additional Medicare Tax applies above $200k single / $250k joint. SE tax is computed on 92.35% of net SE earnings (standard Schedule SE method; not re-quoted from a fetched IRS page). Verified 2026-12-04."
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "name": "@leta/core",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Leta shared domain library — job schema, normalizers, importers, profitability calculator, RBAC, pricing. Pure ESM, zero dependencies, runs in Node and the browser.",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./*": "./src/*"
+  },
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "UNLICENSED"
+}

@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Build check, lint, and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check static site partials and registry
+        run: npm run site:check
+
+      - name: Run unit tests (core + functions)
+        run: npm test
+
+      - name: Vendor core and lint Cloud Functions
+        run: |
+          node scripts/functions/vendor-core.mjs
+          npm --prefix functions run lint

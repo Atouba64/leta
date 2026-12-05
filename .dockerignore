@@ -1,0 +1,18 @@
+# Allow-list build context (root context is used by services/aggregator/Dockerfile).
+# Everything is excluded unless re-included below — secrets, .env files, node_modules,
+# website/, functions/ and git history can never leak into an image layer by accident.
+# Add new images' inputs explicitly.
+*
+
+!packages/core/package.json
+!packages/core/src/**
+!services/aggregator/package.json
+!services/aggregator/src/**
+!services/aggregator/test/**
+
+# Belt and braces: never ship these even if a pattern above is widened later.
+**/.env
+**/.env.*
+**/node_modules
+**/*.pem
+**/*.key

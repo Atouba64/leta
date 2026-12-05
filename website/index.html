@@ -1,506 +1,778 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- @partial:head -->
+    <script>(function(){var d=document.documentElement;d.classList.add("js");try{var t=localStorage.getItem("leta-theme");if(t==="light"||t==="dark")d.setAttribute("data-theme",t)}catch(e){}})();</script>
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#1d4ed8" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0c1222" media="(prefers-color-scheme: dark)" />
-    <title>Leta | IT field service on demand | Georgia</title>
-    <meta
-      name="description"
-      content="Onsite IT with modern clarity. Native video support, smart dispatch, and partner-visible execution. Georgia first."
-    />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800&family=IBM+Plex+Mono:wght@500;600&display=swap"
-      rel="stylesheet"
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=IBM+Plex+Mono:wght@500;600&display=swap" />
+    <link rel="stylesheet" href="/assets/css/leta.css" />
+    <meta property="og:site_name" content="Leta" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- @end:head -->
+    <title>Leta · Every IT field job. One launchpad.</title>
+    <meta
+      name="description"
+      content="Leta brings IT field technician work from marketplaces, staffing boards and state and federal procurement into one feed. Apply in Leta or follow a guided launchpad, check the profit on any ticket, and hire vetted techs. HQ: Lynchburg, Virginia."
     />
-    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="canonical" href="https://leta.repair/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Leta · Every IT field job. One launchpad." />
+    <meta property="og:description" content="One feed for IT field work, guided onboarding for every platform, and honest math on every ticket." />
+    <meta property="og:url" content="https://leta.repair/" />
+    <meta property="og:image" content="https://leta.repair/assets/img/og-default.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:title" content="Leta · Every IT field job. One launchpad." />
+    <meta name="twitter:description" content="One feed for IT field work, guided onboarding for every platform, and honest math on every ticket." />
+    <meta name="twitter:image" content="https://leta.repair/assets/img/og-default.jpg" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Leta",
+        "legalName": "Leta Technologies LLC",
+        "url": "https://leta.repair/",
+        "logo": "https://leta.repair/assets/img/icon-512.png",
+        "email": "hello@leta.repair",
+        "address": { "@type": "PostalAddress", "addressLocality": "Lynchburg", "addressRegion": "VA", "addressCountry": "US" }
+      }
+    </script>
   </head>
-  <body>
-    <div class="site-top">
-      <header class="site-header">
-        <div class="nav-inner">
-          <a class="logo" href="index.html#top"
-            ><span class="logo-row"
-              ><span class="logo-icon" aria-hidden="true"></span
-              ><span class="logo-mark">Leta<span class="dot">.</span></span></span
-            ><span class="sub">field IT · geo-aware · GA-first</span></a
-          >
-          <button
-            type="button"
-            class="nav-toggle"
-            id="nav-toggle"
-            aria-expanded="false"
-            aria-controls="nav-panel"
-            aria-label="Open menu"
-          >
-            <span class="nav-toggle-box" aria-hidden="true">
-              <span class="nav-toggle-bar"></span>
-              <span class="nav-toggle-bar"></span>
-              <span class="nav-toggle-bar"></span>
-            </span>
+  <body class="site" data-page="home">
+    <!-- @partial:header -->
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header" data-site-header>
+      <div class="container site-header__inner">
+        <a class="brand" href="/" aria-label="Leta home">
+          <span class="brand__mark" aria-hidden="true"></span>
+          <span class="brand__word" aria-hidden="true">Leta<span class="brand__dot">.</span></span>
+        </a>
+        <nav class="site-nav" aria-label="Primary">
+          <ul class="site-nav__list">
+            <li><a class="site-nav__link" href="/jobs.html" data-nav="jobs">Find work</a></li>
+            <li><a class="site-nav__link" href="/launchpad.html" data-nav="launchpad">Launchpad</a></li>
+            <li><a class="site-nav__link" href="/calculator.html" data-nav="calculator">Profit calculator</a></li>
+            <li><a class="site-nav__link" href="/clients.html" data-nav="clients">Hire techs</a></li>
+            <li><a class="site-nav__link" href="/government.html" data-nav="government">Government</a></li>
+            <li><a class="site-nav__link" href="/pricing.html" data-nav="pricing">Pricing</a></li>
+          </ul>
+        </nav>
+        <div class="site-header__actions">
+          <button type="button" class="btn btn--ghost btn--icon theme-toggle" data-theme-toggle aria-label="Color theme: System">
+            <svg class="icon theme-toggle__icon theme-toggle__icon--system" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            <svg class="icon theme-toggle__icon theme-toggle__icon--light" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="icon theme-toggle__icon theme-toggle__icon--dark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <div class="nav-auth" data-nav-auth>
+            <a class="btn btn--ghost btn--sm" href="/auth/signin.html">Sign in</a>
+            <a class="btn btn--primary btn--sm" href="/auth/signup.html">Get started</a>
+          </div>
+          <button type="button" class="btn btn--ghost btn--icon nav-toggle" data-open="site-drawer" aria-controls="site-drawer" aria-expanded="false" aria-label="Open menu">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
         </div>
-      </header>
-      <nav class="nav-panel" id="nav-panel" aria-labelledby="nav-panel-label">
-        <div class="nav-panel__header">
-          <span class="nav-panel__title" id="nav-panel-label">Menu</span>
-          <button type="button" class="nav-panel__close" id="nav-close" aria-label="Close menu">
-            <svg class="nav-panel__close-svg" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                d="M18 6 6 18M6 6l12 12"
-              />
-            </svg>
-          </button>
-        </div>
-        <ul class="nav-list">
-          <li><a class="nav-highlight" href="partners.html">Partners</a></li>
-          <li><a href="customers.html">Customers</a></li>
-          <li><a href="technicians.html">Technicians</a></li>
-          <li><a href="contact.html">Contact</a></li>
+      </div>
+    </header>
+    <dialog class="drawer" id="site-drawer" aria-labelledby="site-drawer-title">
+      <div class="drawer__head">
+        <h2 class="drawer__title" id="site-drawer-title">Menu</h2>
+        <button type="button" class="btn btn--ghost btn--icon" data-close aria-label="Close menu" autofocus>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <nav class="drawer__body" aria-label="Menu">
+        <ul class="drawer__nav">
+          <li><a class="drawer__link" href="/jobs.html" data-nav="jobs"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-search"/></svg>Find work</a></li>
+          <li><a class="drawer__link" href="/launchpad.html" data-nav="launchpad"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-rocket"/></svg>Launchpad</a></li>
+          <li><a class="drawer__link" href="/calculator.html" data-nav="calculator"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-calculator"/></svg>Profit calculator</a></li>
+          <li><a class="drawer__link" href="/clients.html" data-nav="clients"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-briefcase"/></svg>Hire techs</a></li>
+          <li><a class="drawer__link" href="/government.html" data-nav="government"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-landmark"/></svg>Government</a></li>
+          <li><a class="drawer__link" href="/pricing.html" data-nav="pricing"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-receipt"/></svg>Pricing</a></li>
+        </ul>
+        <p class="drawer__section-title">More from Leta</p>
+        <ul class="drawer__nav">
+          <li><a class="drawer__link" href="/technicians.html" data-nav="technicians"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-wrench"/></svg>For technicians</a></li>
+          <li><a class="drawer__link" href="/partners.html" data-nav="partners"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-handshake"/></svg>Partners</a></li>
+          <li><a class="drawer__link" href="/coverage.html" data-nav="coverage"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-pin"/></svg>Coverage</a></li>
+          <li><a class="drawer__link" href="/about.html" data-nav="about"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-flag"/></svg>About</a></li>
+          <li><a class="drawer__link" href="/trust.html" data-nav="trust"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-shield"/></svg>Trust &amp; safety</a></li>
+          <li><a class="drawer__link" href="/get-the-app.html" data-nav="get-the-app"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-smartphone"/></svg>Get the app</a></li>
+          <li><a class="drawer__link" href="/contact.html" data-nav="contact"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-message"/></svg>Contact</a></li>
         </ul>
       </nav>
-    </div>
+      <div class="drawer__foot">
+        <button type="button" class="btn btn--secondary theme-toggle" data-theme-toggle aria-label="Color theme: System">
+          <svg class="icon theme-toggle__icon theme-toggle__icon--system" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <svg class="icon theme-toggle__icon theme-toggle__icon--light" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon theme-toggle__icon theme-toggle__icon--dark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <span data-theme-label>Theme: System</span>
+        </button>
+      </div>
+    </dialog>
+    <!-- @end:header -->
 
-    <div class="nav-backdrop" id="nav-backdrop" hidden aria-hidden="true"></div>
+    <main id="main">
+      <!-- Hero -->
+      <section class="hero hero--grid" aria-labelledby="hero-title">
+        <div class="container hero__grid">
+          <div class="hero__copy">
+            <p class="eyebrow eyebrow--pill">IT field work · nationwide feed · HQ Lynchburg, VA</p>
+            <h1 class="hero__title" id="hero-title">Every IT field job. <span class="gradient-text">One launchpad.</span></h1>
+            <p class="hero__lede">
+              Leta pulls field-tech opportunities from marketplaces, staffing boards and state and federal procurement into one feed.
+              Apply right here when you can. When you can't, Leta walks you step by step onto the platform that posted the job.
+            </p>
 
-    <main id="top">
-      <section class="hero-bento" aria-labelledby="hero-heading">
-        <div class="bento bento--hero">
-          <div class="tile tile--hero hero-slideshow" id="hero-slideshow" data-hero-slideshow>
-            <div
-              class="hero-slideshow__viewport"
-              aria-live="polite"
-              aria-atomic="true"
-              aria-label="Leta overview"
-            >
-              <!-- Slide 1 — main (longest display) -->
-              <article
-                class="hero-slide hero-slide--media hero-slide--top is-active"
-                data-hero-slide
-                data-duration="9000"
-                aria-hidden="false"
-                aria-labelledby="hero-heading"
-              >
-                <img
-                  class="hero-slide__img"
-                  src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&amp;fit=crop&amp;w=1400&amp;q=80"
-                  alt=""
-                  width="1400"
-                  height="933"
-                  loading="eager"
-                  fetchpriority="high"
-                  decoding="async"
-                />
-                <div class="hero-slide__scrim" aria-hidden="true"></div>
-                <div class="hero-slide__inner hero-slide__inner--plain">
-                  <p class="eyebrow">Partner channel · professional IT · Georgia-Based</p>
-                  <h1 id="hero-heading">IT service on demand.</h1>
-                  <p class="hero-tagline">Fulfill more onsite IT work orders</p>
-                  <p class="hero-lead">
-                    Leta is the modern fulfillment layer for onsite IT service. Demand, dispatch, and field execution in one platform.
-                  </p>
-                  <p class="hero-lead hero-lead--soft">
-                    You keep the relationship. We add a skills-based tech marketplace — modern recruiting, freelancer-style profiles, and
-                    dispatch your ops team can trust.
-                  </p>
-                  <div class="cta-row">
-                    <a class="btn btn-primary" href="contact.html?intent=partner">Partner conversation</a>
-                    <a class="btn btn-secondary" href="contact.html?intent=customer">I need a tech</a>
+            <form class="searchbar" action="/jobs.html" method="get" role="search" aria-label="Search jobs" data-clean-get>
+              <div class="searchbar__field">
+                <svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-search" /></svg>
+                <label class="visually-hidden" for="hero-q">Keyword</label>
+                <input class="searchbar__input" id="hero-q" name="q" type="search" placeholder="Cabling, POS, smart hands…" autocomplete="off" />
+              </div>
+              <div class="searchbar__field">
+                <svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-pin" /></svg>
+                <label class="visually-hidden" for="hero-loc">Location</label>
+                <input class="searchbar__input" id="hero-loc" name="loc" type="text" placeholder="City, state or ZIP" autocomplete="address-level2" />
+              </div>
+              <button class="btn btn--primary" type="submit">Search jobs</button>
+            </form>
+
+            <div class="cluster cluster--sm" aria-label="Popular searches">
+              <span class="text-xs text-muted fw-600">Popular:</span>
+              <a class="chip chip--sm" href="/jobs.html?q=low+voltage+cabling">Low-voltage cabling</a>
+              <a class="chip chip--sm" href="/jobs.html?q=POS">POS installs</a>
+              <a class="chip chip--sm" href="/jobs.html?q=smart+hands">Smart hands</a>
+              <a class="chip chip--sm" href="/jobs.html?group=government">Government bids</a>
+            </div>
+
+            <div class="cluster">
+              <a class="btn btn--primary btn--lg" href="/technicians.html">
+                <svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-wrench" /></svg>I'm a technician
+              </a>
+              <a class="btn btn--secondary btn--lg" href="/clients.html">
+                <svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-briefcase" /></svg>I'm hiring techs
+              </a>
+            </div>
+
+            <p class="hero__note">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-shield" /></svg>
+              Official APIs, feeds and public listings only. We never scrape login-walled platforms.
+            </p>
+          </div>
+
+          <figure class="hero-visual">
+            <span class="hero-visual__glow" aria-hidden="true"></span>
+            <div class="hero-stack" aria-hidden="true">
+              <article class="card job-card" data-category="federal_procurement">
+                <div class="job-card__head">
+                  <div class="job-card__source">
+                    <span class="badge" data-category="federal_procurement">SAM.gov</span>
+                    <span class="badge badge--neutral">Bid / RFP</span>
                   </div>
+                  <span class="job-card__time">Posted today</span>
+                </div>
+                <p class="job-card__title">IT field support services, multi-site (sources sought)</p>
+                <ul class="job-card__meta">
+                  <li><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-pin" /></svg>Richmond, VA</li>
+                  <li><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-file" /></svg>NAICS 541519</li>
+                </ul>
+                <div class="job-card__foot">
+                  <span class="apply-mode" data-apply-mode="external_direct">Respond on SAM.gov</span>
                 </div>
               </article>
 
-              <!-- Slide 2 — partners -->
-              <article
-                class="hero-slide hero-slide--media"
-                data-hero-slide
-                data-duration="5500"
-                aria-hidden="true"
-                aria-labelledby="hero-slide-partners-title"
-              >
-                <img
-                  class="hero-slide__img"
-                  src="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&amp;fit=crop&amp;w=1400&amp;q=80"
-                  alt=""
-                  width="1400"
-                  height="875"
-                  loading="lazy"
-                  decoding="async"
-                />
-                <div class="hero-slide__scrim" aria-hidden="true"></div>
-                <div class="hero-slide__inner">
-                  <p class="eyebrow">For partners</p>
-                  <h2 class="hero-slide__title" id="hero-slide-partners-title">You keep the customer. We staff the field.</h2>
-                  <p class="hero-tagline">Overflow bench + live visibility in Georgia</p>
-                  <p class="hero-lead hero-lead--soft">
-                    Dispatch, MSPs, and national networks route work orders through Leta when they need
-                    <strong>local techs</strong>, <strong>partner WO numbers preserved</strong>, and fewer “where’s the tech?” calls.
-                  </p>
-                  <div class="cta-row">
-                    <a class="btn btn-primary" href="partners.html">Partner portal &amp; workflow</a>
-                    <a class="btn btn-secondary" href="contact.html?intent=partner">Start a pilot</a>
+              <article class="card job-card" data-category="b2b_marketplace">
+                <div class="job-card__head">
+                  <div class="job-card__source">
+                    <span class="badge" data-category="b2b_marketplace">Field Nation</span>
+                    <span class="badge badge--neutral">Work order</span>
                   </div>
+                  <span class="job-card__time">Launchpad</span>
+                </div>
+                <p class="job-card__title">Get approved to take POS and network work orders</p>
+                <ul class="job-card__meta">
+                  <li><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-check-circle" /></svg>Step 3 of 6</li>
+                  <li><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-clock" /></svg>~20 min left</li>
+                </ul>
+                <progress class="progress" value="3" max="6">3 of 6</progress>
+                <div class="job-card__foot">
+                  <span class="apply-mode" data-apply-mode="external_guided">Launchpad · guided</span>
                 </div>
               </article>
 
-              <!-- Slide 3 — partners depth -->
-              <article
-                class="hero-slide hero-slide--media"
-                data-hero-slide
-                data-duration="5500"
-                aria-hidden="true"
-                aria-labelledby="hero-slide-partners-ops-title"
-              >
-                <img
-                  class="hero-slide__img"
-                  src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&amp;fit=crop&amp;w=1400&amp;q=80"
-                  alt=""
-                  width="1400"
-                  height="933"
-                  loading="lazy"
-                  decoding="async"
-                />
-                <div class="hero-slide__scrim" aria-hidden="true"></div>
-                <div class="hero-slide__inner">
-                  <p class="eyebrow">For partners</p>
-                  <h2 class="hero-slide__title" id="hero-slide-partners-ops-title">Stop being the status-call switchboard.</h2>
-                  <p class="hero-tagline">Timeline, thread, and audit-ready close-out</p>
-                  <p class="hero-lead hero-lead--soft">
-                    Partners see <strong>en route → on site → complete</strong> in the portal. Techs coordinate on the ticket — not through your desk relaying texts.
-                  </p>
-                  <div class="cta-row">
-                    <a class="btn btn-primary" href="partners/workflow.html">How the workflow works</a>
-                    <a class="btn btn-secondary" href="partners/portal.html">Open partner portal</a>
+              <article class="card job-card" data-category="leta">
+                <div class="job-card__head">
+                  <div class="job-card__source">
+                    <span class="badge" data-category="leta">Leta</span>
+                    <span class="badge badge--neutral">Work order</span>
                   </div>
+                  <span class="job-card__time">2h ago</span>
                 </div>
-              </article>
-
-              <!-- Slide 4 — customers -->
-              <article
-                class="hero-slide hero-slide--media"
-                data-hero-slide
-                data-duration="5500"
-                aria-hidden="true"
-                aria-labelledby="hero-slide-customers-title"
-              >
-                <img
-                  class="hero-slide__img"
-                  src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&amp;fit=crop&amp;w=1400&amp;q=80"
-                  alt=""
-                  width="1400"
-                  height="933"
-                  loading="lazy"
-                  decoding="async"
-                />
-                <div class="hero-slide__scrim" aria-hidden="true"></div>
-                <div class="hero-slide__inner">
-                  <p class="eyebrow">For customers</p>
-                  <h2 class="hero-slide__title" id="hero-slide-customers-title">Onsite IT without the black hole.</h2>
-                  <p class="hero-tagline">Know when help is coming — and when it’s done</p>
-                  <p class="hero-lead hero-lead--soft">
-                    Stores, offices, and sites get a <strong>clear request path</strong>, live status, and professional close-out — break/fix and rollouts across Georgia.
-                  </p>
-                  <div class="cta-row">
-                    <a class="btn btn-primary" href="contact.html?intent=customer">Request a tech</a>
-                    <a class="btn btn-secondary" href="customers.html">How customers use Leta</a>
-                  </div>
-                </div>
-              </article>
-
-              <!-- Slide 5 — customers + Georgia -->
-              <article
-                class="hero-slide hero-slide--media"
-                data-hero-slide
-                data-duration="5500"
-                aria-hidden="true"
-                aria-labelledby="hero-slide-coverage-title"
-              >
-                <img
-                  class="hero-slide__img"
-                  src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&amp;fit=crop&amp;w=1400&amp;q=80"
-                  alt=""
-                  width="1400"
-                  height="933"
-                  loading="lazy"
-                  decoding="async"
-                />
-                <div class="hero-slide__scrim" aria-hidden="true"></div>
-                <div class="hero-slide__inner">
-                  <p class="eyebrow">Georgia first</p>
-                  <h2 class="hero-slide__title" id="hero-slide-coverage-title">From Atlanta to every corner of the state.</h2>
-                  <p class="hero-tagline">Geo-aware dispatch that respects distance</p>
-                  <p class="hero-lead hero-lead--soft">
-                    One platform for <strong>partner volume</strong> and <strong>direct customer requests</strong> — shared bench, smarter matching, evidence your ops team can trust.
-                  </p>
-                  <div class="cta-row">
-                    <a class="btn btn-primary" href="coverage.html">Coverage map</a>
-                    <a class="btn btn-secondary" href="platform.html">See the platform</a>
-                  </div>
+                <p class="job-card__title">Smart hands: access switch swap + cable cleanup</p>
+                <ul class="job-card__meta">
+                  <li><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-pin" /></svg>Lynchburg, VA</li>
+                  <li><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-dollar" /></svg><span class="job-card__pay">$65/hr · 3 hr min</span></li>
+                </ul>
+                <ul class="job-card__skills">
+                  <li class="chip chip--sm chip--static">Networking</li>
+                  <li class="chip chip--sm chip--static">Cabling</li>
+                </ul>
+                <div class="job-card__foot">
+                  <span class="apply-mode" data-apply-mode="leta">Apply in Leta</span>
+                  <span class="btn btn--primary btn--sm">Apply</span>
                 </div>
               </article>
             </div>
+            <figcaption class="hero-visual__caption">Illustrative listings showing the three ways a job can appear in Leta.</figcaption>
+          </figure>
+        </div>
+      </section>
 
-            <div class="hero-slideshow__chrome" aria-label="Hero slideshow controls">
-              <div class="hero-slideshow__dots" role="tablist" aria-label="Choose slide">
-                <button type="button" class="hero-slideshow__dot is-active" data-hero-goto="0" role="tab" aria-selected="true" aria-label="Slide 1: IT service on demand"></button>
-                <button type="button" class="hero-slideshow__dot" data-hero-goto="1" role="tab" aria-selected="false" aria-label="Slide 2: For partners"></button>
-                <button type="button" class="hero-slideshow__dot" data-hero-goto="2" role="tab" aria-selected="false" aria-label="Slide 3: Partner visibility"></button>
-                <button type="button" class="hero-slideshow__dot" data-hero-goto="3" role="tab" aria-selected="false" aria-label="Slide 4: For customers"></button>
-                <button type="button" class="hero-slideshow__dot" data-hero-goto="4" role="tab" aria-selected="false" aria-label="Slide 5: Georgia coverage"></button>
+      <!-- Sources -->
+      <section class="section section--alt" aria-labelledby="sources-title">
+        <div class="container">
+          <div class="section-head section-head--split">
+            <div class="stack stack--sm">
+              <p class="eyebrow">Where the work is</p>
+              <h2 id="sources-title">Dozens of places to find field work. One place to look.</h2>
+            </div>
+            <a class="link-arrow" href="/sources.html">How we source listings</a>
+          </div>
+
+          <div class="source-strip">
+            <div class="source-strip__group">
+              <h3 class="source-strip__label">Field service marketplaces</h3>
+              <ul class="source-strip__items">
+                <li class="source-chip" data-category="b2b_marketplace">Field Nation</li>
+                <li class="source-chip" data-category="b2b_marketplace">WorkMarket</li>
+                <li class="source-chip" data-category="b2b_marketplace">FieldEngineer</li>
+                <li class="source-chip" data-category="b2b_marketplace">Kinettix</li>
+              </ul>
+            </div>
+            <div class="source-strip__group">
+              <h3 class="source-strip__label">State procurement</h3>
+              <ul class="source-strip__items">
+                <li class="source-chip" data-category="state_procurement">Virginia eVA</li>
+                <li class="source-chip" data-category="state_procurement">eMaryland Marketplace Advantage</li>
+                <li class="source-chip" data-category="state_procurement">Georgia Procurement Registry</li>
+                <li class="source-chip" data-category="state_procurement">Team Georgia Marketplace</li>
+                <li class="source-chip" data-category="state_procurement">DC Office of Contracting &amp; Procurement</li>
+              </ul>
+            </div>
+            <div class="source-strip__group">
+              <h3 class="source-strip__label">Federal &amp; defense</h3>
+              <ul class="source-strip__items">
+                <li class="source-chip" data-category="federal_procurement">SAM.gov</li>
+                <li class="source-chip" data-category="small_business_support">SBA SubNet</li>
+                <li class="source-chip" data-category="small_business_support">APEX Accelerators</li>
+                <li class="source-chip" data-category="defense_prime">GDIT</li>
+                <li class="source-chip" data-category="defense_prime">Leidos</li>
+                <li class="source-chip" data-category="defense_prime">Booz Allen Hamilton</li>
+                <li class="source-chip" data-category="defense_prime">CACI</li>
+                <li class="source-chip" data-category="defense_prime">Lockheed Martin</li>
+              </ul>
+            </div>
+            <div class="source-strip__group">
+              <h3 class="source-strip__label">Staffing, freelance &amp; RFP boards</h3>
+              <ul class="source-strip__items">
+                <li class="source-chip" data-category="staffing_board">Dice</li>
+                <li class="source-chip" data-category="staffing_board">ClearanceJobs</li>
+                <li class="source-chip" data-category="staffing_board">Indeed</li>
+                <li class="source-chip" data-category="staffing_board">ZipRecruiter</li>
+                <li class="source-chip" data-category="staffing_board">LinkedIn</li>
+                <li class="source-chip" data-category="freelance_marketplace">Upwork</li>
+                <li class="source-chip" data-category="rfp_aggregator">BidNet Direct</li>
+                <li class="source-chip" data-category="rfp_aggregator">RFPDB</li>
+              </ul>
+            </div>
+          </div>
+
+          <p class="trust-note mt-8">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-info" /></svg>
+            <span>
+              How a platform shows up depends on what it allows: listings from an official API or feed, a link to its public search, or
+              Launchpad-only guidance for login-walled platforms. Names are trademarks of their owners; Leta is not affiliated with or
+              endorsed by them.
+            </span>
+          </p>
+        </div>
+      </section>
+
+      <!-- How it works -->
+      <section class="section" aria-labelledby="how-title">
+        <div class="container">
+          <div class="section-head section-head--center">
+            <p class="eyebrow">How it works</p>
+            <h2 id="how-title">Built for both sides of the ticket</h2>
+            <p class="lede">Technicians find and win more work. Clients post once and reach techs who are ready to go.</p>
+          </div>
+
+          <div class="tabs stack stack--lg" data-tabs>
+            <div class="cluster cluster--center">
+              <div class="tabs__list" role="tablist" aria-label="How it works for">
+                <button class="tabs__tab" type="button" role="tab" id="how-tab-tech" aria-controls="how-panel-tech" aria-selected="true">
+                  <svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-wrench" /></svg>Technicians
+                </button>
+                <button class="tabs__tab" type="button" role="tab" id="how-tab-client" aria-controls="how-panel-client" aria-selected="false" tabindex="-1">
+                  <svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-briefcase" /></svg>Clients
+                </button>
+              </div>
+            </div>
+
+            <div class="tabs__panel" role="tabpanel" id="how-panel-tech" aria-labelledby="how-tab-tech" tabindex="0">
+              <ol class="steps">
+                <li class="steps__item">
+                  <h3 class="steps__title">Search one feed</h3>
+                  <p class="steps__text">Work orders, contracts, staffing roles and bids together. Filter by skill, distance, pay and job type.</p>
+                </li>
+                <li class="steps__item">
+                  <h3 class="steps__title">Apply or launch</h3>
+                  <p class="steps__text">Jobs posted on Leta take one tap. For everything else, Leta lists the exact steps until it hands you off to the source.</p>
+                </li>
+                <li class="steps__item">
+                  <h3 class="steps__title">Check the math</h3>
+                  <p class="steps__text">Paste a ticket into the profit calculator to see net pay and effective hourly after drive time, fees and costs.</p>
+                </li>
+                <li class="steps__item">
+                  <h3 class="steps__title">Track everything</h3>
+                  <p class="steps__text">Platform approvals, saved jobs and profit history in one tracker instead of six browser tabs.</p>
+                </li>
+              </ol>
+              <div class="cluster cluster--center mt-8">
+                <a class="btn btn--primary" href="/jobs.html">Browse the feed</a>
+                <a class="btn btn--secondary" href="/technicians.html">More for technicians</a>
+              </div>
+            </div>
+
+            <div class="tabs__panel" role="tabpanel" id="how-panel-client" aria-labelledby="how-tab-client" tabindex="0" hidden>
+              <ol class="steps">
+                <li class="steps__item">
+                  <h3 class="steps__title">Sign in and post</h3>
+                  <p class="steps__text">Describe the job once: site, scope, skills, schedule and budget. Your first active job is free.</p>
+                </li>
+                <li class="steps__item">
+                  <h3 class="steps__title">Import what you have</h3>
+                  <p class="steps__text">Paste a link or the text of a posting, or upload CSV/JSON. Leta recreates it so you can review and publish.</p>
+                </li>
+                <li class="steps__item">
+                  <h3 class="steps__title">Pick your tech</h3>
+                  <p class="steps__text">Applicants come with skills, distance and verification status, so you can choose on fit, not guesswork.</p>
+                </li>
+                <li class="steps__item">
+                  <h3 class="steps__title">Or hand it to us</h3>
+                  <p class="steps__text">With managed dispatch, the Leta team staffs, coordinates and closes out the ticket for you.</p>
+                </li>
+              </ol>
+              <div class="cluster cluster--center mt-8">
+                <a class="btn btn--primary" href="/app/client/">Post a job</a>
+                <a class="btn btn--secondary" href="/clients.html">More for clients</a>
               </div>
             </div>
           </div>
-
-          <a class="tile tile--mini tile--blue" href="coverage.html">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-map" /></svg></span>
-            <h2 class="tile-kicker">Coverage</h2>
-            <p class="tile-blurb">Georgia-first depth before global coverage.</p>
-          </a>
-
-          <a class="tile tile--mini" href="platform.html">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-layers" /></svg></span>
-            <h2 class="tile-kicker">Layer</h2>
-            <p class="tile-blurb">Fulfillment &amp; visibility. Not a parallel sales org.</p>
-          </a>
-
-          <a class="tile tile--mini" href="trust.html">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-shield" /></svg></span>
-            <h2 class="tile-kicker">Trust</h2>
-            <p class="tile-blurb">Evidence-minded workflows ops teams recognize.</p>
-          </a>
         </div>
       </section>
 
-      <section class="section-block" aria-labelledby="clarity-heading">
-        <header class="section-head">
-          <p class="eyebrow eyebrow--section">Before we talk</p>
-          <h2 id="clarity-heading">What to expect</h2>
-        </header>
+      <!-- Feature bento -->
+      <section class="section section--flush-top" aria-labelledby="features-title">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow">What you get</p>
+            <h2 id="features-title">Less tab-juggling. More billable hours.</h2>
+          </div>
 
-        <div class="bento bento--clarity">
-          <a class="tile tile--clarity tile--yes" href="platform.html">
-            <span class="tile-icon tile-icon--sm" aria-hidden="true"><svg><use href="icons.svg#i-layers" /></svg></span>
-            <h3 class="tile-title">Fulfillment layer</h3>
-            <div class="tile-copy">
-              <p class="tile-line">You won the ticket.</p>
-              <p class="tile-line">We help staff it inside a sane radius.</p>
+          <div class="bento">
+            <article class="bento__tile bento__tile--wide bento__tile--tinted reveal">
+              <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-layers" /></svg></span>
+              <h3 class="bento__title">An aggregated feed that respects your time</h3>
+              <p class="bento__text">
+                Marketplace work orders, staffing roles, freelance projects and public bids, de-duplicated and labeled by source, so you
+                always know where a job came from and how to apply.
+              </p>
+              <div class="bento__visual chip-group" aria-hidden="true">
+                <span class="chip chip--sm" aria-pressed="true">Work orders</span>
+                <span class="chip chip--sm">Contracts</span>
+                <span class="chip chip--sm">Staffing roles</span>
+                <span class="chip chip--sm">Bids / RFPs</span>
+                <span class="chip chip--sm">Within 50 mi</span>
+              </div>
+            </article>
+
+            <article class="bento__tile bento__tile--tall reveal" style="--reveal-delay: 80ms">
+              <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-rocket" /></svg></span>
+              <h3 class="bento__title">Guided launchpad</h3>
+              <p class="bento__text">
+                Platforms that need a login get a checklist instead: what to sign up for, what to upload, what reviewers look for. Your
+                progress is saved per platform.
+              </p>
+              <ol class="stepper stepper--compact bento__visual" aria-label="Example launchpad progress">
+                <li class="stepper__step" data-state="done">
+                  <span class="stepper__marker" aria-hidden="true"></span>
+                  <div class="stepper__content"><p class="stepper__title"><span class="visually-hidden">Completed: </span>Create your account</p></div>
+                </li>
+                <li class="stepper__step" data-state="done">
+                  <span class="stepper__marker" aria-hidden="true"></span>
+                  <div class="stepper__content"><p class="stepper__title"><span class="visually-hidden">Completed: </span>Tax form and payout</p></div>
+                </li>
+                <li class="stepper__step" data-state="active" aria-current="step">
+                  <span class="stepper__marker" aria-hidden="true"></span>
+                  <div class="stepper__content"><p class="stepper__title">Upload certificate of insurance</p></div>
+                </li>
+                <li class="stepper__step" data-state="todo">
+                  <span class="stepper__marker" aria-hidden="true"></span>
+                  <div class="stepper__content"><p class="stepper__title">Skills and background check</p></div>
+                </li>
+              </ol>
+            </article>
+
+            <article class="bento__tile reveal">
+              <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-calculator" /></svg></span>
+              <h3 class="bento__title">Paste-a-Ticket calculator</h3>
+              <p class="bento__text">Paste a work order you already have. See what it really pays.</p>
+              <div class="calc-preview bento__visual" role="img" aria-label="Example: a $180 ticket nets $116.40 after fees and mileage, about $38.80 per hour over 3 hours">
+                <div class="calc-preview__row"><span>Ticket pay</span><span>$180.00</span></div>
+                <div class="calc-preview__row"><span>Platform fee (example 10%)</span><span>−$18.00</span></div>
+                <div class="calc-preview__row"><span>Mileage, 64 mi round trip</span><span>−$45.60</span></div>
+                <div class="calc-preview__row calc-preview__row--total"><span>Net · $38.80/hr</span><span>$116.40</span></div>
+              </div>
+            </article>
+
+            <article class="bento__tile reveal" style="--reveal-delay: 80ms">
+              <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-check-circle" /></svg></span>
+              <h3 class="bento__title">Apply in Leta</h3>
+              <p class="bento__text">
+                Jobs posted by Leta clients and Leta-dispatched tickets accept your Leta profile directly. No new account, no re-typing.
+              </p>
+            </article>
+
+            <article class="bento__tile reveal" style="--reveal-delay: 160ms">
+              <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-import" /></svg></span>
+              <h3 class="bento__title">Import jobs from other platforms</h3>
+              <p class="bento__text">
+                Clients can paste a link or text, or upload CSV/JSON, and Leta rebuilds the posting for review before it goes live.
+              </p>
+            </article>
+
+            <article class="bento__tile bento__tile--wide bento__tile--accent reveal">
+              <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-headset" /></svg></span>
+              <h3 class="bento__title">Real humans on Leta staff</h3>
+              <p class="bento__text">
+                An AI assistant handles quick questions. Everything else (a stuck platform approval, a payout question, a client issue) goes
+                to a person on the Leta team in Lynchburg, Virginia.
+              </p>
+              <div class="cluster bento__visual">
+                <a class="btn btn--inverse btn--sm" href="/contact.html">Talk to the team</a>
+                <a class="btn btn--outline-inverse btn--sm" href="/about.html">About Leta</a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Government -->
+      <section class="section section--alt" aria-labelledby="gov-title">
+        <div class="container split split--wide-right">
+          <div class="stack">
+            <p class="eyebrow">Government &amp; defense</p>
+            <h2 id="gov-title">Public-sector work, decoded</h2>
+            <p class="lede">
+              State portals, SAM.gov and prime-contractor supplier programs each have their own rules. Leta puts open solicitations in
+              the feed and explains, in plain language, what it takes to respond.
+            </p>
+            <ul class="list-check">
+              <li>Registration on SAM.gov is free. You never need to pay a third party to do it.</li>
+              <li>Free counseling is available through APEX Accelerators.</li>
+              <li>Prime supplier portals are registrations, not job boards. We explain the difference.</li>
+            </ul>
+            <div class="cluster mt-4">
+              <a class="btn btn--primary" href="/jobs.html?group=government">See government opportunities</a>
+              <a class="btn btn--secondary" href="/government.html#get-registered">How to get registered</a>
             </div>
-          </a>
-          <a class="tile tile--clarity tile--yes" href="model.html#routing">
-            <span class="tile-icon tile-icon--sm" aria-hidden="true"><svg><use href="icons.svg#i-cpu" /></svg></span>
-            <h3 class="tile-title">Status &amp; routing</h3>
-            <div class="tile-copy">
-              <p class="tile-line">Surfaces your engineering and ops teams already think in.</p>
+          </div>
+
+          <div class="grid" style="--grid-min: 15rem; --grid-gap: var(--space-4)">
+            <a class="card card--interactive" href="/government.html#state" style="text-decoration: none; color: inherit">
+              <span class="badge" data-category="state_procurement">State</span>
+              <h3 class="card__title">State portals</h3>
+              <p class="card__text">Virginia eVA, eMaryland Marketplace Advantage, Georgia's procurement registry and DC's OCP.</p>
+            </a>
+            <a class="card card--interactive" href="/government.html#federal" style="text-decoration: none; color: inherit">
+              <span class="badge" data-category="federal_procurement">Federal</span>
+              <h3 class="card__title">SAM.gov &amp; SubNet</h3>
+              <p class="card__text">Federal contract opportunities, subcontracting leads and free APEX Accelerator help.</p>
+            </a>
+            <a class="card card--interactive" href="/government.html#defense" style="text-decoration: none; color: inherit">
+              <span class="badge" data-category="defense_prime">Defense primes</span>
+              <h3 class="card__title">Supplier programs</h3>
+              <p class="card__text">GDIT, Leidos, Booz Allen Hamilton, CACI and Lockheed Martin supplier registration, explained.</p>
+            </a>
+            <a class="card card--interactive" href="/pricing.html#bid-desk" style="text-decoration: none; color: inherit">
+              <span class="badge badge--accent">Bid Desk</span>
+              <h3 class="card__title">Alerts by NAICS</h3>
+              <p class="card__text">Curated SAM.gov, eVA and eMMA alerts with a bid/no-bid checklist. $49/month.</p>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Managed dispatch -->
+      <section class="section" id="managed" aria-labelledby="managed-title">
+        <div class="container split">
+          <div class="card card--pad-lg card--accent reveal">
+            <div class="cluster cluster--sm">
+              <span class="icon-tile icon-tile--lg"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-pin" /></svg></span>
+              <div>
+                <p class="fw-700">Leta HQ</p>
+                <p class="text-sm text-soft">Lynchburg, Virginia</p>
+              </div>
             </div>
-          </a>
-          <a class="tile tile--clarity tile--yes" href="partners.html">
-            <span class="tile-icon tile-icon--sm" aria-hidden="true"><svg><use href="icons.svg#i-users" /></svg></span>
-            <h3 class="tile-title">Co-strengthening</h3>
-            <div class="tile-copy">
-              <p class="tile-line">You bring demand and trust.</p>
-              <p class="tile-line">We help deliver with transparency.</p>
+            <ul class="stack stack--sm mt-4" role="list">
+              <li class="cluster cluster--between"><span class="fw-600">Central &amp; Southwest Virginia</span><span class="badge badge--accent">Home base</span></li>
+              <li class="cluster cluster--between"><span class="fw-600">Richmond &amp; Hampton Roads</span><span class="badge badge--neutral">VA</span></li>
+              <li class="cluster cluster--between"><span class="fw-600">Northern Virginia, DC &amp; Maryland</span><span class="badge badge--neutral">VA · DC · MD</span></li>
+              <li class="cluster cluster--between"><span class="fw-600">Georgia</span><span class="badge badge--neutral">Legacy bench</span></li>
+            </ul>
+            <a class="link-arrow mt-4" href="/coverage.html">See coverage details</a>
+          </div>
+
+          <div class="stack">
+            <p class="eyebrow">Managed dispatch</p>
+            <h2 id="managed-title">Need it done, not just posted?</h2>
+            <p class="lede">
+              Leta still runs on-demand IT field service itself. Send us the ticket; we scope it, staff it with a vetted tech, keep you
+              updated and close it out with notes and photos.
+            </p>
+            <ul class="list-check">
+              <li>Per-ticket quotes, agreed before anyone rolls a truck.</li>
+              <li>Your work-order numbers and site contacts carried through to close-out.</li>
+              <li>Break/fix, installs, rollouts and smart hands across Virginia, Maryland, DC and our Georgia bench.</li>
+            </ul>
+            <div class="cluster mt-4">
+              <a class="btn btn--primary" href="/contact.html?intent=customer">Request a quote</a>
+              <a class="btn btn--secondary" href="/clients.html#managed">How managed dispatch works</a>
             </div>
-          </a>
-          <a class="tile tile--clarity tile--yes" href="coverage.html">
-            <span class="tile-icon tile-icon--sm" aria-hidden="true"><svg><use href="icons.svg#i-map" /></svg></span>
-            <h3 class="tile-title">Georgia-wide coverage</h3>
-            <div class="tile-copy">
-              <p class="tile-line">Eighteen anchor markets — Macon at the center, coast to corner.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pricing teaser -->
+      <section class="section section--alt" aria-labelledby="pricing-title">
+        <div class="container">
+          <div class="section-head section-head--split">
+            <div class="stack stack--sm">
+              <p class="eyebrow">Introductory pricing</p>
+              <h2 id="pricing-title">Free to start. Simple when you grow.</h2>
             </div>
-          </a>
-        </div>
-      </section>
+            <a class="link-arrow" href="/pricing.html">Compare all plans</a>
+          </div>
 
-      <section class="section-block" id="partners" aria-labelledby="partners-heading">
-        <header class="section-head">
-          <p class="eyebrow eyebrow--section">Dispatch · MSP · national field networks</p>
-          <h2 id="partners-heading"><a href="partners.html">Partners</a></h2>
-          <p class="section-deck">
-            When headcount does not match every metro you still have to cover, Leta adds coordinated bench and clearer field
-            signal. Without picking a fight with your channel.
-          </p>
-        </header>
-
-        <div class="bento bento--quad">
-          <div class="tile tile--feature">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-users" /></svg></span>
-            <h3 class="tile-title">Bench gap</h3>
-            <p>Georgia-wide pool, one platform. Less spreadsheet archaeology.</p>
-          </div>
-          <div class="tile tile--feature">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-cpu" /></svg></span>
-            <h3 class="tile-title">Enterprise integrations</h3>
-            <p>Seamless execution via ServiceChannel, Corrigo, Fieldglass, Beeline, and Coupa.</p>
-          </div>
-          <div class="tile tile--feature">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-eye" /></svg></span>
-            <h3 class="tile-title">Opaque trucks</h3>
-            <p>Partner-visible execution where contract allows: status, artifacts, close-out.</p>
-          </div>
-          <div class="tile tile--feature">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-trend" /></svg></span>
-            <h3 class="tile-title">Hiring curve</h3>
-            <p>Cover spikes without linear W-2 growth in every zip.</p>
-          </div>
-        </div>
-
-        <div class="bento bento--trio section-spacer">
-          <div class="tile tile--soft">
-            <span class="tile-icon tile-icon--muted" aria-hidden="true"><svg><use href="icons.svg#i-shield" /></svg></span>
-            <h3 class="tile-title">Your story stays yours</h3>
-            <p>Partner-led work remains your customer narrative. We handle delivery mechanics.</p>
-          </div>
-          <div class="tile tile--soft">
-            <span class="tile-icon tile-icon--muted" aria-hidden="true"><svg><use href="icons.svg#i-layers" /></svg></span>
-            <h3 class="tile-title">Shared liquidity</h3>
-            <p>Direct orders feed the same pool. Better fill when the market is thin.</p>
-          </div>
-          <div class="tile tile--soft">
-            <span class="tile-icon tile-icon--muted" aria-hidden="true"><svg><use href="icons.svg#i-cpu" /></svg></span>
-            <h3 class="tile-title">Built for operators</h3>
-            <p>Clear states and audit-friendly artifacts. Not a consumer toy stack.</p>
+          <div class="pricing">
+            <article class="price-card">
+              <h3 class="price-card__name">Technicians</h3>
+              <p class="price-card__price"><span class="price-card__amount">$0</span><span class="price-card__period">to start</span></p>
+              <p class="price-card__desc">Feed, launchpad, profit calculator and a tracker for up to 10 items. Pro is $12/month or $99/year.</p>
+              <div class="price-card__cta"><a class="btn btn--secondary" href="/pricing.html#technicians">Technician plans</a></div>
+            </article>
+            <article class="price-card price-card--featured">
+              <span class="price-card__ribbon">For clients</span>
+              <h3 class="price-card__name">Post a job</h3>
+              <p class="price-card__price"><span class="price-card__amount">$0</span><span class="price-card__period">1 active job</span></p>
+              <p class="price-card__desc">Boost a job for $29, or go Business at $79/month for unlimited jobs, bulk import and team seats.</p>
+              <div class="price-card__cta"><a class="btn btn--primary" href="/pricing.html#clients">Client plans</a></div>
+            </article>
+            <article class="price-card">
+              <h3 class="price-card__name">Managed dispatch</h3>
+              <p class="price-card__price"><span class="price-card__amount">Quote</span><span class="price-card__period">per ticket</span></p>
+              <p class="price-card__desc">Tell us the site, scope and window. We reply with a price before work starts.</p>
+              <div class="price-card__cta"><a class="btn btn--secondary" href="/contact.html?intent=customer">Get a quote</a></div>
+            </article>
           </div>
         </div>
       </section>
 
-      <section class="section-block" id="customers" aria-labelledby="customers-heading">
-        <header class="section-head">
-          <p class="eyebrow eyebrow--section">B2B &amp; B2C</p>
-          <h2 id="customers-heading"><a href="customers.html">Customers</a></h2>
-          <p class="section-deck">Order onsite IT with the clarity you expect from modern logistics. Who, when, done.</p>
-        </header>
-
-        <div class="bento bento--trio">
-          <div class="tile tile--feature">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-phone" /></svg></span>
-            <h3 class="tile-title">On-demand clarity</h3>
-            <p>Status you can trust. Less voicemail, fewer mystery arrivals.</p>
+      <!-- FAQ -->
+      <section class="section" aria-labelledby="faq-title">
+        <div class="container container--narrow">
+          <div class="section-head section-head--center">
+            <p class="eyebrow">FAQ</p>
+            <h2 id="faq-title">Straight answers</h2>
           </div>
-          <div class="tile tile--feature">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-eye" /></svg></span>
-            <h3 class="tile-title">Transparent close-out</h3>
-            <p>Professional workflows. Not a black box.</p>
-          </div>
-          <div class="tile tile--feature">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-trend" /></svg></span>
-            <h3 class="tile-title">Fair economics</h3>
-            <p>Efficiency and less rework as the network matures. Pricing follows policy.</p>
-          </div>
-        </div>
-        <p class="section-note">Apps are the product; this site is for trust and routing until store links ship.</p>
-      </section>
-
-      <section class="section-block" id="technicians" aria-labelledby="tech-heading">
-        <header class="section-head">
-          <p class="eyebrow eyebrow--section">Leta Tech crew · Georgia</p>
-          <h2 id="tech-heading"><a href="technicians.html">Join the crew</a></h2>
-          <p class="section-deck">Your phone. Your schedule. 1099 field IT — hustle beats a résumé.</p>
-        </header>
-
-        <div class="page-cta page-cta--inline">
-          <a class="btn btn-primary" href="technicians.html#join">Join Leta Tech</a>
-          <a class="btn btn-secondary" data-leta-recruit-sms href="#">Text to join</a>
-          <a class="btn btn-secondary" data-leta-recruit-call href="#">Call</a>
-        </div>
-
-        <div class="bento bento--trio">
-          <div class="tile tile--feature">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-map" /></svg></span>
-            <h3 class="tile-title">Smarter offers</h3>
-            <p>Matched to skills, radius, and quality signals.</p>
-          </div>
-          <div class="tile tile--feature">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-wrench" /></svg></span>
-            <h3 class="tile-title">Digital close-out</h3>
-            <p>Signatures, photos, artifacts that protect you and the customer.</p>
-          </div>
-          <div class="tile tile--feature">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-video" /></svg></span>
-            <h3 class="tile-title">Overwatch</h3>
-            <p>Remote experts on live video when the job gets hard on-site.</p>
-          </div>
-        </div>
-      </section>
-
-      <section class="section-block" id="model" aria-labelledby="model-heading">
-        <header class="section-head">
-          <p class="eyebrow eyebrow--section">One loop</p>
-          <h2 id="model-heading"><a href="model.html">Three-sided win</a></h2>
-        </header>
-
-        <div class="bento bento--trio">
-          <div class="tile tile--model">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-users" /></svg></span>
-            <span class="pill">Partners</span>
-            <h3 class="tile-title">Higher fulfillment</h3>
-            <p>More completed work, happier end customers, less ops thrash.</p>
-          </div>
-          <div class="tile tile--model">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-wrench" /></svg></span>
-            <span class="pill">Technicians</span>
-            <h3 class="tile-title">Steadier pipeline</h3>
-            <p>One liquidity pool. Built toward real income depth.</p>
-          </div>
-          <div class="tile tile--model">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-phone" /></svg></span>
-            <span class="pill">Customers</span>
-            <h3 class="tile-title">Predictable visits</h3>
-            <p>Qualified techs, clear execution, professional scope.</p>
+          <div class="accordion">
+            <details class="accordion__item" name="home-faq">
+              <summary class="accordion__summary">Is Leta free for technicians?</summary>
+              <div class="accordion__body">
+                <p>
+                  Yes. The feed, the guided launchpad, the profit calculator and a tracker for up to 10 items are free. Pro ($12/month or
+                  $99/year) adds instant alerts for saved searches, unlimited tracking and profit history.
+                  <a href="/pricing.html">See pricing</a>.
+                </p>
+              </div>
+            </details>
+            <details class="accordion__item" name="home-faq">
+              <summary class="accordion__summary">Do you scrape Field Nation, WorkMarket or other login-only platforms?</summary>
+              <div class="accordion__body">
+                <p>
+                  No. Listings come only from official APIs, published feeds and public pages. For login-walled platforms we offer the
+                  launchpad (how to get approved) and the Paste-a-Ticket calculator for work orders you already have.
+                  <a href="/sources.html">Read our data sources policy</a>.
+                </p>
+              </div>
+            </details>
+            <details class="accordion__item" name="home-faq">
+              <summary class="accordion__summary">What does "Apply in Leta" mean?</summary>
+              <div class="accordion__body">
+                <p>
+                  Jobs posted on Leta by clients, and tickets dispatched by the Leta team, accept your Leta profile directly. Jobs from
+                  other sources show either a direct link to apply on the source or a guided set of steps.
+                </p>
+              </div>
+            </details>
+            <details class="accordion__item" name="home-faq">
+              <summary class="accordion__summary">Do I need a contract with Leta to use it?</summary>
+              <div class="accordion__body">
+                <p>
+                  No. Any independent technician can use the feed and the tools. If you also want Leta-dispatched work, you can
+                  <a href="/tech-onboarding.html">join the Leta network</a>.
+                </p>
+              </div>
+            </details>
+            <details class="accordion__item" name="home-faq">
+              <summary class="accordion__summary">Where does Leta operate?</summary>
+              <div class="accordion__body">
+                <p>
+                  The feed is nationwide. Managed dispatch is run from our headquarters in Lynchburg, Virginia, and covers Virginia,
+                  Maryland and Washington, DC, plus the Georgia technician bench where Leta started.
+                  <a href="/coverage.html">Coverage details</a>.
+                </p>
+              </div>
+            </details>
+            <details class="accordion__item" name="home-faq">
+              <summary class="accordion__summary">Is your government guidance official advice?</summary>
+              <div class="accordion__body">
+                <p>
+                  No. It's a practical guide that links to the official portals. Always confirm requirements in the solicitation itself.
+                  Free one-on-one help is available from APEX Accelerators.
+                </p>
+              </div>
+            </details>
           </div>
         </div>
       </section>
 
-      <section class="section-block contact-strip" id="contact" aria-labelledby="contact-heading">
-        <div class="bento bento--contact">
-          <div class="tile tile--contact-copy">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-message" /></svg></span>
-            <h2 id="contact-heading"><a href="contact.html">Contact</a></h2>
-            <p>Partnership pilots, diligence, or field-tech onboarding. Message us directly. We reply to every inquiry.</p>
-          </div>
-          <div class="tile tile--contact-actions">
-            <a class="btn btn-primary btn--block" href="contact.html#contact-form">Send a message</a>
-            <button type="button" class="btn btn-secondary btn--block" data-leta-open-chat>Live chat</button>
-            <a class="btn btn-secondary btn--block" data-leta-mailto-support href="mailto:support@leta.repair">Support <span data-leta-email-support>support@leta.repair</span></a>
-            <a class="btn btn-secondary btn--block" data-leta-tel href="tel:+14702526681">Call <span data-leta-phone-display>(470) 252-6681</span></a>
-            <a class="btn btn-secondary btn--block" data-leta-booking hidden>Book a call</a>
+      <!-- Final CTA -->
+      <section class="section section--flush-top" aria-labelledby="final-cta-title">
+        <div class="container">
+          <div class="cta-band">
+            <div class="stack">
+              <h2 id="final-cta-title">Find your next field job, or your next field tech.</h2>
+              <p class="lede">Start free. No credit card for the technician tools or your first job post.</p>
+            </div>
+            <div class="cluster">
+              <a class="btn btn--inverse btn--lg" href="/jobs.html">Search jobs</a>
+              <a class="btn btn--outline-inverse btn--lg" href="/app/client/">Post a job</a>
+            </div>
           </div>
         </div>
       </section>
-
-      <aside class="tile tile--footnote" role="note">
-        <span class="tile-icon tile-icon--sm tile-icon--muted" aria-hidden="true"><svg><use href="icons.svg#i-shield" /></svg></span>
-        <p>
-          Partnership-first messaging, pilot-backed claims, and insurance-aware vetting in onboarding.
-        </p>
-      </aside>
     </main>
 
+    <!-- @partial:footer -->
     <footer class="site-footer">
-      <p><strong>Leta</strong>. IT field service on demand · Georgia first · © 2026</p>
-      <p class="footer-nav">
-        <a href="index.html">Home</a> · <a href="partners.html">Partners</a> · <a href="customers.html">Customers</a> ·
-        <a href="technicians.html">Technicians</a> · <a href="model.html">Model</a> · <a href="coverage.html">Coverage</a> ·
-        <a href="platform.html">Platform</a> · <a href="trust.html">Trust</a> · <a href="contact.html">Contact</a>
-      </p>
-      <p class="footer-contact">
-        <a data-leta-mailto-general href="mailto:hello@leta.repair" data-leta-email-general>hello@leta.repair</a>
-        · <a data-leta-mailto-support href="mailto:support@leta.repair" data-leta-email-support>support@leta.repair</a>
-        · <a data-leta-tel href="tel:+14702526681"><span data-leta-phone-display>(470) 252-6681</span></a>
-      </p>
+      <div class="container">
+        <div class="site-footer__top">
+          <div class="site-footer__brand">
+            <a class="brand" href="/" aria-label="Leta home">
+              <span class="brand__mark" aria-hidden="true"></span>
+              <span class="brand__word" aria-hidden="true">Leta<span class="brand__dot">.</span></span>
+            </a>
+            <p class="site-footer__tagline">
+              The launchpad for IT field technician work: one feed of opportunities, guided onboarding for every platform,
+              and honest math on every ticket. Plus on-demand field service when you just need it done.
+            </p>
+            <ul class="site-footer__contact">
+              <li>
+                <span class="cluster cluster--sm"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-pin"/></svg>HQ: Lynchburg, Virginia</span>
+              </li>
+              <li>
+                <a data-leta-mailto-general href="mailto:hello@leta.repair"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-mail"/></svg><span data-leta-email-general>hello@leta.repair</span></a>
+              </li>
+              <li>
+                <a data-leta-mailto-support href="mailto:support@leta.repair"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-headset"/></svg><span data-leta-email-support>support@leta.repair</span></a>
+              </li>
+              <li>
+                <a data-leta-tel href="tel:+14702526681"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-phone"/></svg><span data-leta-phone-display>(470) 252-6681</span></a>
+              </li>
+            </ul>
+          </div>
+          <nav class="site-footer__nav" aria-label="Footer">
+            <div class="footer-col">
+              <h2 class="footer-col__title">Company</h2>
+              <ul>
+                <li><a href="/about.html">About</a></li>
+                <li><a href="/coverage.html">Coverage</a></li>
+                <li><a href="/partners.html">Partners</a></li>
+                <li><a href="/trust.html">Trust &amp; safety</a></li>
+                <li><a href="/contact.html">Contact</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Technicians</h2>
+              <ul>
+                <li><a href="/technicians.html">For technicians</a></li>
+                <li><a href="/jobs.html">Find work</a></li>
+                <li><a href="/launchpad.html">Launchpad</a></li>
+                <li><a href="/calculator.html">Profit calculator</a></li>
+                <li><a href="/tech-onboarding.html">Join the Leta network</a></li>
+                <li><a href="/get-the-app.html">Get the app</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Clients</h2>
+              <ul>
+                <li><a href="/app/client/">Post a job</a></li>
+                <li><a href="/app/client/#import">Import jobs</a></li>
+                <li><a href="/clients.html#managed">Managed dispatch</a></li>
+                <li><a href="/pricing.html">Pricing</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Government</h2>
+              <ul>
+                <li><a href="/government.html">Opportunities hub</a></li>
+                <li><a href="/government.html#federal">SAM.gov guide</a></li>
+                <li><a href="/government.html#state">Virginia eVA</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Legal</h2>
+              <ul>
+                <li><a href="/terms.html">Terms</a></li>
+                <li><a href="/privacy.html">Privacy</a></li>
+                <li><a href="/sources.html">Data sources policy</a></li>
+              </ul>
+            </div>
+          </nav>
+        </div>
+        <div class="site-footer__bottom">
+          <p>&copy; <span data-year>2026</span> Leta Technologies LLC &middot; Lynchburg, Virginia</p>
+          <p>Platform names are trademarks of their owners. Leta is independent and not affiliated with or endorsed by them.</p>
+        </div>
+      </div>
     </footer>
-    <script src="contact-config.js" defer></script>
-    <script src="leta-ai-chat.js" defer></script>
-    <script src="leta-chat-hub.js" defer></script>
-    <script src="site.js" defer></script>
-    <script src="hero-slideshow.js" defer></script>
+    <script src="/contact-config.js" defer></script>
+    <script src="/assets/js/site.js" defer></script>
+    <script type="module" src="/assets/js/auth-nav.js"></script>
+    <script src="/leta-ai-chat.js" defer></script>
+    <script src="/leta-chat-hub.js" defer></script>
+    <!-- @end:footer -->
   </body>
 </html>

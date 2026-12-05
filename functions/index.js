@@ -1,12 +1,15 @@
 const admin = require('firebase-admin');
 const { onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { setGlobalOptions } = require('firebase-functions/v2');
 const { onRequest } = require('firebase-functions/v2/https');
 const express = require('express');
 const cors = require('cors');
 
-setGlobalOptions({ region: 'us-east1' });
+// Cost guardrails (docs/research/infrastructure-costs-2026-12.md §3.4): v2 functions default to
+// 1 vCPU; 'gcf_gen1' sizes CPU to memory (≈0.33 vCPU at 512 MiB) and caps the free-tier burn.
+setGlobalOptions({ region: 'us-east1', memory: '512MiB', cpu: 'gcf_gen1', maxInstances: 10 });
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -16,34 +19,66 @@ const stripe = stripeSecret ? require('stripe')(stripeSecret) : null;
 
 const { askOpenClaw, isOpenClawConfigured } = require('./lib/openclawClient');
 const { handleLetaAgentChat } = require('./lib/letaAgentChat');
+const { agentRoleFromClaims } = require('./lib/letaAgentContext');
 const {
   preparePartnerTrackerFiles,
   verifyOpsTrackerPin,
+  opsTrackerPinConfigured,
 } = require('./lib/partnerTrackerDeploy');
 const { commitFilesToGitHub } = require('./lib/partnerTrackerGitHub');
 const freshchat = require('./lib/freshchatClient');
 const mercuryClient = require('./lib/mercuryClient');
+const { loadCore } = require('./lib/core');
+const platform = require('./lib/platform/handlers');
+const { sanitizeOnboarding } = require('./lib/platform/logic');
 
-const ROLES = ['customer', 'field_tech', 'remote_tech', 'admin', 'partner_dispatcher', 'employee', 'support'];
+async function platformCtx() {
+  return { db, admin, stripe, core: await loadCore() };
+}
+
+/** Wrap a platform handler as a v2 callable with consistent error handling. */
+function platformCallable(handler) {
+  return onCall(async (request) => {
+    try {
+      return await handler(await platformCtx(), request);
+    } catch (err) {
+      if (err instanceof HttpsError) throw err;
+      console.error(`${handler.name} failed`, err);
+      throw new HttpsError('internal', 'Something went wrong on our side. Please try again.');
+    }
+  });
+}
 
 /**
- * Sync Firestore user.role → Auth custom claims (client refreshes ID token after signup).
+ * Sync users/{uid}.role → Auth custom claims for self-serve app roles.
+ * Staff claims are managed only by staffInvite / staffUpdate / scripts/staff/bootstrap-founder.mjs.
+ * Legacy 'admin' / 'employee' / 'support' roles are no longer honoured (they were self-assignable).
  */
 exports.syncUserRoleClaims = onDocumentWritten('users/{userId}', async (event) => {
-  const after = event.data?.after;
-  if (!after?.exists) return;
-
-  const { role, tenantId } = after.data();
-  if (!role || !ROLES.includes(role)) {
-    console.warn('syncUserRoleClaims: invalid role', role, event.params.userId);
-    return;
-  }
-
-  await admin.auth().setCustomUserClaims(event.params.userId, {
-    role,
-    tenantId: tenantId || null,
-  });
+  const result = await platform.syncUserRoleClaims({ admin }, event);
+  if (result === 'cleared') console.warn('syncUserRoleClaims: cleared claims for unsupported role', event.params.userId);
 });
+
+// --- Jobs platform (docs/platform/data-model.md) ---
+exports.clientSaveJobs = platformCallable(platform.clientSaveJobs);
+exports.clientJobAction = platformCallable(platform.clientJobAction);
+exports.applyToJob = platformCallable(platform.applyToJob);
+exports.updateApplication = platformCallable(platform.updateApplication);
+exports.staffModerateJob = platformCallable(platform.staffModerateJob);
+exports.staffPublishJob = platformCallable(platform.staffPublishJob);
+exports.staffInvite = platformCallable(platform.staffInvite);
+exports.staffUpdate = platformCallable(platform.staffUpdate);
+exports.createCheckoutSession = platformCallable(platform.createCheckoutSession);
+exports.createBillingPortalSession = platformCallable(platform.createBillingPortalSession);
+
+/** Daily: un-feature expired boosts and close expired jobs. Uses 1 of the 3 free Cloud Scheduler jobs. */
+exports.platformHousekeeping = onSchedule(
+  { schedule: 'every day 04:15', timeZone: 'America/New_York', memory: '256MiB', cpu: 'gcf_gen1', retryCount: 1 },
+  async () => {
+    const result = await platform.housekeeping(await platformCtx());
+    console.log('platformHousekeeping', result);
+  },
+);
 
 /**
  * Callable: create Stripe PaymentIntent for a ticket (customer checkout).
@@ -330,6 +365,7 @@ exports.joinTicketChannelCall = onCall(async (request) => {
 
 // --- Express API (Stripe webhook + health) ---
 const app = express();
+app.set('trust proxy', 1); // trust only Google's front end (last X-Forwarded-For hop) so clients can't spoof req.ip
 app.use(cors({ origin: true }));
 
 app.get('/health', (_req, res) => {
@@ -340,13 +376,30 @@ app.get('/health', (_req, res) => {
  * POST /tech/onboard
  * Receives technician onboarding form submission, saves full data,
  * and extracts email for mailing list.
+ * Public endpoint: input is whitelisted to flat, size-limited fields (server-controlled keys such as
+ * status/review/role are dropped) and lightly rate-limited per instance.
  */
-app.post('/tech/onboard', express.json({ limit: '1mb' }), async (req, res) => {
+const onboardHits = new Map();
+function onboardRateLimited(ip) {
+  const now = Date.now();
+  const recent = (onboardHits.get(ip) || []).filter((t) => now - t < 60 * 60 * 1000);
+  recent.push(now);
+  onboardHits.set(ip, recent);
+  if (onboardHits.size > 5000) onboardHits.clear();
+  return recent.length > 5;
+}
+
+app.post('/tech/onboard', express.json({ limit: '256kb' }), async (req, res) => {
   try {
-    const data = req.body;
-    if (!data || !data.email) {
-      return res.status(400).json({ ok: false, message: 'Email is required' });
+    if (onboardRateLimited(req.ip || 'unknown')) {
+      return res.status(429).json({ ok: false, message: 'Too many submissions. Please try again later.' });
     }
+    const clean = sanitizeOnboarding(req.body);
+    if (!clean.ok) {
+      // Honeypot hits get a fake success so bots don't learn anything.
+      return clean.spam ? res.json({ ok: true, message: 'Application received' }) : res.status(400).json({ ok: false, message: clean.error });
+    }
+    const data = clean.data;
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
@@ -502,6 +555,9 @@ app.get('/agent/human-chat/sync', async (req, res) => {
 app.post('/ops-tracker/save', express.json({ limit: '4mb' }), async (req, res) => {
   try {
     const { pin, data, commitMessage } = req.body || {};
+    if (!opsTrackerPinConfigured()) {
+      return res.status(503).json({ ok: false, message: 'Ops tracker saving is disabled (OPS_TRACKER_PIN_HASH not set).' });
+    }
     if (!verifyOpsTrackerPin(pin)) {
       return res.status(403).json({ ok: false, message: 'Invalid PIN.' });
     }
@@ -595,26 +651,25 @@ exports.stripeWebhook = onRequest(async (req, res) => {
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
   let event;
 
+  if (!webhookSecret) {
+    return res.status(503).send('Stripe webhook secret not configured');
+  }
+
   try {
     event = stripe.webhooks.constructEvent(req.rawBody, sig, webhookSecret);
   } catch (err) {
     console.error('Webhook signature failed', err.message);
-    return res.status(400).send(`Webhook Error: ${err.message}`);
+    return res.status(400).send('Webhook signature verification failed');
   }
 
-  if (event.type === 'payment_intent.succeeded') {
-    const pi = event.data.object;
-    const ticketId = pi.metadata?.ticketId;
-    if (ticketId) {
-      await db.collection('tickets').doc(ticketId).update({
-        'payment.status': 'paid',
-        'payment.paidAt': admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-    }
+  try {
+    // Ticket payments (mobile app) + Leta plans: subscriptions, boosts, Leta Verified → entitlements/{uid}
+    const result = await platform.handleStripeEvent(await platformCtx(), event);
+    res.json({ received: true, result });
+  } catch (err) {
+    console.error('stripeWebhook processing failed', event.type, event.id, err);
+    res.status(500).send('Processing failed'); // Stripe retries with backoff
   }
-
-  res.json({ received: true });
 });
 
 /**
@@ -622,13 +677,7 @@ exports.stripeWebhook = onRequest(async (req, res) => {
  * Placeholders: functions/.env → OPENCLAW_URL, OPENCLAW_GATEWAY_TOKEN, OPENCLAW_AGENT_ID.
  */
 exports.openclawOpsDigest = onCall(async (request) => {
-  if (!request.auth) {
-    throw new HttpsError('unauthenticated', 'Sign in required.');
-  }
-  const role = request.auth.token.role || '';
-  if (role !== 'admin') {
-    throw new HttpsError('permission-denied', 'Admin only.');
-  }
+  await platform.requireStaff(await platformCtx(), request, 'dashboard.view');
 
   if (!isOpenClawConfigured()) {
     return {
@@ -665,7 +714,7 @@ exports.letaAgentChat = onCall(async (request) => {
   if (request.auth?.uid) {
     payload.auth = {
       uid: request.auth.uid,
-      role: request.auth.token.role || 'customer',
+      role: agentRoleFromClaims(request.auth.token),
       tenantId: request.auth.token.tenantId || null,
     };
   }
@@ -673,57 +722,6 @@ exports.letaAgentChat = onCall(async (request) => {
   return handleLetaAgentChat(db, admin.auth(), payload);
 });
 
-/**
- * Callable: Leta employee onboarding
- */
-exports.onboardEmployee = onCall(async (request) => {
-  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in required.');
-  
-  const { role, department, name } = request.data;
-  if (!['admin', 'employee', 'support'].includes(role)) {
-    throw new HttpsError('invalid-argument', 'Invalid employee role.');
-  }
-
-  // Save employee record
-  await db.collection('leta_employees').doc(request.auth.uid).set({
-    role,
-    department,
-    name,
-    email: request.auth.token.email || '',
-    onboardedAt: admin.firestore.FieldValue.serverTimestamp()
-  });
-
-  // Promote user role
-  await db.collection('users').doc(request.auth.uid).set({
-    role: role,
-    email: request.auth.token.email || '',
-    name: name || '',
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-  }, { merge: true });
-
-  return { ok: true, message: 'Employee onboarded and role updated.' };
-});
-
-/**
- * Callable: Get Work Orders for internal dashboard
- * In the future, this will fetch directly from Partner APIs (Barrister, etc.)
- */
-exports.getWorkOrders = onCall(async (request) => {
-  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in required.');
-  
-  const role = request.auth.token.role;
-  if (!['admin', 'employee', 'support'].includes(role)) {
-    throw new HttpsError('permission-denied', 'You do not have access to work orders.');
-  }
-
-  // MOCK DATA for dashboard UI
-  const mockOrders = [
-    { id: 'WO-10492', partner: 'barrister', location: 'Atlanta, GA', date: '2026-06-25T10:00:00Z', status: 'open', tech: null },
-    { id: 'WO-10493', partner: 'compucom', location: 'Marietta, GA', date: '2026-06-24T14:30:00Z', status: 'assigned', tech: 'Alex M.' },
-    { id: 'WO-10494', partner: 'kinettix', location: 'Decatur, GA', date: '2026-06-23T09:15:00Z', status: 'completed', tech: 'Sarah Connor' },
-    { id: 'WO-10495', partner: 'barrister', location: 'Sandy Springs, GA', date: '2026-06-26T11:00:00Z', status: 'open', tech: null },
-    { id: 'WO-10496', partner: 'barrister', location: 'Alpharetta, GA', date: '2026-06-25T16:00:00Z', status: 'assigned', tech: 'John D.' }
-  ];
-
-  return { ok: true, orders: mockOrders };
-});
+// Removed (security): onboardEmployee let any signed-in user promote themselves to admin, and
+// getWorkOrders returned mock data. Staff accounts are now created with staffInvite (see
+// docs/platform/staff-console.md) and work orders live in the staff console dispatch module.

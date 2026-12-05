@@ -209,7 +209,7 @@ async function resolveAuth(authAdmin, bearer) {
 
   try {
     const decoded = await authAdmin.verifyIdToken(token);
-    const role = decoded.role || 'customer';
+    const role = agentRoleFromClaims(decoded);
     return {
       uid: decoded.uid,
       role,
@@ -221,4 +221,17 @@ async function resolveAuth(authAdmin, bearer) {
   }
 }
 
-module.exports = { buildAgentContext, resolveAuth, ROLES };
+/**
+ * Map verified token claims to an agent audience.
+ * Ops ("admin") context is only for Leta staff accounts (claims set by staffInvite); the legacy
+ * self-assignable 'admin' / 'employee' / 'support' roles get the plain customer audience.
+ */
+function agentRoleFromClaims(claims = {}) {
+  if (claims.role === 'staff') {
+    return Array.isArray(claims.perms) && claims.perms.includes('dashboard.view') ? 'admin' : 'customer';
+  }
+  if (['customer', 'field_tech', 'remote_tech', 'partner_dispatcher'].includes(claims.role)) return claims.role;
+  return 'customer';
+}
+
+module.exports = { buildAgentContext, resolveAuth, agentRoleFromClaims, ROLES };

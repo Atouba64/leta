@@ -1,0 +1,66 @@
+{
+  "totalRecords": 4,
+  "limit": 1000,
+  "offset": 0,
+  "opportunitiesData": [
+    {
+      "noticeId": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "title": "Network Cabling and Wireless Access Point Installation - Fort Example",
+      "solicitationNumber": "W91ABC26Q0042",
+      "fullParentPathName": "DEPT OF DEFENSE.DEPT OF THE ARMY.AMC.ACC.ACC-CTRS.W6QK ACC-APG",
+      "fullParentPathCode": "021.2100.AMC.ACC.ACC-CTRS.W6QK",
+      "postedDate": "2026-12-02",
+      "type": "Combined Synopsis/Solicitation",
+      "baseType": "Combined Synopsis/Solicitation",
+      "archiveType": "auto15",
+      "archiveDate": "2027-01-15",
+      "typeOfSetAsideDescription": "Total Small Business Set-Aside (FAR 19.5)",
+      "typeOfSetAside": "SBA",
+      "responseDeadLine": "2026-12-20T14:00:00-05:00",
+      "naicsCode": "238210",
+      "naicsCodes": ["238210"],
+      "classificationCode": "N058",
+      "active": "Yes",
+      "placeOfPerformance": {
+        "city": { "code": "47672", "name": "Lynchburg" },
+        "state": { "code": "VA", "name": "Virginia" },
+        "zip": "24502",
+        "country": { "code": "USA", "name": "UNITED STATES" }
+      },
+      "uiLink": "https://sam.gov/opp/a1b2c3d4e5f60718293a4b5c6d7e8f90/view",
+      "description": "https://api.sam.gov/prod/opportunities/v1/noticedesc?noticeid=a1b2c3d4e5f60718293a4b5c6d7e8f90"
+    },
+    {
+      "noticeId": "b2",
+      "title": "Award: Desktop Support Services",
+      "postedDate": "2026-12-02",
+      "type": "Award Notice",
+      "naicsCode": "541519",
+      "active": "Yes",
+      "uiLink": "https://sam.gov/opp/b2/view"
+    },
+    {
+      "noticeId": "c3",
+      "title": "Archived IT Support Notice",
+      "postedDate": "2026-12-01",
+      "type": "Solicitation",
+      "naicsCode": "541519",
+      "active": "No",
+      "uiLink": "https://sam.gov/opp/c3/view"
+    },
+    {
+      "noticeId": "d4",
+      "title": "Sources Sought - Help Desk and Deskside Support (Tier 1/2)",
+      "solicitationNumber": "36C24526Q0099",
+      "fullParentPathName": "VETERANS AFFAIRS, DEPARTMENT OF.VETERANS AFFAIRS, DEPARTMENT OF.245-NETWORK CONTRACT OFFICE 5 (36C245)",
+      "postedDate": "2026-12-03",
+      "type": "Sources Sought",
+      "responseDeadLine": "2026-12-28",
+      "naicsCode": "541519",
+      "classificationCode": "D399",
+      "active": "Yes",
+      "placeOfPerformance": { "state": { "code": "MD", "name": "Maryland" }, "country": { "code": "USA" } },
+      "uiLink": "https://sam.gov/opp/d4/view"
+    }
+  ]
+}

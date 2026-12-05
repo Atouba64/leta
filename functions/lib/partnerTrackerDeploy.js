@@ -30,12 +30,16 @@ function preparePartnerTrackerFiles(sourceInput) {
   };
 }
 
-function verifyOpsTrackerPin(pin) {
-  const expected =
-    process.env.OPS_TRACKER_PIN_HASH ||
-    'd54123de468bd42ea00dafbd777f85fe5fa1ff6404d9838c007953c25c92a1c5';
-  const hash = crypto.createHash('sha256').update(String(pin || '')).digest('hex');
-  return hash === expected;
+/** True when the endpoint is configured; there is deliberately no built-in default PIN. */
+function opsTrackerPinConfigured() {
+  return /^[a-f0-9]{64}$/i.test(process.env.OPS_TRACKER_PIN_HASH || '');
 }
 
-module.exports = { preparePartnerTrackerFiles, verifyOpsTrackerPin };
+function verifyOpsTrackerPin(pin) {
+  if (!opsTrackerPinConfigured() || !pin) return false;
+  const expected = Buffer.from(process.env.OPS_TRACKER_PIN_HASH.toLowerCase(), 'hex');
+  const actual = crypto.createHash('sha256').update(String(pin)).digest();
+  return crypto.timingSafeEqual(expected, actual);
+}
+
+module.exports = { preparePartnerTrackerFiles, verifyOpsTrackerPin, opsTrackerPinConfigured };

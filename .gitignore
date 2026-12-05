@@ -6,6 +6,9 @@ openclaw/.env
 openclaw/openclaw.json
 .cursor/mcp.json
 
+# Dependencies
+node_modules/
+
 # Firebase functions
 functions/node_modules/
 functions/.env
@@ -24,3 +27,10 @@ app/.env.local
 
 # Google Sheets import CSVs (regenerate with import-from-json.js)
 scripts/google-sheets/export/
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# Generated copies of packages/core (scripts/site/build.mjs, scripts/functions/vendor-core.mjs)
+website/assets/js/core/
+functions/vendor/

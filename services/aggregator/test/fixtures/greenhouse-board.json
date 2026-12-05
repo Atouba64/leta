@@ -1,0 +1,27 @@
+{
+  "jobs": [
+    {
+      "id": 4012345001,
+      "internal_job_id": 300001,
+      "title": "Field Service Technician - Smart Hands",
+      "updated_at": "2026-12-01T10:00:00-05:00",
+      "first_published": "2026-11-28T09:00:00-05:00",
+      "requisition_id": "REQ-1",
+      "location": { "name": "Richmond, VA" },
+      "absolute_url": "https://job-boards.greenhouse.io/acmemsp/jobs/4012345001",
+      "company_name": "Acme MSP",
+      "content": "&lt;p&gt;Rack and stack servers, run &lt;strong&gt;Cat6&lt;/strong&gt; cabling. Pay $32/hr.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;CompTIA A+&lt;/li&gt;&lt;/ul&gt;",
+      "departments": [{ "id": 1, "name": "Field Ops" }],
+      "offices": [{ "id": 2, "name": "Richmond" }]
+    },
+    {
+      "id": 4012345002,
+      "title": "Senior Accountant",
+      "updated_at": "2026-12-01T10:00:00-05:00",
+      "location": { "name": "Remote" },
+      "absolute_url": "https://job-boards.greenhouse.io/acmemsp/jobs/4012345002",
+      "content": "&lt;p&gt;Close the books.&lt;/p&gt;"
+    }
+  ],
+  "meta": { "total": 2 }
+}

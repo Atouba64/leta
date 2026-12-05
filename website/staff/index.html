@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- @partial:head -->
+    <script>(function(){var d=document.documentElement;d.classList.add("js");try{var t=localStorage.getItem("leta-theme");if(t==="light"||t==="dark")d.setAttribute("data-theme",t)}catch(e){}})();</script>
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=IBM+Plex+Mono:wght@500;600&display=swap" />
+    <link rel="stylesheet" href="/assets/css/leta.css" />
+    <meta property="og:site_name" content="Leta" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- @end:head -->
+    <title>Leta Ops · Staff console</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="Internal console for Leta staff." />
+    <link rel="stylesheet" href="/assets/css/app.css" />
+  </head>
+  <body data-page="staff">
+    <div id="app">
+      <main class="container portal-gate" id="main">
+        <div class="card card--pad-lg stack" style="max-width: 32rem" role="status">
+          <a class="brand" href="/" aria-label="Leta home"><span class="brand__mark" aria-hidden="true"></span><span class="brand__word" aria-hidden="true">Leta<span class="brand__dot">.</span></span></a>
+          <p class="eyebrow">Leta Ops</p>
+          <div class="cluster"><span class="spinner" aria-hidden="true"></span><span class="text-soft">Checking your staff access…</span></div>
+          <noscript><p>The staff console needs JavaScript.</p></noscript>
+        </div>
+      </main>
+    </div>
+    <script src="/contact-config.js" defer></script>
+    <script src="/assets/js/site.js" defer></script>
+    <script type="module" src="/assets/js/pages/staff-console.js"></script>
+  </body>
+</html>
