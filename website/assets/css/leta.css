@@ -1673,6 +1673,7 @@ html:has(dialog[open]:modal) .leta-chat-hub {
 
 .field {
   display: grid;
+  align-content: start; /* don't stretch rows when a sibling field in the form-grid row is taller */
   gap: var(--space-2);
   min-width: 0;
 }
@@ -2931,6 +2932,96 @@ html:not(.js) .tabs__panel[hidden] {
 }
 .stepper--compact .stepper__step {
   padding-bottom: var(--space-4);
+}
+
+/* Wizard steps (horizontal, for multi-step forms): ol.wizard-steps > li(.is-active|.is-done or data-state) */
+.wizard-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  counter-reset: wizard;
+}
+.wizard-steps::-webkit-scrollbar {
+  display: none;
+}
+.wizard-steps > li {
+  counter-increment: wizard;
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.25rem;
+  padding: 0 0.85rem 0 0.4rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: var(--step--2);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.wizard-steps > li::before {
+  content: counter(wizard);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--text-soft);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+.wizard-steps > li.is-active,
+.wizard-steps > li[data-state="active"] {
+  border-color: var(--accent);
+  background: var(--accent-surface);
+  color: var(--accent-text);
+}
+.wizard-steps > li.is-active::before,
+.wizard-steps > li[data-state="active"]::before {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.wizard-steps > li.is-done,
+.wizard-steps > li[data-state="done"] {
+  color: var(--text-soft);
+}
+.wizard-steps > li.is-done::before,
+.wizard-steps > li[data-state="done"]::before {
+  content: "✓";
+  background: var(--success-surface);
+  color: var(--success);
+  font-family: var(--font-sans);
+}
+@media (min-width: 768px) {
+  .wizard-steps {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+  .wizard-steps > li {
+    flex: 0 0 auto;
+  }
+}
+@media (max-width: 767.98px) {
+  /* phones: numbers only (the step title is shown in the aria-live progress line next to the list);
+     labels stay in the DOM for assistive tech */
+  .wizard-steps {
+    gap: var(--space-1);
+  }
+  .wizard-steps > li {
+    flex: none;
+    padding: 0 0.3rem;
+    font-size: 0;
+  }
+  .wizard-steps > li::before {
+    font-size: 0.72rem;
+  }
 }
 
 /* Progress: native <progress class="progress"> or div.progress[role=progressbar] > .progress__bar[style=--value:40%] */

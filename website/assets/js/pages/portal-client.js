@@ -540,7 +540,7 @@ function renderOverview(main) {
       ${staffNotice()}
       ${!companyName() && !isStaffViewer() ? callout('accent', 'i-building', 'Add your company name', 'It appears on your job posts so technicians know who they’re working for.', '<a class="btn btn--secondary btn--sm mt-2" href="#profile">Add company name</a>') : ''}
       ${S.jobsErr ? callout('danger', 'i-alert', '', listError(S.jobsErr, 'jobs')) : ''}
-      <div class="stat-row" ${loading ? 'aria-busy="true"' : ''}>
+      <div class="stat-row client-stats" ${loading ? 'aria-busy="true"' : ''}>
         <div class="stat"><p class="stat__label">Active jobs</p><p class="stat__value">${loading ? '—' : active.length}</p><p class="stat__meta">${esc(limitLabel(activeLimit))} allowed on ${esc(planName)}</p></div>
         <div class="stat"><p class="stat__label">Drafts</p><p class="stat__value">${loading ? '—' : drafts.length}</p><p class="stat__meta"><a href="#jobs" data-filter-jobs="draft">Review drafts</a></p></div>
         <div class="stat ${fresh.length ? 'stat--accent' : ''}"><p class="stat__label">New applicants</p><p class="stat__value">${loading ? '—' : fresh.length}</p><p class="stat__meta"><a href="#applicants">Review applicants</a></p></div>
@@ -561,7 +561,7 @@ function renderOverview(main) {
           ${unread ? '<button type="button" class="btn btn--ghost btn--sm" data-act="read-all">Mark all read</button>' : ''}</div>
           ${S.notes === null ? loadingHtml('Loading…') : !notes.length ? '<p class="text-sm text-muted">You’re all caught up. We’ll notify you here when technicians apply or a job is reviewed.</p>'
             : `<ul class="list-plain">${notes.map((n) => `<li class="stack stack--xs">
-                <a class="text-sm ${n.read ? '' : 'fw-700'}" href="${esc(safeLocal(n.url) || '#applicants')}" data-act="note" data-id="${esc(n.id)}">${esc(n.title || 'Update')}</a>
+                <a class="text-sm ${n.read ? '' : 'fw-700'}" href="${esc(safeLocal(n.url) || (String(n.type || '').startsWith('job.') ? '#jobs' : '#applicants'))}" data-act="note" data-id="${esc(n.id)}">${esc(n.title || 'Update')}</a>
                 ${n.body ? `<span class="text-xs text-soft">${esc(truncate(n.body, 140))}</span>` : ''}
                 <span class="text-xs text-muted">${esc(relativeTime(n.createdAt))}</span></li>`).join('')}</ul>`}
         </section>
@@ -750,17 +750,19 @@ function renderPost(main) {
   main.innerHTML = `
     ${pageHeader(editing ? 'Edit job' : 'Post a job', editing ? 'Changes to a live job go back through a quick review before they’re public.' : 'Four short steps. Leta reviews new posts before they go live — usually within one business day.', editing ? '<a class="btn btn--ghost btn--sm" href="#jobs">Cancel</a>' : '')}
     ${staffNotice()}
-    <ol class="wizard-steps" aria-label="Steps">
+    <ol class="wizard-steps client-wizard" aria-label="Steps">
       ${WIZ_STEPS.map((label, i) => {
         const n = i + 1;
         const current = n === w.step;
-        const reachable = n <= w.maxStep;
-        return `<li><button type="button" class="chip chip--sm${current ? ' is-active' : ''}" data-act="wiz-go" data-step="${n}" ${current ? 'aria-current="step"' : ''} ${!reachable && !current ? 'disabled' : ''}>
-          <span class="mono">${n}</span> ${esc(label)}${n < w.step ? '<span class="visually-hidden"> (completed)</span>' : ''}</button></li>`;
+        const state = current ? 'active' : n < w.step ? 'done' : 'todo';
+        const text = `${state === 'done' ? '<span class="visually-hidden">Completed: </span>' : ''}${esc(label)}`;
+        return `<li data-state="${state}" ${current ? 'aria-current="step"' : ''}>${!current && n <= w.maxStep
+          ? `<button type="button" data-act="wiz-go" data-step="${n}" aria-label="Step ${n}: ${esc(label)}${state === 'done' ? ' (completed)' : ''}">${text}</button>`
+          : `<span>${text}</span>`}</li>`;
       }).join('')}
     </ol>
     <form class="card card--pad-lg form" data-form="wizard" novalidate>
-      <div data-wiz-body>${wizardStepHtml(w.step, {})}</div>
+      <div class="stack" data-wiz-body>${wizardStepHtml(w.step, {})}</div>
     </form>`;
 }
 
@@ -946,7 +948,7 @@ function renderImport(main) {
         </div>
         ${tabs.map(([id]) => `<div class="tabs__panel" role="tabpanel" id="imp-panel-${id}" aria-labelledby="imp-tab-${id}" tabindex="0" ${imp.tab === id ? '' : 'hidden'}>${importPanelHtml(id)}</div>`).join('')}
       </div>
-      <section class="stack" data-drafts aria-labelledby="drafts-title">${draftsHtml()}</section>
+      <section class="stack client-drafts" data-drafts aria-labelledby="drafts-title">${draftsHtml()}</section>
     </div>`;
   initTabs(main.querySelector('.tabs'), {
     onChange: (id) => {
@@ -1061,7 +1063,7 @@ function draftsHtml() {
   }
   return `${head}${resultHtml}
     <div class="table-wrap"><table class="table table--stack drafts-table">
-      <thead><tr><th scope="col"><span class="visually-hidden">Include</span></th><th scope="col">Title</th><th scope="col">City</th><th scope="col">State</th><th scope="col">Pay</th><th scope="col">Type</th><th scope="col">Starts</th><th scope="col">Check</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead>
+      <thead><tr><th scope="col"><span class="visually-hidden">Include</span></th><th scope="col" data-col="title">Title</th><th scope="col" data-col="loc">Location</th><th scope="col" data-col="pay">Pay</th><th scope="col" data-col="kind">Type</th><th scope="col" data-col="start">Starts</th><th scope="col" data-col="check">Check</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead>
       <tbody>${rows.map((r) => draftRowHtml(r)).join('')}</tbody>
     </table></div>
     ${over ? callout('warning', 'i-info', `Your plan imports up to ${limitLabel(limit)} jobs at a time`, `Only the first ${limit} selected jobs will be saved in this batch — save again for the rest${isBusiness() ? '' : ', or upgrade to Business to import up to 500 at once'}.`) : ''}

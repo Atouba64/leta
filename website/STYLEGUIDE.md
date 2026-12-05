@@ -235,6 +235,18 @@ Arrow keys / Home / End handled by site.js; fires `leta:tabchange` on the `[data
 ```
 Empty markers auto-number (done = check mark). `.stepper--compact`.
 
+### Wizard steps (horizontal, for multi-step forms)
+```html
+<p id="wizard-progress" aria-live="polite">Step 2 of 4 · Skills</p>
+<ol class="wizard-steps" aria-label="Application progress">
+  <li class="is-done">Contact</li>
+  <li class="is-active">Skills</li>
+  <li>Profile</li>
+  <li>Review</li>
+</ol>
+```
+State via `.is-active` / `.is-done` or `data-state="active|done"`. Steps auto-number; done shows a check. From 768px the pills wrap; below 768px they show numbers only, so always pair the list with an `aria-live` text line that names the current step (as on `/tech-onboarding.html`).
+
 ### Progress
 `<progress class="progress" value="3" max="7">3 of 7</progress>` or `<div class="progress" role="progressbar" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100" aria-label="Onboarding"><span class="progress__bar" style="--value:40%"></span></div>`. `.progress--lg`, `.progress--success`, label row `.progress-label`.
 

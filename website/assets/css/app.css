@@ -438,3 +438,69 @@
 .app-shell__main:focus {
   outline: none;
 }
+
+/* ---------- client portal (extra) ---------- */
+/* "All sections" sheet button: only needed while the sidebar is hidden (phones). */
+@media (min-width: 768px) {
+  .client-more {
+    display: none;
+  }
+}
+/* Overview stats: two per row on phones instead of one tall column. */
+.client-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+}
+/* Post wizard: completed/visited steps are clickable (whole pill is the hit area). */
+.client-wizard > li {
+  position: relative;
+}
+.client-wizard button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.client-wizard button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.client-wizard button:focus-visible {
+  outline: none;
+}
+.client-wizard > li:has(button:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.client-wizard > li:has(button):hover {
+  border-color: var(--border-strong);
+}
+
+/* ---------- staff console (extra) ---------- */
+/* Long review flags / reasons wrap instead of forcing horizontal scroll on phones. */
+.ops .badge.ops-flag {
+  white-space: normal;
+  text-align: start;
+  height: auto;
+  line-height: 1.35;
+  padding-block: 0.2em;
+}
+.ops-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+/* "More" item in the phone tab bar is a <button>; match the <a> tabs. */
+.ops .app-shell__tabbar > button.app-tab {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+.ops .app-shell__tabbar > button.app-tab:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}

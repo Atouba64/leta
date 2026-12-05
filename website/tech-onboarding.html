@@ -1,538 +1,737 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- @partial:head -->
+    <script>(function(){var d=document.documentElement;d.classList.add("js");try{var t=localStorage.getItem("leta-theme");if(t==="light"||t==="dark")d.setAttribute("data-theme",t)}catch(e){}})();</script>
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#1d4ed8" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0c1222" media="(prefers-color-scheme: dark)" />
-    <title>Join Leta Tech | Apply · Georgia</title>
-    <meta
-      name="description"
-      content="Apply to join the Leta Tech crew in Georgia. Text or call in 30 seconds, or complete the full 1099 field-tech application on your phone."
-    />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800&family=IBM+Plex+Mono:wght@500;600&display=swap"
-      rel="stylesheet"
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=IBM+Plex+Mono:wght@500;600&display=swap" />
+    <link rel="stylesheet" href="/assets/css/leta.css" />
+    <meta property="og:site_name" content="Leta" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- @end:head -->
+    <title>Join the Leta network · Technician application · Leta</title>
+    <meta
+      name="description"
+      content="Apply to take Leta-dispatched IT field work as an independent 1099 technician in Virginia, Maryland, DC or our Georgia bench. About 8 minutes on your phone, or text us to start."
     />
-    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="canonical" href="https://leta.repair/tech-onboarding.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Join the Leta network · Technician application" />
+    <meta property="og:description" content="Apply to take Leta-dispatched IT field work as an independent 1099 technician. About 8 minutes on your phone." />
+    <meta property="og:url" content="https://leta.repair/tech-onboarding.html" />
+    <meta property="og:image" content="https://leta.repair/assets/img/og-default.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:title" content="Join the Leta network · Technician application" />
+    <meta name="twitter:description" content="Apply to take Leta-dispatched IT field work as an independent 1099 technician. About 8 minutes on your phone." />
+    <meta name="twitter:image" content="https://leta.repair/assets/img/og-default.jpg" />
   </head>
-  <body>
-    <div class="site-top">
-      <header class="site-header">
-        <div class="nav-inner">
-          <a class="logo" href="index.html#top"
-            ><span class="logo-row"
-              ><span class="logo-icon" aria-hidden="true"></span
-              ><span class="logo-mark">Leta<span class="dot">.</span></span></span
-            ><span class="sub">field IT · geo-aware · GA-first</span></a
-          >
-          <button
-            type="button"
-            class="nav-toggle"
-            id="nav-toggle"
-            aria-expanded="false"
-            aria-controls="nav-panel"
-            aria-label="Open menu"
-          >
-            <span class="nav-toggle-box" aria-hidden="true">
-              <span class="nav-toggle-bar"></span>
-              <span class="nav-toggle-bar"></span>
-              <span class="nav-toggle-bar"></span>
-            </span>
+  <body class="site" data-page="tech-onboarding">
+    <!-- @partial:header -->
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header" data-site-header>
+      <div class="container site-header__inner">
+        <a class="brand" href="/" aria-label="Leta home">
+          <span class="brand__mark" aria-hidden="true"></span>
+          <span class="brand__word" aria-hidden="true">Leta<span class="brand__dot">.</span></span>
+        </a>
+        <nav class="site-nav" aria-label="Primary">
+          <ul class="site-nav__list">
+            <li><a class="site-nav__link" href="/jobs.html" data-nav="jobs">Find work</a></li>
+            <li><a class="site-nav__link" href="/launchpad.html" data-nav="launchpad">Launchpad</a></li>
+            <li><a class="site-nav__link" href="/calculator.html" data-nav="calculator">Profit calculator</a></li>
+            <li><a class="site-nav__link" href="/clients.html" data-nav="clients">Hire techs</a></li>
+            <li><a class="site-nav__link" href="/government.html" data-nav="government">Government</a></li>
+            <li><a class="site-nav__link" href="/pricing.html" data-nav="pricing">Pricing</a></li>
+          </ul>
+        </nav>
+        <div class="site-header__actions">
+          <button type="button" class="btn btn--ghost btn--icon theme-toggle" data-theme-toggle aria-label="Color theme: System">
+            <svg class="icon theme-toggle__icon theme-toggle__icon--system" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            <svg class="icon theme-toggle__icon theme-toggle__icon--light" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="icon theme-toggle__icon theme-toggle__icon--dark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <div class="nav-auth" data-nav-auth>
+            <a class="btn btn--ghost btn--sm" href="/auth/signin.html">Sign in</a>
+            <a class="btn btn--primary btn--sm" href="/auth/signup.html">Get started</a>
+          </div>
+          <button type="button" class="btn btn--ghost btn--icon nav-toggle" data-open="site-drawer" aria-controls="site-drawer" aria-expanded="false" aria-label="Open menu">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
         </div>
-      </header>
-      <nav class="nav-panel" id="nav-panel" aria-labelledby="nav-panel-label">
-        <div class="nav-panel__header">
-          <span class="nav-panel__title" id="nav-panel-label">Menu</span>
-          <button type="button" class="nav-panel__close" id="nav-close" aria-label="Close menu">
-            <svg class="nav-panel__close-svg" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-        <ul class="nav-list">
-          <li><a href="partners.html">Partners</a></li>
-          <li><a href="customers.html">Customers</a></li>
-          <li><a class="nav-highlight" href="technicians.html">Technicians</a></li>
-          <li><a href="contact.html">Contact</a></li>
+      </div>
+    </header>
+    <dialog class="drawer" id="site-drawer" aria-labelledby="site-drawer-title">
+      <div class="drawer__head">
+        <h2 class="drawer__title" id="site-drawer-title">Menu</h2>
+        <button type="button" class="btn btn--ghost btn--icon" data-close aria-label="Close menu" autofocus>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <nav class="drawer__body" aria-label="Menu">
+        <ul class="drawer__nav">
+          <li><a class="drawer__link" href="/jobs.html" data-nav="jobs"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-search"/></svg>Find work</a></li>
+          <li><a class="drawer__link" href="/launchpad.html" data-nav="launchpad"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-rocket"/></svg>Launchpad</a></li>
+          <li><a class="drawer__link" href="/calculator.html" data-nav="calculator"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-calculator"/></svg>Profit calculator</a></li>
+          <li><a class="drawer__link" href="/clients.html" data-nav="clients"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-briefcase"/></svg>Hire techs</a></li>
+          <li><a class="drawer__link" href="/government.html" data-nav="government"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-landmark"/></svg>Government</a></li>
+          <li><a class="drawer__link" href="/pricing.html" data-nav="pricing"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-receipt"/></svg>Pricing</a></li>
+        </ul>
+        <p class="drawer__section-title">More from Leta</p>
+        <ul class="drawer__nav">
+          <li><a class="drawer__link" href="/technicians.html" data-nav="technicians"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-wrench"/></svg>For technicians</a></li>
+          <li><a class="drawer__link" href="/partners.html" data-nav="partners"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-handshake"/></svg>Partners</a></li>
+          <li><a class="drawer__link" href="/coverage.html" data-nav="coverage"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-pin"/></svg>Coverage</a></li>
+          <li><a class="drawer__link" href="/about.html" data-nav="about"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-flag"/></svg>About</a></li>
+          <li><a class="drawer__link" href="/trust.html" data-nav="trust"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-shield"/></svg>Trust &amp; safety</a></li>
+          <li><a class="drawer__link" href="/get-the-app.html" data-nav="get-the-app"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-smartphone"/></svg>Get the app</a></li>
+          <li><a class="drawer__link" href="/contact.html" data-nav="contact"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-message"/></svg>Contact</a></li>
         </ul>
       </nav>
-    </div>
+      <div class="drawer__foot">
+        <button type="button" class="btn btn--secondary theme-toggle" data-theme-toggle aria-label="Color theme: System">
+          <svg class="icon theme-toggle__icon theme-toggle__icon--system" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <svg class="icon theme-toggle__icon theme-toggle__icon--light" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon theme-toggle__icon theme-toggle__icon--dark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <span data-theme-label>Theme: System</span>
+        </button>
+      </div>
+    </dialog>
+    <!-- @end:header -->
 
-    <div class="nav-backdrop" id="nav-backdrop" hidden aria-hidden="true"></div>
-
-    <main id="top">
-      <nav class="page-breadcrumb" aria-label="Breadcrumb">
-        <a href="index.html">Home</a> · <a href="technicians.html">Technicians</a>
-      </nav>
-
-      <header class="page-hero">
-        <p class="eyebrow eyebrow--section">Join the crew</p>
-        <h1>Got a smartphone? Get on the list.</h1>
-        <p class="hero-tagline">~8 minutes if you’re ready · 30 seconds by text if you’re not.</p>
-        <p class="section-deck">
-          Leta Tech is <strong>1099 gig field IT</strong> in Georgia — your schedule, your offers, real pay per job.
-          No corporate HR portal. We care about hustle and resourcefulness more than a fancy résumé.
-        </p>
-        <div class="recruit-intake recruit-intake--compact">
-          <a class="recruit-intake__lane recruit-intake__lane--primary" data-leta-recruit-sms href="#">
-            <span class="recruit-intake__label">Fastest</span>
-            <strong>Text to join</strong>
-            <span class="recruit-intake__meta">Starter SMS · name · city or county · phone + car</span>
-          </a>
-          <a class="recruit-intake__lane" data-leta-recruit-call href="#">
-            <span class="recruit-intake__label">Call</span>
-            <strong data-leta-phone-display>(470) 252-6681</strong>
-            <span class="recruit-intake__meta">Business line · Georgia</span>
-          </a>
-          <a class="recruit-intake__lane recruit-intake__lane--here" href="#tech-onboarding-form">
-            <span class="recruit-intake__label">You’re here</span>
-            <strong>Full application</strong>
-            <span class="recruit-intake__meta">Scroll down · 6 steps</span>
-          </a>
-        </div>
-        <ul class="onboard-meta" aria-label="What to expect">
-          <li>Georgia onsite IT · partner &amp; customer demand</li>
-          <li>We reply <span data-leta-response-time>within 1–2 business days</span></li>
-          <li>Questions? <button type="button" class="onboard-meta__chat" data-leta-open-chat>Live chat</button></li>
-        </ul>
-      </header>
-
-      <section class="section-block contact-form-section" id="tech-onboarding-form" aria-labelledby="tech-form-heading">
-        <header class="section-head">
-          <p class="eyebrow eyebrow--section">Application</p>
-          <h2 id="tech-form-heading">Tell us about you</h2>
-          <p class="section-deck">
-            Answer honestly — we use this for initial screening. Fields marked <span class="leta-form__required-mark" aria-hidden="true">*</span> are required.
-            Use <strong>Next</strong> to move through six short sections. If we move forward, we’ll ask for ID verification,
-            insurance proof, and a formal background check separately.
-          </p>
-        </header>
-
-        <p class="onboard-progress-text" id="onboard-progress-text" aria-live="polite">Step 1 of 6 · You &amp; contact</p>
-        <ol class="onboard-steps" id="onboard-steps" aria-label="Application progress">
-          <li class="is-active" data-step="0">You &amp; contact</li>
-          <li data-step="1">Field readiness</li>
-          <li data-step="2">Skills</li>
-          <li data-step="3">Marketplace profile</li>
-          <li data-step="4">Contractor basics</li>
-          <li data-step="5">Fit &amp; motivation</li>
-        </ol>
-
-        <p id="tech-form-status" class="form-status" hidden role="status"></p>
-
-        <form
-          id="leta-tech-onboarding-form"
-          class="leta-form leta-form--onboard"
-          name="tech-onboarding"
-          method="POST"
-          action="/"
-          data-netlify="true"
-          netlify-honeypot="bot-field"
-        >
-          <input type="hidden" name="form-name" value="tech-onboarding" />
-          <p class="leta-form__honeypot" hidden>
-            <label>Don’t fill this out: <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
-          </p>
-
-          <div class="onboard-step is-active" data-step="0" data-step-title="You &amp; contact">
-          <fieldset class="leta-form__section">
-            <legend class="leta-form__section-title">You &amp; contact</legend>
-            <p class="leta-form__section-hint">Legal name for payouts and background checks later.</p>
-            <div class="leta-form__grid">
-              <div class="leta-form__field">
-                <label for="legal_first_name">Legal first name</label>
-                <input id="legal_first_name" name="legal_first_name" type="text" autocomplete="given-name" required maxlength="80" />
-              </div>
-              <div class="leta-form__field">
-                <label for="legal_last_name">Legal last name</label>
-                <input id="legal_last_name" name="legal_last_name" type="text" autocomplete="family-name" required maxlength="80" />
-              </div>
-              <div class="leta-form__field">
-                <label for="preferred_name">Preferred name <span class="leta-form__optional">(optional)</span></label>
-                <input id="preferred_name" name="preferred_name" type="text" autocomplete="nickname" maxlength="80" />
-              </div>
-              <div class="leta-form__field">
-                <label for="email">Email</label>
-                <input id="email" name="email" type="email" autocomplete="email" required maxlength="160" />
-              </div>
-              <div class="leta-form__field">
-                <label for="phone">Mobile phone</label>
-                <input
-                  id="phone"
-                  name="phone"
-                  type="tel"
-                  autocomplete="tel"
-                  required
-                  maxlength="24"
-                  minlength="10"
-                  pattern="[\d\s().+\-]{10,}"
-                  placeholder="(470) 555-0100"
-                />
-                <p class="leta-form__hint">We text dispatch updates — use a number you answer.</p>
-              </div>
-              <div class="leta-form__field">
-                <label for="birth_year">Year born</label>
-                <select id="birth_year" name="birth_year" required>
-                  <option value="">Select…</option>
-                </select>
-                <p class="leta-form__hint">Must be 18+ to work on customer sites.</p>
-              </div>
-              <div class="leta-form__field">
-                <label for="city">City</label>
-                <input id="city" name="city" type="text" autocomplete="address-level2" required maxlength="80" />
-              </div>
-              <div class="leta-form__field">
-                <label for="state">State</label>
-                <select id="state" name="state" required>
-                  <option value="GA" selected>Georgia</option>
-                  <option value="AL">Alabama</option>
-                  <option value="FL">Florida</option>
-                  <option value="NC">North Carolina</option>
-                  <option value="SC">South Carolina</option>
-                  <option value="TN">Tennessee</option>
-                  <option value="other">Other (will travel to GA)</option>
-                </select>
-              </div>
-              <div class="leta-form__field">
-                <label for="zip">ZIP code</label>
-                <input id="zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" required maxlength="10" pattern="[0-9]{5}(-[0-9]{4})?" />
-              </div>
-              <div class="leta-form__field leta-form__field--full">
-                <label class="leta-form__check">
-                  <input type="checkbox" name="work_authorized" value="Yes" required />
-                  <span>I am legally authorized to work in the United States as an independent contractor.</span>
-                </label>
-              </div>
-            </div>
-          </fieldset>
-          </div>
-
-          <div class="onboard-step" data-step="1" data-step-title="Field readiness" hidden>
-          <fieldset class="leta-form__section">
-            <legend class="leta-form__section-title">Field readiness</legend>
-            <p class="leta-form__section-hint">Can you reliably get to jobs and work on-site? Vehicle, license, and smartphone must be <strong>Yes</strong> to qualify.</p>
-            <div class="leta-form__grid">
-              <div class="leta-form__field">
-                <label for="vehicle_reliable">Reliable vehicle for local travel</label>
-                <select id="vehicle_reliable" name="vehicle_reliable" required>
-                  <option value="">Select…</option>
-                  <option value="Yes">Yes</option>
-                  <option value="No">No</option>
-                </select>
-              </div>
-              <div class="leta-form__field">
-                <label for="drivers_license_valid">Valid driver’s license</label>
-                <select id="drivers_license_valid" name="drivers_license_valid" required>
-                  <option value="">Select…</option>
-                  <option value="Yes">Yes</option>
-                  <option value="No">No</option>
-                </select>
-              </div>
-              <div class="leta-form__field">
-                <label for="smartphone">Smartphone with mobile data</label>
-                <select id="smartphone" name="smartphone" required>
-                  <option value="">Select…</option>
-                  <option value="Yes">Yes — for offers, navigation, close-out</option>
-                  <option value="No">No</option>
-                </select>
-              </div>
-              <div class="leta-form__field">
-                <label for="home_metro">Primary Georgia area</label>
-                <select id="home_metro" name="home_metro" required>
-                  <option value="">Select…</option>
-                  <!-- Options filled from georgia-coverage-data.js + georgia-coverage-render.js -->
-                </select>
-              </div>
-              <div class="leta-form__field">
-                <label for="travel_radius">Typical travel radius</label>
-                <select id="travel_radius" name="travel_radius" required>
-                  <option value="">Select…</option>
-                  <option value="Up to 15 miles">Up to 15 miles</option>
-                  <option value="Up to 30 miles">Up to 30 miles</option>
-                  <option value="Up to 45 miles">Up to 45 miles</option>
-                  <option value="60+ miles">60+ miles if pay fits</option>
-                </select>
-              </div>
-              <div class="leta-form__field leta-form__field--full">
-                <span class="leta-form__group-label" id="availability-label">When are you usually available?</span>
-                <div class="leta-form__checkgroup" role="group" aria-labelledby="availability-label">
-                  <label class="leta-form__check"><input type="checkbox" name="availability" value="Weekday mornings" required /> Weekday mornings</label>
-                  <label class="leta-form__check"><input type="checkbox" name="availability" value="Weekday afternoons" /> Weekday afternoons</label>
-                  <label class="leta-form__check"><input type="checkbox" name="availability" value="Weekday evenings" /> Weekday evenings</label>
-                  <label class="leta-form__check"><input type="checkbox" name="availability" value="Weekends" /> Weekends</label>
-                  <label class="leta-form__check"><input type="checkbox" name="availability" value="Flexible / varies" /> Flexible / varies</label>
-                </div>
-                <p class="leta-form__hint">Select all that apply. You control when you mark Active in the app.</p>
-              </div>
-              <div class="leta-form__field">
-                <label for="hours_per_week">Hours per week when active</label>
-                <select id="hours_per_week" name="hours_per_week" required>
-                  <option value="">Select…</option>
-                  <option value="Under 10">Under 10 (side gig)</option>
-                  <option value="10–20">10–20</option>
-                  <option value="20–30">20–30</option>
-                  <option value="30+">30+ (primary income goal)</option>
-                </select>
-              </div>
-            </div>
-          </fieldset>
-          </div>
-
-          <div class="onboard-step" data-step="2" data-step-title="Skills" hidden>
-          <fieldset class="leta-form__section">
-            <legend class="leta-form__section-title">Skills &amp; credentials</legend>
-            <p class="leta-form__section-hint">Helps us route offers you can actually finish — school, certs, and hustle all count.</p>
-            <div class="leta-form__grid">
-              <div class="leta-form__field">
-                <label for="experience_years">Hands-on IT / repair experience</label>
-                <select id="experience_years" name="experience_years" required>
-                  <option value="">Select…</option>
-                  <option value="Still learning (< 1 yr)">Still learning (&lt; 1 yr)</option>
-                  <option value="1–2 years">1–2 years</option>
-                  <option value="3–5 years">3–5 years</option>
-                  <option value="5+ years">5+ years</option>
-                </select>
-              </div>
-              <div class="leta-form__field">
-                <label for="education">Highest relevant education</label>
-                <select id="education" name="education" required>
-                  <option value="">Select…</option>
-                  <option value="In high school">In high school</option>
-                  <option value="High school / GED">High school / GED</option>
-                  <option value="Some college">Some college</option>
-                  <option value="Associate degree">Associate degree</option>
-                  <option value="Bachelor or higher">Bachelor’s or higher</option>
-                  <option value="Trade / bootcamp">Trade school or bootcamp</option>
-                  <option value="Self-taught">Self-taught — no formal degree</option>
-                </select>
-              </div>
-              <div class="leta-form__field leta-form__field--full">
-                <span class="leta-form__group-label" id="skills-label">What are you comfortable doing on-site?</span>
-                <div class="leta-form__checkgroup" role="group" aria-labelledby="skills-label">
-                  <label class="leta-form__check"><input type="checkbox" name="skills" value="PC / Mac repair" required /> PC / Mac repair &amp; troubleshooting</label>
-                  <label class="leta-form__check"><input type="checkbox" name="skills" value="Networking / Wi-Fi" /> Networking / Wi-Fi</label>
-                  <label class="leta-form__check"><input type="checkbox" name="skills" value="Printers / peripherals" /> Printers &amp; peripherals</label>
-                  <label class="leta-form__check"><input type="checkbox" name="skills" value="POS / retail systems" /> POS / retail systems</label>
-                  <label class="leta-form__check"><input type="checkbox" name="skills" value="AV / displays" /> AV / displays / conference rooms</label>
-                  <label class="leta-form__check"><input type="checkbox" name="skills" value="Cable / rack / patch" /> Cable management / patch panels</label>
-                  <label class="leta-form__check"><input type="checkbox" name="skills" value="Smart home / IoT" /> Smart home / IoT</label>
-                  <label class="leta-form__check"><input type="checkbox" name="skills" value="Other" id="skill-other-cb" /> Other (describe below)</label>
-                </div>
-              </div>
-              <div class="leta-form__field leta-form__field--full" id="skills-other-wrap" hidden>
-                <label for="skills_other">Describe other skills</label>
-                <input id="skills_other" name="skills_other" type="text" maxlength="240" placeholder="e.g. low-voltage, access control, soldering…" />
-              </div>
-              <div class="leta-form__field leta-form__field--full">
-                <span class="leta-form__group-label" id="certs-label">Certifications</span>
-                <p class="leta-form__hint">Select at least one — “None yet” is fine if you’re still building credentials.</p>
-                <div class="leta-form__checkgroup" role="group" aria-labelledby="certs-label">
-                  <label class="leta-form__check"><input type="checkbox" name="certifications" value="CompTIA A+" required /> CompTIA A+</label>
-                  <label class="leta-form__check"><input type="checkbox" name="certifications" value="CompTIA Network+" /> CompTIA Network+</label>
-                  <label class="leta-form__check"><input type="checkbox" name="certifications" value="CompTIA Security+" /> CompTIA Security+</label>
-                  <label class="leta-form__check"><input type="checkbox" name="certifications" value="Apple ACMT / ACiT" /> Apple ACMT / ACiT</label>
-                  <label class="leta-form__check"><input type="checkbox" name="certifications" value="Microsoft / vendor" /> Microsoft or other vendor cert</label>
-                  <label class="leta-form__check"><input type="checkbox" name="certifications" value="None yet" /> None yet — learning</label>
-                </div>
-              </div>
-              <div class="leta-form__field leta-form__field--full">
-                <label for="tools_summary">Tools you typically carry <span class="leta-form__optional">(optional)</span></label>
-                <input id="tools_summary" name="tools_summary" type="text" maxlength="240" placeholder="e.g. laptop, Wi-Fi analyzer, labeler, basic hand tools…" />
-              </div>
-              <div class="leta-form__field leta-form__field--full">
-                <label for="portfolio_url">LinkedIn or portfolio URL <span class="leta-form__optional">(optional)</span></label>
-                <input id="portfolio_url" name="portfolio_url" type="url" inputmode="url" maxlength="300" placeholder="https://…" />
-              </div>
-            </div>
-          </fieldset>
-          </div>
-
-          <div class="onboard-step" data-step="3" data-step-title="Marketplace profile" hidden>
-          <fieldset class="leta-form__section">
-            <legend class="leta-form__section-title">Your marketplace profile</legend>
-            <p class="leta-form__section-hint">
-              Like a freelancing profile — partners see this when routing work. Edit anytime in the Leta Tech app.
+    <main id="main">
+      <section class="page-hero" aria-labelledby="page-title">
+        <div class="container">
+          <div class="page-hero__inner">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+              <ol>
+                <li><a href="/">Home</a></li>
+                <li><a href="/technicians.html">For technicians</a></li>
+                <li><span aria-current="page">Join the Leta network</span></li>
+              </ol>
+            </nav>
+            <p class="eyebrow">Technician application · independent 1099</p>
+            <h1 class="page-hero__title" id="page-title">Join the Leta network</h1>
+            <p class="lede">
+              Apply to take Leta-dispatched field IT work: your schedule, your choice of tickets, a clear price on every job. We dispatch
+              from Lynchburg, Virginia across Virginia, Maryland and DC, and keep a technician bench in Georgia, where Leta started.
+              Hustle and reliability count for more than a perfect résumé.
             </p>
-            <div class="leta-form__grid">
-              <div class="leta-form__field leta-form__field--full">
-                <label for="profile_headline">Profile headline</label>
-                <input id="profile_headline" name="profile_headline" type="text" required maxlength="80" placeholder="e.g. Metro Atlanta POS and networking" />
-                <p class="leta-form__hint">One line partners scan first.</p>
-              </div>
-              <div class="leta-form__field leta-form__field--full">
-                <label for="profile_pitch">Profile pitch</label>
-                <textarea id="profile_pitch" name="profile_pitch" rows="4" required minlength="80" maxlength="1200" placeholder="Tools, brands, schedule, what jobs you want…"></textarea>
-                <p class="leta-form__hint">Like an Upwork overview — at least a few sentences.</p>
-              </div>
-              <div class="leta-form__field">
-                <label for="skill_level_self">Overall field IT level</label>
-                <select id="skill_level_self" name="skill_level_self" required>
-                  <option value="">Select…</option>
-                  <option value="Tier 1: Junior Tech">Tier 1: Junior Tech (Entry-Level, No exp needed)</option>
-                  <option value="Tier 2: Field Tech">Tier 2: Field Tech (Mid-Level, Certified/Verified)</option>
-                  <option value="Tier 3: Senior Specialist">Tier 3: Senior Specialist (Advanced, Specialized)</option>
-                </select>
-              </div>
-              <div class="leta-form__field">
-                <label for="min_payout_per_job">Minimum pay per job</label>
-                <select id="min_payout_per_job" name="min_payout_per_job" required>
-                  <option value="">Select…</option>
-                  <option value="Any">Any — building experience</option>
-                  <option value="$75+">$75+</option>
-                  <option value="$100+">$100+</option>
-                  <option value="$125+">$125+</option>
-                  <option value="$150+">$150+</option>
-                  <option value="$200+">$200+ specialist / travel</option>
-                </select>
-              </div>
-              <div class="leta-form__field leta-form__field--full">
-                <span class="leta-form__group-label" id="work-pref-label">Types of work you want</span>
-                <div class="leta-form__checkgroup" role="group" aria-labelledby="work-pref-label">
-                  <label class="leta-form__check"><input type="checkbox" name="work_preferences" value="Quick break-fix" required /> Quick break-fix</label>
-                  <label class="leta-form__check"><input type="checkbox" name="work_preferences" value="Multi-hour projects" /> Multi-hour projects</label>
-                  <label class="leta-form__check"><input type="checkbox" name="work_preferences" value="Partner dispatch jobs" /> Partner dispatch jobs</label>
-                  <label class="leta-form__check"><input type="checkbox" name="work_preferences" value="Premium travel 60+ mi" /> Premium travel (60+ mi)</label>
-                </div>
-              </div>
+            <div class="cluster">
+              <a class="btn btn--primary" href="#tech-onboarding-form">Start the application</a>
+              <a class="btn btn--secondary" data-leta-recruit-sms href="#">
+                <svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-message" /></svg>Text to join
+              </a>
+              <a class="btn btn--ghost" data-leta-recruit-call href="#">
+                <svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-phone" /></svg>Call
+              </a>
             </div>
-          </fieldset>
+            <ul class="cluster cluster--lg text-sm text-soft" role="list" aria-label="What to expect">
+              <li class="cluster cluster--sm"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-clock" /></svg>About 8 minutes · 6 short steps</li>
+              <li class="cluster cluster--sm"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-mail" /></svg>We reply <span data-leta-response-time>within 1–2 business days</span></li>
+              <li class="cluster cluster--sm">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-headset" /></svg>Questions?
+                <button type="button" class="btn btn--link" data-leta-open-chat>Live chat</button>
+              </li>
+            </ul>
           </div>
-
-          <div class="onboard-step" data-step="4" data-step-title="Contractor basics" hidden>
-          <fieldset class="leta-form__section">
-            <legend class="leta-form__section-title">Independent contractor basics</legend>
-            <p class="leta-form__section-hint">1099 means you handle taxes, schedule, and business insurance — we don’t withhold or guarantee hours.</p>
-            <div class="leta-form__grid">
-              <div class="leta-form__field leta-form__field--full">
-                <label class="leta-form__check">
-                  <input type="checkbox" name="contractor_1099_ack" value="Yes" required />
-                  <span>
-                    I understand Leta techs are <strong>1099 independent contractors</strong>, not W-2 employees. I am responsible for
-                    my own taxes, equipment, and deciding which offers to accept.
-                  </span>
-                </label>
-              </div>
-              <div class="leta-form__field">
-                <label for="insurance_status">General liability insurance</label>
-                <select id="insurance_status" name="insurance_status" required>
-                  <option value="">Select…</option>
-                  <option value="I have GL insurance now">I have GL insurance now</option>
-                  <option value="Will obtain before first job">Will obtain before first paid job</option>
-                  <option value="Need guidance">Need guidance on what to get</option>
-                </select>
-                <p class="leta-form__hint">Often required before your first dispatch. We can share expectations if you advance.</p>
-              </div>
-              <div class="leta-form__field">
-                <label for="prior_gig_work">Prior gig / contract field work?</label>
-                <select id="prior_gig_work" name="prior_gig_work" required>
-                  <option value="">Select…</option>
-                  <option value="Yes">Yes</option>
-                  <option value="No">No — new to gig field work</option>
-                </select>
-              </div>
-              <div class="leta-form__field leta-form__field--full" id="prior-gig-detail-wrap" hidden>
-                <label for="prior_gig_detail">Where or what kind of gig work?</label>
-                <input id="prior_gig_detail" name="prior_gig_detail" type="text" maxlength="200" placeholder="e.g. Geek Squad agent, Field Nation, DoorDash, MSP subcontract…" />
-              </div>
-            </div>
-          </fieldset>
-          </div>
-
-          <div class="onboard-step" data-step="5" data-step-title="Fit &amp; motivation" hidden>
-          <fieldset class="leta-form__section">
-            <legend class="leta-form__section-title">Fit &amp; motivation</legend>
-            <p class="leta-form__section-hint">Short answers (at least a few sentences each) — we read these to gauge reliability and whether you’ll show up for real work.</p>
-            <div class="leta-form__grid">
-              <div class="leta-form__field leta-form__field--full">
-                <label for="why_leta">Why do you want to work with Leta?</label>
-                <textarea id="why_leta" name="why_leta" rows="3" required minlength="60" maxlength="1200" placeholder="What caught your eye about field IT in Georgia?"></textarea>
-              </div>
-              <div class="leta-form__field leta-form__field--full">
-                <label for="enjoy_helping">What do you enjoy about fixing tech for people?</label>
-                <textarea id="enjoy_helping" name="enjoy_helping" rows="3" required minlength="60" maxlength="1200"></textarea>
-              </div>
-              <div class="leta-form__field leta-form__field--full">
-                <label for="proud_job">Describe a job or project you’re proud of</label>
-                <textarea id="proud_job" name="proud_job" rows="3" required minlength="60" maxlength="1200" placeholder="School project, side hustle, internship, help desk win — anything real."></textarea>
-              </div>
-              <div class="leta-form__field leta-form__field--full">
-                <label for="tough_customer">A customer is frustrated on-site. What do you do?</label>
-                <textarea id="tough_customer" name="tough_customer" rows="3" required minlength="60" maxlength="1200"></textarea>
-              </div>
-              <div class="leta-form__field leta-form__field--full">
-                <label for="additional_notes">Anything else we should know? <span class="leta-form__optional">(optional)</span></label>
-                <textarea id="additional_notes" name="additional_notes" rows="2" maxlength="1200" placeholder="Schedule limits, languages, referrals…"></textarea>
-              </div>
-              <div class="leta-form__field leta-form__field--full">
-                <label class="leta-form__check">
-                  <input type="checkbox" name="background_check_consent" value="Yes" required />
-                  <span>
-                    If selected, I consent to identity verification and a background check (criminal history, driving record where
-                    applicable) consistent with field work on customer premises.
-                  </span>
-                </label>
-              </div>
-              <div class="leta-form__field leta-form__field--full">
-                <label class="leta-form__check">
-                  <input type="checkbox" name="info_accurate" value="Yes" required />
-                  <span>I confirm the information above is accurate to the best of my knowledge.</span>
-                </label>
-              </div>
-            </div>
-          </fieldset>
-
-          </div>
-
-          <div class="onboard-wizard-nav" id="onboard-wizard-nav">
-            <button type="button" class="btn btn-secondary onboard-wizard-nav__back" id="onboard-back" hidden>
-              Back
-            </button>
-            <button type="button" class="btn btn-primary onboard-wizard-nav__next" id="onboard-next">
-              Next
-            </button>
-            <button type="submit" class="btn btn-primary onboard-wizard-nav__submit" id="onboard-submit" hidden>
-              Submit application
-            </button>
-          </div>
-          <p class="leta-form__fine onboard-wizard-fine" id="onboard-fine" hidden>
-            By submitting, you agree we may contact you at the email and phone provided about your application and Leta
-            onboarding. We don’t sell your information. This is not a job offer or guarantee of work.
-          </p>
-        </form>
+        </div>
       </section>
 
-      <section class="section-block" aria-labelledby="after-apply-heading">
-        <header class="section-head">
-          <p class="eyebrow eyebrow--section">What’s next</p>
-          <h2 id="after-apply-heading">After you apply</h2>
-          <p class="section-deck">
-            We review applications in batches. Strong fits get a short video or phone screen, then background check and insurance
-            verification before activation. Read <a href="technicians.html">how offers and close-out work</a> and our
-            <a href="trust.html">trust &amp; vetting</a> approach so you know what “going live” means.
-          </p>
-        </header>
+      <section class="section section--alt" id="tech-onboarding-form" aria-labelledby="tech-form-heading">
+        <div class="container container--narrow">
+          <div class="section-head">
+            <p class="eyebrow">Application</p>
+            <h2 id="tech-form-heading">Tell us about you</h2>
+            <p class="lede">
+              Answer honestly; we use this for initial screening. Everything is required unless it says optional. Use
+              <strong>Next</strong> to move through six short sections. If we move forward, we'll ask for ID verification, insurance proof and a
+              background check separately.
+            </p>
+          </div>
+
+          <div class="card card--pad-lg stack" id="onboard-wizard-card">
+            <div class="stack stack--sm">
+              <p class="fw-700" id="onboard-progress-text" aria-live="polite">Step 1 of 6 · You &amp; contact</p>
+              <ol class="wizard-steps" id="onboard-steps" aria-label="Application progress">
+                <li class="is-active" data-step="0">You &amp; contact</li>
+                <li data-step="1">Field readiness</li>
+                <li data-step="2">Skills</li>
+                <li data-step="3">Marketplace profile</li>
+                <li data-step="4">Contractor basics</li>
+                <li data-step="5">Fit &amp; motivation</li>
+              </ol>
+            </div>
+
+            <p id="tech-form-status" class="form-status" hidden role="status"></p>
+
+            <form
+              id="leta-tech-onboarding-form"
+              class="form"
+              name="tech-onboarding"
+              method="POST"
+              action="/"
+              data-netlify="true"
+              netlify-honeypot="bot-field"
+            >
+              <input type="hidden" name="form-name" value="tech-onboarding" />
+              <p class="honeypot" aria-hidden="true">
+                <label>Don't fill this out: <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
+              </p>
+
+              <!-- Step 1 -->
+              <div class="onboard-step is-active" data-step="0" data-step-title="You &amp; contact">
+                <fieldset class="fieldset">
+                  <legend>You &amp; contact</legend>
+                  <p class="field__help">Legal name for payouts and background checks later.</p>
+                  <div class="form-grid">
+                    <div class="field">
+                      <label class="field__label" for="legal_first_name">Legal first name</label>
+                      <input class="input" id="legal_first_name" name="legal_first_name" type="text" autocomplete="given-name" required maxlength="80" />
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="legal_last_name">Legal last name</label>
+                      <input class="input" id="legal_last_name" name="legal_last_name" type="text" autocomplete="family-name" required maxlength="80" />
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="preferred_name">Preferred name <span class="field__optional">(optional)</span></label>
+                      <input class="input" id="preferred_name" name="preferred_name" type="text" autocomplete="nickname" maxlength="80" />
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="email">Email</label>
+                      <input class="input" id="email" name="email" type="email" autocomplete="email" required maxlength="160" />
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="phone">Mobile phone</label>
+                      <input
+                        class="input"
+                        id="phone"
+                        name="phone"
+                        type="tel"
+                        autocomplete="tel"
+                        required
+                        maxlength="24"
+                        minlength="10"
+                        pattern="[\d\s().+\-]{10,}"
+                        placeholder="(434) 555-0100"
+                        aria-describedby="phone-help"
+                      />
+                      <p class="field__help" id="phone-help">We text dispatch updates, so use a number you answer.</p>
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="birth_year">Year born</label>
+                      <select class="select" id="birth_year" name="birth_year" required aria-describedby="birth-help">
+                        <option value="">Select…</option>
+                      </select>
+                      <p class="field__help" id="birth-help">You must be 18+ to work on customer sites.</p>
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="city">City</label>
+                      <input class="input" id="city" name="city" type="text" autocomplete="address-level2" required maxlength="80" />
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="state">State</label>
+                      <select class="select" id="state" name="state" required autocomplete="address-level1">
+                        <option value="">Select…</option>
+                        <option value="VA">Virginia</option>
+                        <option value="MD">Maryland</option>
+                        <option value="DC">District of Columbia</option>
+                        <option value="GA">Georgia</option>
+                        <option value="NC">North Carolina</option>
+                        <option value="WV">West Virginia</option>
+                        <option value="TN">Tennessee</option>
+                        <option value="SC">South Carolina</option>
+                        <option value="AL">Alabama</option>
+                        <option value="FL">Florida</option>
+                        <option value="other">Other state</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="zip">ZIP code</label>
+                      <input class="input" id="zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" required maxlength="10" pattern="[0-9]{5}(-[0-9]{4})?" />
+                    </div>
+                    <div class="field field--full">
+                      <label class="check">
+                        <input type="checkbox" name="work_authorized" value="Yes" required />
+                        <span>I am legally authorized to work in the United States as an independent contractor.</span>
+                      </label>
+                    </div>
+                  </div>
+                </fieldset>
+              </div>
+
+              <!-- Step 2 -->
+              <div class="onboard-step" data-step="1" data-step-title="Field readiness" hidden>
+                <fieldset class="fieldset">
+                  <legend>Field readiness</legend>
+                  <p class="field__help">
+                    Can you reliably get to jobs and work on site? Vehicle, license and smartphone must be <strong>Yes</strong> to qualify.
+                  </p>
+                  <div class="form-grid">
+                    <div class="field">
+                      <label class="field__label" for="vehicle_reliable">Reliable vehicle for local travel</label>
+                      <select class="select" id="vehicle_reliable" name="vehicle_reliable" required>
+                        <option value="">Select…</option>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="drivers_license_valid">Valid driver's license</label>
+                      <select class="select" id="drivers_license_valid" name="drivers_license_valid" required>
+                        <option value="">Select…</option>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="smartphone">Smartphone with mobile data</label>
+                      <select class="select" id="smartphone" name="smartphone" required>
+                        <option value="">Select…</option>
+                        <option value="Yes">Yes, for offers, navigation and close-out</option>
+                        <option value="No">No</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="home_metro">Primary area</label>
+                      <select class="select" id="home_metro" name="home_metro" required>
+                        <option value="">Select…</option>
+                        <optgroup label="Central &amp; Southwest Virginia">
+                          <option value="Lynchburg area">Lynchburg area</option>
+                          <option value="Roanoke area">Roanoke area</option>
+                          <option value="Charlottesville area">Charlottesville area</option>
+                          <option value="Danville area">Danville area</option>
+                          <option value="Blacksburg / New River Valley area">Blacksburg / New River Valley</option>
+                          <option value="Harrisonburg / Shenandoah Valley area">Harrisonburg / Shenandoah Valley</option>
+                        </optgroup>
+                        <optgroup label="Richmond &amp; Hampton Roads">
+                          <option value="Richmond area">Richmond area</option>
+                          <option value="Hampton Roads area">Hampton Roads (Norfolk, Virginia Beach, Newport News)</option>
+                        </optgroup>
+                        <optgroup label="Northern Virginia, DC &amp; Maryland">
+                          <option value="Northern Virginia">Northern Virginia</option>
+                          <option value="Washington, DC">Washington, DC</option>
+                          <option value="Maryland">Maryland</option>
+                        </optgroup>
+                        <optgroup label="Georgia bench">
+                          <option value="Metro Atlanta">Metro Atlanta</option>
+                          <option value="Dalton area">Dalton</option>
+                          <option value="Bainbridge / Albany area">Bainbridge / Albany</option>
+                          <option value="Savannah / Brunswick area">Savannah / Brunswick</option>
+                          <option value="Augusta area">Augusta</option>
+                          <option value="Columbus area">Columbus</option>
+                          <option value="Macon / Warner Robins area">Macon / Warner Robins</option>
+                          <option value="Valdosta area">Valdosta</option>
+                          <option value="Tifton area">Tifton</option>
+                          <option value="Gainesville area">Gainesville</option>
+                          <option value="Athens area">Athens</option>
+                          <option value="Rome area">Rome</option>
+                          <option value="LaGrange / Newnan area">LaGrange / Newnan</option>
+                          <option value="Statesboro area">Statesboro</option>
+                          <option value="Other Georgia">Other Georgia (rural / between anchors)</option>
+                        </optgroup>
+                        <optgroup label="Elsewhere">
+                          <option value="Other Virginia">Other Virginia</option>
+                          <option value="Other area">Somewhere else (tell us in the notes)</option>
+                        </optgroup>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="travel_radius">Typical travel radius</label>
+                      <select class="select" id="travel_radius" name="travel_radius" required>
+                        <option value="">Select…</option>
+                        <option value="Up to 15 miles">Up to 15 miles</option>
+                        <option value="Up to 30 miles">Up to 30 miles</option>
+                        <option value="Up to 45 miles">Up to 45 miles</option>
+                        <option value="60+ miles">60+ miles if pay fits</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="hours_per_week">Hours per week when active</label>
+                      <select class="select" id="hours_per_week" name="hours_per_week" required>
+                        <option value="">Select…</option>
+                        <option value="Under 10">Under 10 (side gig)</option>
+                        <option value="10–20">10–20</option>
+                        <option value="20–30">20–30</option>
+                        <option value="30+">30+ (primary income goal)</option>
+                      </select>
+                    </div>
+                    <div class="field field--full">
+                      <span class="field__label" id="availability-label">When are you usually available?</span>
+                      <div class="check-group check-group--grid" role="group" aria-labelledby="availability-label" aria-describedby="availability-help">
+                        <label class="check"><input type="checkbox" name="availability" value="Weekday mornings" required /><span>Weekday mornings</span></label>
+                        <label class="check"><input type="checkbox" name="availability" value="Weekday afternoons" /><span>Weekday afternoons</span></label>
+                        <label class="check"><input type="checkbox" name="availability" value="Weekday evenings" /><span>Weekday evenings</span></label>
+                        <label class="check"><input type="checkbox" name="availability" value="Weekends" /><span>Weekends</span></label>
+                        <label class="check"><input type="checkbox" name="availability" value="Flexible / varies" /><span>Flexible / varies</span></label>
+                      </div>
+                      <p class="field__help" id="availability-help">Select all that apply. You decide when you're available for offers.</p>
+                    </div>
+                  </div>
+                </fieldset>
+              </div>
+
+              <!-- Step 3 -->
+              <div class="onboard-step" data-step="2" data-step-title="Skills" hidden>
+                <fieldset class="fieldset">
+                  <legend>Skills &amp; credentials</legend>
+                  <p class="field__help">Helps us route offers you can actually finish. School, certs and hustle all count.</p>
+                  <div class="form-grid">
+                    <div class="field">
+                      <label class="field__label" for="experience_years">Hands-on IT / repair experience</label>
+                      <select class="select" id="experience_years" name="experience_years" required>
+                        <option value="">Select…</option>
+                        <option value="Still learning (< 1 yr)">Still learning (&lt; 1 yr)</option>
+                        <option value="1–2 years">1–2 years</option>
+                        <option value="3–5 years">3–5 years</option>
+                        <option value="5+ years">5+ years</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="education">Highest relevant education</label>
+                      <select class="select" id="education" name="education" required>
+                        <option value="">Select…</option>
+                        <option value="In high school">In high school</option>
+                        <option value="High school / GED">High school / GED</option>
+                        <option value="Some college">Some college</option>
+                        <option value="Associate degree">Associate degree</option>
+                        <option value="Bachelor or higher">Bachelor's or higher</option>
+                        <option value="Trade / bootcamp">Trade school or bootcamp</option>
+                        <option value="Self-taught">Self-taught, no formal degree</option>
+                      </select>
+                    </div>
+                    <div class="field field--full">
+                      <span class="field__label" id="skills-label">What are you comfortable doing on site?</span>
+                      <div class="check-group check-group--grid" role="group" aria-labelledby="skills-label">
+                        <label class="check"><input type="checkbox" name="skills" value="PC / Mac repair" required /><span>PC / Mac repair &amp; troubleshooting</span></label>
+                        <label class="check"><input type="checkbox" name="skills" value="Networking / Wi-Fi" /><span>Networking / Wi-Fi</span></label>
+                        <label class="check"><input type="checkbox" name="skills" value="Printers / peripherals" /><span>Printers &amp; peripherals</span></label>
+                        <label class="check"><input type="checkbox" name="skills" value="POS / retail systems" /><span>POS / retail systems</span></label>
+                        <label class="check"><input type="checkbox" name="skills" value="AV / displays" /><span>AV / displays / conference rooms</span></label>
+                        <label class="check"><input type="checkbox" name="skills" value="Cable / rack / patch" /><span>Cable management / patch panels</span></label>
+                        <label class="check"><input type="checkbox" name="skills" value="Smart home / IoT" /><span>Smart home / IoT</span></label>
+                        <label class="check"><input type="checkbox" name="skills" value="Other" id="skill-other-cb" /><span>Other (describe below)</span></label>
+                      </div>
+                    </div>
+                    <div class="field field--full" id="skills-other-wrap" hidden>
+                      <label class="field__label" for="skills_other">Describe other skills</label>
+                      <input class="input" id="skills_other" name="skills_other" type="text" maxlength="240" placeholder="e.g. low-voltage, access control, soldering…" />
+                    </div>
+                    <div class="field field--full">
+                      <span class="field__label" id="certs-label">Certifications</span>
+                      <p class="field__help" id="certs-help">Select at least one. "None yet" is fine if you're still building credentials.</p>
+                      <div class="check-group check-group--grid" role="group" aria-labelledby="certs-label" aria-describedby="certs-help">
+                        <label class="check"><input type="checkbox" name="certifications" value="CompTIA A+" required /><span>CompTIA A+</span></label>
+                        <label class="check"><input type="checkbox" name="certifications" value="CompTIA Network+" /><span>CompTIA Network+</span></label>
+                        <label class="check"><input type="checkbox" name="certifications" value="CompTIA Security+" /><span>CompTIA Security+</span></label>
+                        <label class="check"><input type="checkbox" name="certifications" value="Apple ACMT / ACiT" /><span>Apple ACMT / ACiT</span></label>
+                        <label class="check"><input type="checkbox" name="certifications" value="Microsoft / vendor" /><span>Microsoft or other vendor cert</span></label>
+                        <label class="check"><input type="checkbox" name="certifications" value="None yet" /><span>None yet, still learning</span></label>
+                      </div>
+                    </div>
+                    <div class="field field--full">
+                      <label class="field__label" for="tools_summary">Tools you typically carry <span class="field__optional">(optional)</span></label>
+                      <input class="input" id="tools_summary" name="tools_summary" type="text" maxlength="240" placeholder="e.g. laptop, Wi-Fi analyzer, labeler, basic hand tools…" />
+                    </div>
+                    <div class="field field--full">
+                      <label class="field__label" for="portfolio_url">LinkedIn or portfolio URL <span class="field__optional">(optional)</span></label>
+                      <input class="input" id="portfolio_url" name="portfolio_url" type="url" inputmode="url" maxlength="300" placeholder="https://…" />
+                    </div>
+                  </div>
+                </fieldset>
+              </div>
+
+              <!-- Step 4 -->
+              <div class="onboard-step" data-step="3" data-step-title="Marketplace profile" hidden>
+                <fieldset class="fieldset">
+                  <legend>Your marketplace profile</legend>
+                  <p class="field__help">Clients and Leta dispatchers see this when matching work. You can edit it anytime from your Leta profile.</p>
+                  <div class="form-grid">
+                    <div class="field field--full">
+                      <label class="field__label" for="profile_headline">Profile headline</label>
+                      <input class="input" id="profile_headline" name="profile_headline" type="text" required maxlength="80" placeholder="e.g. Central Virginia POS and networking" aria-describedby="headline-help" />
+                      <p class="field__help" id="headline-help">The one line people scan first.</p>
+                    </div>
+                    <div class="field field--full">
+                      <label class="field__label" for="profile_pitch">Profile pitch</label>
+                      <textarea class="textarea" id="profile_pitch" name="profile_pitch" rows="4" required minlength="80" maxlength="1200" placeholder="Tools, brands, schedule, what jobs you want…" aria-describedby="pitch-help"></textarea>
+                      <p class="field__help" id="pitch-help">A few sentences, like a freelancer profile overview.</p>
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="skill_level_self">Overall field IT level</label>
+                      <select class="select" id="skill_level_self" name="skill_level_self" required>
+                        <option value="">Select…</option>
+                        <option value="Tier 1: Junior Tech">Tier 1: Junior Tech (entry level, no experience needed)</option>
+                        <option value="Tier 2: Field Tech">Tier 2: Field Tech (mid level, certified or proven)</option>
+                        <option value="Tier 3: Senior Specialist">Tier 3: Senior Specialist (advanced, specialized)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="min_payout_per_job">Minimum pay per job</label>
+                      <select class="select" id="min_payout_per_job" name="min_payout_per_job" required>
+                        <option value="">Select…</option>
+                        <option value="Any">Any, building experience</option>
+                        <option value="$75+">$75+</option>
+                        <option value="$100+">$100+</option>
+                        <option value="$125+">$125+</option>
+                        <option value="$150+">$150+</option>
+                        <option value="$200+">$200+ specialist / travel</option>
+                      </select>
+                    </div>
+                    <div class="field field--full">
+                      <span class="field__label" id="work-pref-label">Types of work you want</span>
+                      <div class="check-group check-group--grid" role="group" aria-labelledby="work-pref-label">
+                        <label class="check"><input type="checkbox" name="work_preferences" value="Quick break-fix" required /><span>Quick break-fix</span></label>
+                        <label class="check"><input type="checkbox" name="work_preferences" value="Multi-hour projects" /><span>Multi-hour projects</span></label>
+                        <label class="check"><input type="checkbox" name="work_preferences" value="Partner dispatch jobs" /><span>Partner dispatch jobs</span></label>
+                        <label class="check"><input type="checkbox" name="work_preferences" value="Premium travel 60+ mi" /><span>Premium travel (60+ mi)</span></label>
+                      </div>
+                    </div>
+                  </div>
+                </fieldset>
+              </div>
+
+              <!-- Step 5 -->
+              <div class="onboard-step" data-step="4" data-step-title="Contractor basics" hidden>
+                <fieldset class="fieldset">
+                  <legend>Independent contractor basics</legend>
+                  <p class="field__help">1099 means you handle your own taxes, schedule and business insurance. Leta doesn't withhold taxes or guarantee hours.</p>
+                  <div class="form-grid">
+                    <div class="field field--full">
+                      <label class="check">
+                        <input type="checkbox" name="contractor_1099_ack" value="Yes" required />
+                        <span>
+                          I understand Leta network techs are <strong>1099 independent contractors</strong>, not W-2 employees. I am responsible for my
+                          own taxes, equipment, and deciding which offers to accept.
+                        </span>
+                      </label>
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="insurance_status">General liability insurance</label>
+                      <select class="select" id="insurance_status" name="insurance_status" required aria-describedby="insurance-help">
+                        <option value="">Select…</option>
+                        <option value="I have GL insurance now">I have GL insurance now</option>
+                        <option value="Will obtain before first job">Will obtain before first paid job</option>
+                        <option value="Need guidance">Need guidance on what to get</option>
+                      </select>
+                      <p class="field__help" id="insurance-help">Often required before your first dispatch. We'll share expectations if you advance.</p>
+                    </div>
+                    <div class="field">
+                      <label class="field__label" for="prior_gig_work">Prior gig / contract field work?</label>
+                      <select class="select" id="prior_gig_work" name="prior_gig_work" required>
+                        <option value="">Select…</option>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No, new to gig field work</option>
+                      </select>
+                    </div>
+                    <div class="field field--full" id="prior-gig-detail-wrap" hidden>
+                      <label class="field__label" for="prior_gig_detail">Where or what kind of gig work?</label>
+                      <input class="input" id="prior_gig_detail" name="prior_gig_detail" type="text" maxlength="200" placeholder="e.g. Field Nation, WorkMarket, MSP subcontract, retail tech services…" />
+                    </div>
+                  </div>
+                </fieldset>
+              </div>
+
+              <!-- Step 6 -->
+              <div class="onboard-step" data-step="5" data-step-title="Fit &amp; motivation" hidden>
+                <fieldset class="fieldset">
+                  <legend>Fit &amp; motivation</legend>
+                  <p class="field__help">A few sentences each. We read these to gauge reliability and whether you'll show up for real work.</p>
+                  <div class="form-grid">
+                    <div class="field field--full">
+                      <label class="field__label" for="why_leta">Why do you want to work with Leta?</label>
+                      <textarea class="textarea" id="why_leta" name="why_leta" rows="3" required minlength="60" maxlength="1200" placeholder="What caught your eye about Leta and field IT work?"></textarea>
+                    </div>
+                    <div class="field field--full">
+                      <label class="field__label" for="enjoy_helping">What do you enjoy about fixing tech for people?</label>
+                      <textarea class="textarea" id="enjoy_helping" name="enjoy_helping" rows="3" required minlength="60" maxlength="1200"></textarea>
+                    </div>
+                    <div class="field field--full">
+                      <label class="field__label" for="proud_job">Describe a job or project you're proud of</label>
+                      <textarea class="textarea" id="proud_job" name="proud_job" rows="3" required minlength="60" maxlength="1200" placeholder="School project, side hustle, internship, help desk win: anything real."></textarea>
+                    </div>
+                    <div class="field field--full">
+                      <label class="field__label" for="tough_customer">A customer is frustrated on site. What do you do?</label>
+                      <textarea class="textarea" id="tough_customer" name="tough_customer" rows="3" required minlength="60" maxlength="1200"></textarea>
+                    </div>
+                    <div class="field field--full">
+                      <label class="field__label" for="additional_notes">Anything else we should know? <span class="field__optional">(optional)</span></label>
+                      <textarea class="textarea" id="additional_notes" name="additional_notes" rows="2" maxlength="1200" placeholder="Schedule limits, languages, referrals…"></textarea>
+                    </div>
+                    <div class="field field--full">
+                      <label class="check">
+                        <input type="checkbox" name="background_check_consent" value="Yes" required />
+                        <span>
+                          If selected, I consent to identity verification and a background check (criminal history, and driving record where applicable)
+                          consistent with field work on customer premises.
+                        </span>
+                      </label>
+                    </div>
+                    <div class="field field--full">
+                      <label class="check">
+                        <input type="checkbox" name="info_accurate" value="Yes" required />
+                        <span>I confirm the information above is accurate to the best of my knowledge.</span>
+                      </label>
+                    </div>
+                  </div>
+                </fieldset>
+              </div>
+
+              <div class="form-actions" id="onboard-wizard-nav">
+                <button type="button" class="btn btn--secondary" id="onboard-back" hidden>
+                  Back
+                </button>
+                <button type="button" class="btn btn--primary" id="onboard-next">
+                  Next
+                </button>
+                <button type="submit" class="btn btn--primary" id="onboard-submit" hidden>
+                  Submit application
+                </button>
+              </div>
+              <p class="text-xs text-muted" id="onboard-fine" hidden>
+                By submitting, you agree we may contact you at the email and phone provided about your application and Leta onboarding. We
+                don't sell your information. This is not a job offer or a guarantee of work. See our <a href="/privacy.html">privacy notice</a>.
+              </p>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="after-apply-heading">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow">What's next</p>
+            <h2 id="after-apply-heading">After you apply</h2>
+            <p class="lede">
+              We review applications in batches. Joining the network is optional: the job feed, launchpad and profit calculator stay free
+              whether or not you apply.
+            </p>
+          </div>
+          <ol class="steps">
+            <li class="steps__item">
+              <h3 class="steps__title">Review</h3>
+              <p class="steps__text">A person on the Leta team reads your answers and replies <span data-leta-response-time>within 1–2 business days</span>.</p>
+            </li>
+            <li class="steps__item">
+              <h3 class="steps__title">Short screen</h3>
+              <p class="steps__text">Strong fits get a quick phone or video call about skills, travel radius and the work you want.</p>
+            </li>
+            <li class="steps__item">
+              <h3 class="steps__title">Verification</h3>
+              <p class="steps__text">Identity, credentials and insurance where a client requires it, plus a background check with your consent.</p>
+            </li>
+            <li class="steps__item">
+              <h3 class="steps__title">Go active</h3>
+              <p class="steps__text">Accept the Leta-dispatched tickets that fit you, do the work, close it out and get paid per job.</p>
+            </li>
+          </ol>
+          <div class="cluster mt-8">
+            <a class="btn btn--secondary" href="/technicians.html">How Leta works for technicians</a>
+            <a class="btn btn--ghost" href="/trust.html">Trust &amp; vetting</a>
+          </div>
+        </div>
       </section>
     </main>
 
+    <!-- @partial:footer -->
     <footer class="site-footer">
-      <p><strong>Leta</strong>. IT field service on demand · Georgia first · © 2026</p>
-      <p class="footer-nav">
-        <a href="index.html">Home</a> · <a href="partners.html">Partners</a> · <a href="customers.html">Customers</a> ·
-        <a href="technicians.html">Technicians</a> · <a href="model.html">Model</a> · <a href="coverage.html">Coverage</a> ·
-        <a href="platform.html">Platform</a> · <a href="trust.html">Trust</a> · <a href="contact.html">Contact</a>
-      </p>
-      <p class="footer-contact">
-        <a data-leta-mailto-general href="mailto:hello@leta.repair" data-leta-email-general>hello@leta.repair</a>
-        · <a data-leta-mailto-support href="mailto:support@leta.repair" data-leta-email-support>support@leta.repair</a>
-        · <a data-leta-tel href="tel:+14702526681"><span data-leta-phone-display>(470) 252-6681</span></a>
-      </p>
+      <div class="container">
+        <div class="site-footer__top">
+          <div class="site-footer__brand">
+            <a class="brand" href="/" aria-label="Leta home">
+              <span class="brand__mark" aria-hidden="true"></span>
+              <span class="brand__word" aria-hidden="true">Leta<span class="brand__dot">.</span></span>
+            </a>
+            <p class="site-footer__tagline">
+              The launchpad for IT field technician work: one feed of opportunities, guided onboarding for every platform,
+              and honest math on every ticket. Plus on-demand field service when you just need it done.
+            </p>
+            <ul class="site-footer__contact">
+              <li>
+                <span class="cluster cluster--sm"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-pin"/></svg>HQ: Lynchburg, Virginia</span>
+              </li>
+              <li>
+                <a data-leta-mailto-general href="mailto:hello@leta.repair"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-mail"/></svg><span data-leta-email-general>hello@leta.repair</span></a>
+              </li>
+              <li>
+                <a data-leta-mailto-support href="mailto:support@leta.repair"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-headset"/></svg><span data-leta-email-support>support@leta.repair</span></a>
+              </li>
+              <li>
+                <a data-leta-tel href="tel:+14702526681"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-phone"/></svg><span data-leta-phone-display>(470) 252-6681</span></a>
+              </li>
+            </ul>
+          </div>
+          <nav class="site-footer__nav" aria-label="Footer">
+            <div class="footer-col">
+              <h2 class="footer-col__title">Company</h2>
+              <ul>
+                <li><a href="/about.html">About</a></li>
+                <li><a href="/coverage.html">Coverage</a></li>
+                <li><a href="/partners.html">Partners</a></li>
+                <li><a href="/trust.html">Trust &amp; safety</a></li>
+                <li><a href="/contact.html">Contact</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Technicians</h2>
+              <ul>
+                <li><a href="/technicians.html">For technicians</a></li>
+                <li><a href="/jobs.html">Find work</a></li>
+                <li><a href="/launchpad.html">Launchpad</a></li>
+                <li><a href="/calculator.html">Profit calculator</a></li>
+                <li><a href="/tech-onboarding.html">Join the Leta network</a></li>
+                <li><a href="/get-the-app.html">Get the app</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Clients</h2>
+              <ul>
+                <li><a href="/app/client/">Post a job</a></li>
+                <li><a href="/app/client/#import">Import jobs</a></li>
+                <li><a href="/clients.html#managed">Managed dispatch</a></li>
+                <li><a href="/pricing.html">Pricing</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Government</h2>
+              <ul>
+                <li><a href="/government.html">Opportunities hub</a></li>
+                <li><a href="/government.html#federal">SAM.gov guide</a></li>
+                <li><a href="/government.html#state">Virginia eVA</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Legal</h2>
+              <ul>
+                <li><a href="/terms.html">Terms</a></li>
+                <li><a href="/privacy.html">Privacy</a></li>
+                <li><a href="/sources.html">Data sources policy</a></li>
+              </ul>
+            </div>
+          </nav>
+        </div>
+        <div class="site-footer__bottom">
+          <p>&copy; <span data-year>2026</span> Leta Technologies LLC &middot; Lynchburg, Virginia</p>
+          <p>Platform names are trademarks of their owners. Leta is independent and not affiliated with or endorsed by them.</p>
+        </div>
+      </div>
     </footer>
+    <script src="/contact-config.js" defer></script>
+    <script src="/assets/js/site.js" defer></script>
+    <script type="module" src="/assets/js/auth-nav.js"></script>
+    <script src="/leta-ai-chat.js" defer></script>
+    <script src="/leta-chat-hub.js" defer></script>
+    <!-- @end:footer -->
 
     <script>
       (function () {
@@ -547,14 +746,7 @@
         }
       })();
     </script>
-    <script src="georgia-coverage-data.js" defer></script>
-    <script src="georgia-coverage-render.js" defer></script>
-    <script src="contact-config.js" defer></script>
-    <script src="leta-tawk-theme.js" defer></script>
-    <script src="leta-ai-chat.js" defer></script>
-    <script src="leta-live-chat.js" defer></script>
-    <script src="tech-onboarding-form.js" defer></script>
-    <script src="tech-onboarding-autofill.js" defer></script>
-    <script src="site.js" defer></script>
+    <script src="/tech-onboarding-form.js" defer></script>
+    <script src="/tech-onboarding-autofill.js" defer></script>
   </body>
 </html>

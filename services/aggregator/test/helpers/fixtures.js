@@ -13,6 +13,7 @@ export const fixtureJson = (name) => JSON.parse(fixtureText(name));
  */
 export function fakeHttp(routes) {
   const urls = [];
+  const streamHeaders = [];
   const resolve = (url) => {
     urls.push(url);
     for (const [match, handler] of routes) {
@@ -26,6 +27,7 @@ export function fakeHttp(routes) {
   };
   return {
     urls,
+    streamHeaders,
     get requests() {
       return urls.length;
     },
@@ -37,8 +39,8 @@ export function fakeHttp(routes) {
     },
     /** handler returns { status, headers?: object, chunks?: Uint8Array[] } */
     async stream(url, opts = {}) {
+      streamHeaders.push(opts.headers || {});
       const out = resolve(url);
-      urls.at(-1) && (fakeHttp.lastStreamHeaders = opts.headers || {});
       return { status: out.status ?? 200, headers: new Headers(out.headers || {}), body: out.chunks || [] };
     },
   };

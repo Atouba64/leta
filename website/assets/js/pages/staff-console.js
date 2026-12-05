@@ -330,7 +330,6 @@ function mountShell() {
     more.type = 'button';
     more.className = 'app-tab';
     more.setAttribute('aria-haspopup', 'dialog');
-    more.style.cssText = 'border:0;background:none;cursor:pointer;font:inherit';
     more.innerHTML = `${icon('i-more')}More`;
     more.addEventListener('click', openMoreSheet);
     bar.append(more);
@@ -1652,30 +1651,43 @@ function tosFlags(s) {
   const verified = toDate(s.lastVerified);
   if (!verified) flags.push('Never verified');
   else if (Date.now() - verified.getTime() > 180 * 864e5) flags.push('Terms not re-verified in 6+ months');
-  if (!s.access?.tosUrl && mode !== 'auto_ingest') flags.push('No terms URL recorded');
+  if (mode === 'auto_ingest' && !s.access?.tosUrl) flags.push('Auto-ingest with no terms URL recorded');
   return flags;
 }
 
 async function compliance({ view, m, alive }) {
   const canSupport = allowed('support.handle');
-  view.innerHTML = `${headerHtml(m)}
-    <section class="stack stack--sm" aria-labelledby="cp-tos"><h3 class="h4" id="cp-tos">Source terms review</h3>
-      <p class="text-sm text-soft">Leta only auto-ingests official APIs/feeds whose terms allow it; login-walled platforms stay launchpad-only and are never scraped.</p><div data-tos></div></section>
-    <section class="stack stack--sm mt-8" aria-labelledby="cp-tk"><h3 class="h4" id="cp-tk">Compliance tickets</h3><div data-tickets></div></section>`;
-  const tos = view.querySelector('[data-tos]');
   const flagged = SOURCES.map((s) => ({ s, flags: tosFlags(s) }));
-  flagged.sort((a, b) => b.flags.length - a.flags.length || String(a.s.name).localeCompare(String(b.s.name)));
-  tos.innerHTML = tableHtml(
-    [{ label: 'Source' }, { label: 'Mode' }, { label: 'Listings' }, { label: 'Automated access' }, { label: 'Terms' }, { label: 'Verified' }, { label: 'Review' }],
-    flagged.map(({ s, flags }) => `<tr><th scope="row" data-label="Source"><span class="fw-600">${esc(s.name)}</span>${s.access?.tosNotes ? `<div class="text-xs text-muted">${esc(truncate(s.access.tosNotes, 140))}</div>` : ''}</th>
-      ${td('Mode', modeBadge(s.access?.integrationMode))}
-      ${td('Listings', esc(String(s.access?.listingsVisibility || '—').replace(/_/g, ' ')))}
-      ${td('Automated access', esc(String(s.access?.tosAutomatedAccess || '—').replace(/_/g, ' ')))}
-      ${td('Terms', safeUrl(s.access?.tosUrl) ? `<a ${externalLinkAttrs(s.access.tosUrl)}>Terms ${icon('i-external', 'icon--sm')}</a>` : '<span class="text-muted">—</span>')}
-      ${td('Verified', esc(s.lastVerified || '—'))}
-      ${td('Review', flags.length ? flags.map((f) => `<span class="badge badge--warning">${esc(f)}</span>`).join(' ') : '<span class="badge badge--success">OK</span>')}</tr>`),
-    { empty: 'Registry is empty.', caption: 'Source terms' },
-  );
+  flagged.sort((a, b) => b.flags.length - a.flags.length || Number(b.s.access?.integrationMode === 'auto_ingest') - Number(a.s.access?.integrationMode === 'auto_ingest') || String(a.s.name).localeCompare(String(b.s.name)));
+  const nFlagged = flagged.filter((x) => x.flags.length).length;
+  let onlyFlagged = nFlagged > 0;
+  view.innerHTML = `${headerHtml(m)}
+    <section class="stack stack--sm" aria-labelledby="cp-tk"><h3 class="h4" id="cp-tk">Compliance tickets</h3><div data-tickets></div></section>
+    <section class="stack stack--sm mt-8" aria-labelledby="cp-tos"><div class="cluster cluster--between"><h3 class="h4" id="cp-tos">Source terms review</h3>
+        <div class="chip-group" role="group" aria-label="Show"><button type="button" class="chip chip--sm" data-only="1" aria-pressed="${onlyFlagged}">Needs review (${nFlagged})</button><button type="button" class="chip chip--sm" data-only="0" aria-pressed="${!onlyFlagged}">All sources (${flagged.length})</button></div></div>
+      <p class="text-sm text-soft">Leta only auto-ingests official APIs/feeds whose terms allow it; login-walled platforms stay launchpad-only and are never scraped.</p><div data-tos></div></section>`;
+  const tos = view.querySelector('[data-tos]');
+  const renderTos = () => {
+    tos.innerHTML = tableHtml(
+      [{ label: 'Source' }, { label: 'Mode' }, { label: 'Listings' }, { label: 'Automated access' }, { label: 'Terms' }, { label: 'Verified' }, { label: 'Review' }],
+      flagged.filter((x) => !onlyFlagged || x.flags.length).map(({ s, flags }) => `<tr><th scope="row" data-label="Source"><span class="fw-600">${esc(s.name)}</span>${s.access?.tosNotes ? `<div class="text-xs text-muted">${esc(truncate(s.access.tosNotes, 140))}</div>` : ''}</th>
+        ${td('Mode', modeBadge(s.access?.integrationMode))}
+        ${td('Listings', esc(String(s.access?.listingsVisibility || '—').replace(/_/g, ' ')))}
+        ${td('Automated access', esc(String(s.access?.tosAutomatedAccess || '—').replace(/_/g, ' ')))}
+        ${td('Terms', safeUrl(s.access?.tosUrl) ? `<a ${externalLinkAttrs(s.access.tosUrl)}>Terms ${icon('i-external', 'icon--sm')}</a>` : '<span class="text-muted">—</span>')}
+        ${td('Verified', `<span style="white-space:nowrap">${esc(s.lastVerified || '—')}</span>`)}
+        ${td('Review', flags.length ? `<span class="ops-flags">${flags.map((f) => `<span class="badge badge--warning ops-flag">${esc(f)}</span>`).join('')}</span>` : '<span class="badge badge--success">OK</span>')}</tr>`),
+      { empty: onlyFlagged ? 'Nothing needs review — every source’s terms are current.' : 'Registry is empty.', caption: 'Source terms' },
+    );
+  };
+  view.querySelector('[aria-labelledby="cp-tos"] .chip-group').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-only]');
+    if (!chip) return;
+    onlyFlagged = chip.dataset.only === '1';
+    $$('[data-only]', view).forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+    renderTos();
+  });
+  renderTos();
   await section(view.querySelector('[data-tickets]'), 'compliance tickets', async (el) => {
     // Rules: compliance.review staff may only list tickets filtered to category == 'compliance'.
     const tickets = await getDocs(col('support_tickets'), fb.where('category', '==', 'compliance'), fb.orderBy('updatedAt', 'desc'), fb.limit(100));

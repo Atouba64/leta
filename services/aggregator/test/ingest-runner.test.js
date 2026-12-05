@@ -387,6 +387,40 @@ describe('runIngest', () => {
     assert.equal(r2.summary.sources.bud.requests, 2, 'budget resets the next UTC day');
   });
 
+  test('per-run snapshot override, connector cursor persistence and 304 (notModified)', async () => {
+    let next = null;
+    const mixed = {
+      snapshot: false,
+      staleAfterDays: 45,
+      defaultDailyRequestBudget: null,
+      missingConfig: () => null,
+      seenCursor: [],
+      async fetch(ctx) {
+        mixed.seenCursor.push(ctx.cursor);
+        return next;
+      },
+    };
+    const h = harness({ sources: [src('mix', 'mix', { minIntervalMinutes: 1 })], connectors: { mix: mixed } });
+    next = { items: [item(1), item(2)], complete: true, snapshot: true, cursor: { csv: { etag: '"a"' } } };
+    await h.run();
+    assert.deepEqual(h.fake.get('ingest_state/mix').cursor, { csv: { etag: '"a"' } });
+
+    next = { items: [], notModified: true, complete: true, cursor: { csv: { etag: '"a"', day: 'x' } } };
+    h.advance(HOUR);
+    const r2 = await h.run();
+    assert.deepEqual(mixed.seenCursor[1], { csv: { etag: '"a"' } }, 'previous cursor handed to the connector');
+    assert.deepEqual([r2.summary.sources.mix.closed, r2.summary.sources.mix.unchanged], [0, 2], '304 never closes');
+    assert.equal(r2.summary.sources.mix.notModified, true);
+
+    next = { items: [item(1)], complete: true, snapshot: true };
+    h.advance(HOUR);
+    assert.equal((await h.run()).summary.sources.mix.closed, 1, 'snapshot run closes missing');
+
+    next = { items: [], complete: true }; // window run (connector default snapshot: false)
+    h.advance(HOUR);
+    assert.equal((await h.run()).summary.sources.mix.closed, 0, 'window run does not close');
+  });
+
   test('onCreatedJobs receives only newly created jobs; its failure does not fail the run', async () => {
     const gh = fakeConnector();
     gh.items = [item(1)];
