@@ -89,30 +89,51 @@ async function getEntitlements(db, uid) {
 }
 
 /**
- * Parked boosts just started (logic.pendingBoostPatch): give their purchase records in
- * entitlements/{uid}.addOns — written by the webhook as { until: null, pending: true } — the real end
- * date. Best effort, after the job write: the job doc is the source of truth for the boost.
- * @param {Map<string, string>} untilByJob jobId → featuredUntil (ISO)
+ * How a job write changed its boost, for syncBoostAddOns: the new featuredUntil when a parked boost
+ * just started (logic.pendingBoostPatch), null when a running one was just parked
+ * (logic.pauseBoostPatch), undefined when the boost wasn't touched.
  */
-async function stampStartedBoosts(db, uid, untilByJob) {
-  if (!uid || !untilByJob.size) return;
+function boostChange(patch) {
+  if (patch.boostPendingDays === null && patch.featuredUntil) return patch.featuredUntil;
+  if (patch.featured === false && Number(patch.boostPendingDays) > 0) return null;
+  return undefined;
+}
+
+/**
+ * Keep the boost purchase records in entitlements/{uid}.addOns in step with the job docs. Records of
+ * a boost that just started — { until: null, pending: true }, from the webhook or from a pause — get
+ * the real end date; records of a boost that was just paused go back to pending. Best effort, after
+ * the job write: the job doc is the source of truth for the boost.
+ * @param {Map<string, string|null>} changes jobId → featuredUntil (ISO) if started, null if paused
+ */
+async function syncBoostAddOns(db, uid, changes) {
+  if (!uid || !changes.size) return;
   const ref = db.doc(`entitlements/${uid}`);
+  const now = Date.now();
   try {
     await db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
       const addOns = snap.exists ? snap.data().addOns || [] : [];
       let changed = false;
       const next = addOns.map((a) => {
-        if (!a || a.plan !== 'boost' || !a.pending || !untilByJob.has(a.jobId)) return a;
-        changed = true;
-        const rest = { ...a };
-        delete rest.pending;
-        return { ...rest, until: untilByJob.get(a.jobId) };
+        if (!a || a.plan !== 'boost' || !changes.has(a.jobId)) return a;
+        const until = changes.get(a.jobId);
+        if (until && a.pending) {
+          changed = true;
+          const rest = { ...a };
+          delete rest.pending;
+          return { ...rest, until };
+        }
+        if (until === null && !a.pending && a.until && Date.parse(a.until) > now) {
+          changed = true;
+          return { ...a, until: null, pending: true };
+        }
+        return a;
       });
       if (changed) tx.update(ref, { addOns: next, updatedAt: FieldValue.serverTimestamp() });
     });
   } catch (err) {
-    console.error('stampStartedBoosts failed', uid, [...untilByJob.keys()], err);
+    console.error('syncBoostAddOns failed', uid, [...changes.keys()], err);
   }
 }
 
@@ -157,10 +178,16 @@ async function clientSaveJobs(ctx, request) {
   const posterName = profile.companyName || profile.displayName || null;
   const prepared = [];
   const errors = [];
+  const seenIds = new Set();
   jobs.forEach((draft, index) => {
     try {
       const job = logic.clientDraftToJob(core, draft, { uid: auth.uid, posterName });
-      prepared.push({ index, job, id: logic.clientJobId(core, auth.uid, draft, job) });
+      const id = logic.clientJobId(core, auth.uid, draft, job);
+      // Two rows for one doc (same id, or an import repeating an external id) would both read the
+      // same pre-write snapshot: the active-job count would be off and the last row would win silently.
+      if (seenIds.has(id)) throw new Error('This job is already in this batch (same id or external id). Only the first copy was saved.');
+      seenIds.add(id);
+      prepared.push({ index, job, id });
     } catch (err) {
       errors.push({ index, message: err.message });
     }
@@ -178,7 +205,7 @@ async function clientSaveJobs(ctx, request) {
     const snaps = await tx.getAll(...refs);
     const saved = [];
     const skipped = [];
-    const startedBoosts = new Map();
+    const boostChanges = new Map();
     let activeCount = startActiveCount;
 
     prepared.forEach((p, i) => {
@@ -208,8 +235,11 @@ async function clientSaveJobs(ctx, request) {
       const job = { ...p.job, id: ref.id, status };
       job.contentHash = core.contentHash(job);
       // Auto-approved straight to 'open': a boost bought while the job was in review starts now.
-      const boost = status === 'open' && existing ? logic.pendingBoostPatch(existing, now) : {};
-      if (boost.featuredUntil) startedBoosts.set(ref.id, boost.featuredUntil);
+      // A live job edited back into review or to a draft: its running boost pauses until it is open again.
+      let boost = {};
+      if (existing) boost = status === 'open' ? logic.pendingBoostPatch(existing, now) : logic.pauseBoostPatch(existing, now);
+      const change = boostChange(boost);
+      if (change !== undefined) boostChanges.set(ref.id, change);
       tx.set(ref, {
         ...job,
         postedAt: status === 'open' ? nowIso : existing?.postedAt || job.postedAt,
@@ -224,10 +254,10 @@ async function clientSaveJobs(ctx, request) {
       });
       saved.push({ index: p.index, id: ref.id, status });
     });
-    return { saved, skipped, startedBoosts };
+    return { saved, skipped, boostChanges };
   });
 
-  await stampStartedBoosts(db, auth.uid, outcome.startedBoosts);
+  await syncBoostAddOns(db, auth.uid, outcome.boostChanges);
   return { saved: outcome.saved, errors: [...errors, ...outcome.skipped] };
 }
 
@@ -236,7 +266,16 @@ async function clientJobAction(ctx, request) {
   const auth = requireAuth(request);
   const { id, action } = request.data || {};
   if (!validDocId(id)) throw badRequest('A valid job id is required.');
-  assertNotSuspended(await userProfile(db, auth.uid));
+  // Same caller gate as clientSaveJobs, for every action. Jobs a staffer posted are owned by their uid,
+  // so without it a deactivated staffer — stale staff token (isStaffPoster → requireStaff refuses it)
+  // or the staff_inactive token they get on their next sign-in — could still close, reopen or delete them.
+  const profile = await userProfile(db, auth.uid);
+  assertNotSuspended(profile);
+  const role = await appRole(db, auth, profile);
+  const staffPoster = await isStaffPoster(ctx, request);
+  if (role !== 'customer' && !staffPoster) {
+    throw new HttpsError('permission-denied', 'Only client accounts can manage jobs.');
+  }
   const ref = db.doc(`jobs/${id}`);
   const now = new Date();
 
@@ -269,7 +308,6 @@ async function clientJobAction(ctx, request) {
         throw new HttpsError('failed-precondition', "This job's closing date has passed. Edit the job and pick a new date before publishing it again.");
       }
       // Same staff/plan treatment as clientSaveJobs.
-      const staffPoster = await isStaffPoster(ctx, request);
       const limit = activeJobLimit(core, staffPoster, staffPoster ? null : await getEntitlements(db, auth.uid));
       if (Number.isFinite(limit) && (await activeJobCount(db, auth.uid)) >= limit) {
         throw new HttpsError('resource-exhausted', limitMessage(limit));
@@ -277,13 +315,15 @@ async function clientJobAction(ctx, request) {
     }
     const patch = { status, updatedAt: FieldValue.serverTimestamp() };
     if (goesActive) patch.closedReason = null; // e.g. 'expired' from housekeeping no longer applies
+    // Going open starts a parked boost; closing a live job pauses its running boost.
     if (status === 'open') Object.assign(patch, { postedAt: now.toISOString() }, logic.pendingBoostPatch(job, now));
+    else Object.assign(patch, logic.pauseBoostPatch(job, now));
     if (status === 'pending_review') patch.submittedAt = now.toISOString();
     tx.update(ref, patch);
-    return { status, boostUntil: patch.boostPendingDays === null ? patch.featuredUntil : null };
+    return { status, boost: boostChange(patch) };
   });
 
-  if (result.boostUntil) await stampStartedBoosts(db, auth.uid, new Map([[id, result.boostUntil]]));
+  if (result.boost !== undefined) await syncBoostAddOns(db, auth.uid, new Map([[id, result.boost]]));
   return { id, status: result.status };
 }
 
@@ -417,7 +457,8 @@ async function staffModerateJob(ctx, request) {
   const { id, action, reason } = request.data || {};
   if (!validDocId(id)) throw badRequest('A valid job id is required.');
   const ref = db.doc(`jobs/${id}`);
-  // Transaction: approving starts a boost the Stripe webhook may be parking on this job right now.
+  // Transaction: approving starts a boost the Stripe webhook may be parking on this job right now
+  // (and rejecting/closing a live job pauses the boost it is running).
   const { job, patch } = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new HttpsError('not-found', 'Job not found.');
@@ -431,9 +472,8 @@ async function staffModerateJob(ctx, request) {
     tx.update(ref, { ...next, updatedAt: FieldValue.serverTimestamp() });
     return { job: current, patch: next };
   });
-  if (patch.boostPendingDays === null && job.clientId) {
-    await stampStartedBoosts(db, job.clientId, new Map([[id, patch.featuredUntil]]));
-  }
+  const boost = boostChange(patch);
+  if (boost !== undefined && job.clientId) await syncBoostAddOns(db, job.clientId, new Map([[id, boost]]));
   await audit(db, { actorId: auth.uid, actorTitle: staff.title, action: `job.${action}`, target: id, details: { reason: patch.moderation.reason, from: job.status } });
 
   if (job.clientId && action === 'approve') {
@@ -496,6 +536,8 @@ function staffClaims(core, title) {
 /**
  * Take over an Auth account Leta didn't create: random password nobody knows, every non-password
  * provider (Google, phone…) and second factor removed, email marked unverified, refresh tokens revoked.
+ * Must run *before* staff claims are set. Exported for scripts/staff/bootstrap-founder.mjs, which has
+ * the same "existing account" case. `admin` is a firebase-admin namespace (needs admin.auth()).
  */
 async function resetForeignCredentials(admin, user, displayName) {
   const providers = [...new Set((user.providerData || []).map((p) => p.providerId).filter((p) => p && p !== 'password'))];
@@ -537,7 +579,7 @@ async function staffInvite(ctx, request) {
     // Existing staff (active or not, including yourself) change title/status only through staffUpdate,
     // which enforces the no-self-change, title-ceiling and last-active-founder guards.
     if ((await db.doc(`staff/${user.uid}`).get()).exists) {
-      throw new HttpsError('already-exists', 'That email is already a Leta staff account. Change its title or status from Staff & titles instead (staffUpdate).');
+      throw new HttpsError('already-exists', 'That email is already a Leta staff account. Change its title or status in Staff & titles instead.');
     }
     // Leta didn't create this account, and signup doesn't prove ownership of the address, so whoever
     // did may hold its password or a linked provider. Wipe every credential and revoke sessions
@@ -724,7 +766,10 @@ async function applyOneOffPurchase(ctx, session) {
       const job = jobSnap.exists ? jobSnap.data() : null;
       if (job && job.clientId === uid) {
         if (job.status === 'open') {
-          tx.update(jobRef, { featured: true, featuredUntil: addOn.until, updatedAt: FieldValue.serverTimestamp() });
+          // Live: the paid days start now, or are added to a boost that is still running.
+          const { featuredUntil } = logic.pendingBoostPatch({ boostPendingDays: days, featured: job.featured, featuredUntil: job.featuredUntil });
+          addOn = { ...addOn, until: featuredUntil };
+          tx.update(jobRef, { featured: true, featuredUntil, updatedAt: FieldValue.serverTimestamp() });
         } else {
           // Not live yet (in review, rejected, closed…): park the paid days; they start when the job
           // goes open (logic.pendingBoostPatch on approve / publish / reopen / auto-approve).
@@ -832,7 +877,8 @@ async function syncUserRoleClaims(ctx, event) {
 
 async function housekeeping(ctx) {
   const { db } = ctx;
-  const nowIso = new Date().toISOString();
+  const now = new Date();
+  const nowIso = now.toISOString();
   let unfeatured = 0;
   let expired = 0;
   // Range filters only match string values, so jobs without an expiry are never touched.
@@ -840,9 +886,21 @@ async function housekeeping(ctx) {
   const featured = await db.collection('jobs').where('featured', '==', true).where('featuredUntil', '<', nowIso).limit(200).get();
   const expiring = await db.collection('jobs').where('status', '==', 'open').where('expiresAt', '<', nowIso).limit(200).get();
   const batch = db.batch();
+  const pausedByClient = new Map(); // clientId → Map(jobId → null), for syncBoostAddOns
   featured.forEach((d) => { batch.update(d.ref, { featured: false, updatedAt: FieldValue.serverTimestamp() }); unfeatured += 1; });
-  expiring.forEach((d) => { batch.update(d.ref, { status: 'closed', closedReason: 'expired', updatedAt: FieldValue.serverTimestamp() }); expired += 1; });
+  expiring.forEach((d) => {
+    // Closing a live job pauses its running boost (logic.pauseBoostPatch); a reopen restarts the rest.
+    const job = d.data();
+    const pause = logic.pauseBoostPatch(job, now);
+    batch.update(d.ref, { status: 'closed', closedReason: 'expired', ...pause, updatedAt: FieldValue.serverTimestamp() });
+    if (pause.boostPendingDays && job.clientId) {
+      if (!pausedByClient.has(job.clientId)) pausedByClient.set(job.clientId, new Map());
+      pausedByClient.get(job.clientId).set(d.id, null);
+    }
+    expired += 1;
+  });
   if (unfeatured || expired) await batch.commit();
+  for (const [uid, changes] of pausedByClient) await syncBoostAddOns(db, uid, changes);
   return { unfeatured, expired };
 }
 
@@ -856,6 +914,7 @@ module.exports = {
   handleStripeEvent,
   housekeeping,
   requireStaff,
+  resetForeignCredentials,
   staffInvite,
   staffModerateJob,
   staffPublishJob,

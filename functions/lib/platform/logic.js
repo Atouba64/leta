@@ -104,7 +104,8 @@ function isPastExpiry(job, now = new Date()) {
 
 /**
  * A boost paid for while the job wasn't live (in review, rejected, closed…) is parked on the job as
- * `boostPendingDays` by the Stripe webhook, so the paid days only start once techs can see the job.
+ * `boostPendingDays` by the Stripe webhook, so the paid days only start once techs can see the job
+ * (pauseBoostPatch parks the rest of a running boost the same way when a live job is taken down).
  * Call this whenever a job becomes 'open': returns the fields that start the boost (extending one
  * that is still running), or {} when nothing is pending.
  */
@@ -114,6 +115,22 @@ function pendingBoostPatch(job, now = new Date()) {
   const running = job.featured ? Date.parse(job.featuredUntil) : NaN;
   const from = Number.isFinite(running) && running > now.getTime() ? running : now.getTime();
   return { featured: true, featuredUntil: new Date(from + days * 864e5).toISOString(), boostPendingDays: null };
+}
+
+/**
+ * The other half of pendingBoostPatch: boost time only counts while techs can see the job. Call this
+ * whenever an 'open' job leaves 'open' (edited back into review or to a draft, rejected, closed,
+ * expired): the time left on a running boost is parked again as (fractional) `boostPendingDays`, on
+ * top of anything already parked, and restarts in full when the job next goes open. Returns {} when
+ * the job isn't open or no timed boost is running.
+ */
+function pauseBoostPatch(job, now = new Date()) {
+  if (job?.status !== 'open' || !job.featured) return {};
+  const until = Date.parse(job.featuredUntil);
+  if (!Number.isFinite(until) || until <= now.getTime()) return {};
+  const parked = Number(job.boostPendingDays);
+  const days = (Number.isFinite(parked) && parked > 0 ? parked : 0) + (until - now.getTime()) / 864e5;
+  return { featured: false, featuredUntil: null, boostPendingDays: days };
 }
 
 /** Status a client action leads to, or throws with a user-facing message. */
@@ -185,10 +202,11 @@ function moderationPatch(action, job, { now = new Date(), actorUid, reason = '' 
       return { status: 'open', postedAt: now.toISOString(), closedReason: null, ...pendingBoostPatch(job, now), moderation };
     case 'reject':
       if (!['pending_review', 'open'].includes(job.status)) throw new Error(`A ${job.status} job can't be rejected.`);
-      return { status: 'rejected', moderation };
+      // Taking a live job down pauses its boost; the rest restarts when it is approved again.
+      return { status: 'rejected', ...pauseBoostPatch(job, now), moderation };
     case 'close':
       if (!['open', 'pending_review'].includes(job.status)) throw new Error(`A ${job.status} job can't be closed.`);
-      return { status: 'closed', moderation };
+      return { status: 'closed', ...pauseBoostPatch(job, now), moderation };
     case 'feature':
       return { featured: true, featuredUntil: new Date(now.getTime() + FEATURE_DAYS * 864e5).toISOString(), moderation };
     case 'unfeature':
@@ -296,6 +314,7 @@ module.exports = {
   isEmail,
   isPastExpiry,
   moderationPatch,
+  pauseBoostPatch,
   pendingBoostPatch,
   sanitizeApplicationInput,
   sanitizeOnboarding,

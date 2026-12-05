@@ -77,7 +77,8 @@ export function loadConfig(env = process.env) {
     ingest: {
       sources: envList(env, 'INGEST_SOURCES'),
       maxWritesPerRun: envInt(env, 'INGEST_MAX_WRITES_PER_RUN', 300, { min: 10, max: 20000 }),
-      timeoutMs: envInt(env, 'INGEST_TIMEOUT_MS', 20 * 60_000, { min: 10_000 }),
+      // 13 min: finishes (and saves state) inside the common 15-minute task/replica timeout.
+      timeoutMs: envInt(env, 'INGEST_TIMEOUT_MS', 13 * 60_000, { min: 10_000 }),
       connectorTimeoutMs: envInt(env, 'INGEST_CONNECTOR_TIMEOUT_MS', 5 * 60_000, { min: 5_000 }),
     },
     alerts: {

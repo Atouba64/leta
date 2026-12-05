@@ -24,9 +24,20 @@
   function focusStatus() {
     if (!statusEl || statusEl.hidden) return;
     statusEl.setAttribute("tabindex", "-1");
-    try {
-      statusEl.focus();
-    } catch (e) {}
+    var doFocus = function () {
+      try {
+        statusEl.focus();
+      } catch (e) {}
+    };
+    // During page load, wait until after the load event: Chrome clears focus when it scrolls to the
+    // URL fragment (#…-form) we redirect to, which would undo an earlier focus().
+    if (document.readyState === "complete") {
+      doFocus();
+    } else {
+      window.addEventListener("load", function () {
+        setTimeout(doFocus, 0);
+      });
+    }
   }
 
   function prefillFromQuery() {

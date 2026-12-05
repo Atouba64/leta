@@ -27,14 +27,11 @@ locals {
     "sts.googleapis.com",
   ])
 
-  # Env var name → Secret Manager secret id. Containers only; values are never in IaC.
-  secrets = {
-    SAM_API_KEY                = "sam-api-key"
-    ADZUNA_APP_ID              = "adzuna-app-id"
-    ADZUNA_APP_KEY             = "adzuna-app-key"
-    RESEND_API_KEY             = "resend-api-key"
-    OTEL_EXPORTER_OTLP_HEADERS = "otel-exporter-otlp-headers"
-  }
+  # Secret Manager secret ids (containers only; values are never in IaC). The env var each one
+  # is exposed as is derived: sam-api-key → SAM_API_KEY, otel-exporter-otlp-headers →
+  # OTEL_EXPORTER_OTLP_HEADERS, …
+  secret_ids = ["sam-api-key", "adzuna-app-id", "adzuna-app-key", "resend-api-key", "otel-exporter-otlp-headers"]
+  secrets    = { for id in local.secret_ids : upper(replace(id, "-", "_")) => id }
 
   image_base = "${var.region}-docker.pkg.dev/${var.project_id}/${var.artifact_repository_id}/${var.image_name}"
 }

@@ -2,10 +2,11 @@
  * Firestore security rules tests. Run: npm test (from tests/emulator) — starts the emulators.
  */
 const { describe, test, before, after, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, getDocs, serverTimestamp } = require('firebase/firestore');
+const { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, getDocs, serverTimestamp, deleteField } = require('firebase/firestore');
 
 let env;
 
@@ -233,6 +234,47 @@ describe('staff & operations', () => {
     await assertFails(updateDoc(doc(db('clients1', clientsClaims), 'users/client1'), { flags: ['fraud_review'] }));
     await assertFails(updateDoc(doc(db('clients1', clientsClaims), 'users/client1'), { accountNotes: 'Chargeback risk' }));
     await assertFails(updateDoc(doc(db('clients1', clientsClaims), 'users/tech1'), { verified: true }));
+  });
+
+  // Docs written before staff_notes / internal notes existed still carry accountNotes, flags and internalNotes,
+  // which their subject can read. Staff may DELETE them (once carried over), never set them.
+  test('legacy staff-only fields on subject-readable docs: staff can strip them, nobody can rewrite them', async () => {
+    await seed(async (f) => {
+      await setDoc(doc(f, 'users/client1'), { role: 'customer', displayName: 'Hill City Retail', accountNotes: 'Chargeback risk', flags: ['fraud_review'] });
+      await updateDoc(doc(f, 'support_tickets/t1'), { internalNotes: 'staff only: suspect abuse' });
+    });
+    const userRef = (uid, claims) => doc(db(uid, claims), 'users/client1');
+    const ticketRef = (uid, claims) => doc(db(uid, claims), 'support_tickets/t1');
+
+    // The subject can neither erase nor edit them; staff can't rewrite them; other permissions can't touch them.
+    await assertFails(updateDoc(userRef('client1'), { accountNotes: deleteField(), flags: deleteField() }));
+    await assertFails(updateDoc(ticketRef('client1'), { internalNotes: deleteField() }));
+    await assertFails(updateDoc(userRef('clients1', clientsClaims), { accountNotes: 'edited' }));
+    await assertFails(updateDoc(userRef('clients1', clientsClaims), { flags: [] }));
+    await assertFails(updateDoc(userRef('vet1', vetClaims), { accountNotes: deleteField() }));
+    await assertFails(updateDoc(userRef('support1', supportClaims), { flags: deleteField() }));
+    await assertFails(updateDoc(ticketRef('support1', supportClaims), { internalNotes: 'rewritten' }));
+    await assertFails(updateDoc(ticketRef('clients1', clientsClaims), { internalNotes: deleteField() }));
+
+    // Their presence doesn't block normal staff updates.
+    await assertSucceeds(updateDoc(userRef('clients1', clientsClaims), { accountStatus: 'suspended', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ticketRef('support1', supportClaims), { status: 'pending', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(userRef('clients1', clientsClaims), { accountStatus: deleteField() }), 'accountStatus can only be active/suspended');
+
+    // Strip (after carrying them over to staff_notes/{uid} and internal/notes) — then the subject no longer sees them.
+    await assertSucceeds(updateDoc(userRef('clients1', clientsClaims), { accountNotes: deleteField(), flags: deleteField(), updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ticketRef('support1', supportClaims), { internalNotes: deleteField(), updatedAt: serverTimestamp() }));
+    const user = (await assertSucceeds(getDoc(userRef('client1')))).data();
+    assert.equal('accountNotes' in user, false);
+    assert.equal('flags' in user, false);
+    assert.equal(user.accountStatus, 'suspended');
+    const ticket = (await assertSucceeds(getDoc(ticketRef('client1')))).data();
+    assert.equal('internalNotes' in ticket, false);
+
+    // ...and they can't be planted back.
+    await assertFails(updateDoc(userRef('clients1', clientsClaims), { flags: ['vip'] }));
+    await assertFails(updateDoc(userRef('clients1', clientsClaims), { accountNotes: 'VIP' }));
+    await assertFails(updateDoc(ticketRef('support1', supportClaims), { internalNotes: 'x' }));
   });
 
   test('staff_notes: staff-only, per-permission fields, never readable by the subject', async () => {

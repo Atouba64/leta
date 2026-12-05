@@ -1,0 +1,11 @@
+# Trivy suppressions. CI fails on HIGH/CRITICAL only (config scan) and on fixable CRITICAL
+# vulnerabilities (image scan); everything else is informational. Each entry needs a reason.
+# Prefer an inline `#trivy:ignore:<ID>` next to the resource (see infra/terraform/azure-lab/main.tf).
+
+# Dockerfile HEALTHCHECK: the runtime image is distroless (no shell/curl). Cloud Run, Container
+# Apps and Kubernetes probe /healthz and /readyz themselves.
+DS-0026
+
+# "Image from an untrusted registry": Trivy's default trusted list doesn't include ghcr.io. Our
+# images are built in CI, signed with cosign (keyless) and pinned by digest at deploy time.
+KSV-0125

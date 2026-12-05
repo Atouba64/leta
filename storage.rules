@@ -16,7 +16,8 @@ service firebase.storage {
 
     // Legacy mobile-app ticket media: parties to the Firestore ticket only. Partner role/tenant come from
     // custom claims (set server-side by syncUserRoleClaims) so the worst case stays at two cross-service
-    // reads (the ticket + staff/{uid}).
+    // reads (the ticket + staff/{uid}). The partner match needs a non-empty partnerId, so a missing or
+    // empty tenant claim never matches a ticket whose partnerId is null or ''.
     function ticket(ticketId) {
       return firestore.get(/databases/(default)/documents/tickets/$(ticketId)).data;
     }
@@ -28,7 +29,7 @@ service firebase.storage {
         || t.get('assignedTechId', null) == request.auth.uid
         || t.get('remoteTechId', null) == request.auth.uid
         || (request.auth.token.get('role', '') == 'partner_dispatcher'
-            && t.get('partnerId', null) != null
+            && t.get('partnerId', null) is string && t.get('partnerId', null).size() > 0
             && t.get('partnerId', null) == request.auth.token.get('tenantId', ''))
         || staffCan('dispatch.manage'));
     }

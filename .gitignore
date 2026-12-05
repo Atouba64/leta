@@ -34,3 +34,11 @@ scripts/google-sheets/export/
 # Generated copies of packages/core (scripts/site/build.mjs, scripts/functions/vendor-core.mjs)
 website/assets/js/core/
 functions/vendor/
+
+# Firebase emulator logs
+firebase-debug.log
+firebase-debug.*.log
+firestore-debug.log
+storage-debug.log
+ui-debug.log
+**/firestore-debug.log

@@ -1,0 +1,42 @@
+# Checkov configuration (CI: .github/workflows/ci.yml → iac job; locally:
+#   helm template leta-aggregator infra/k8s/helm/leta-aggregator > /tmp/k8s/default.yaml
+#   docker run --rm -v "$PWD:/src" -v /tmp/k8s:/k8s:ro -w /src bridgecrew/checkov:3.4.14 \
+#     --config-file .checkov.yaml -d /src -d /k8s
+#
+# Policy for suppressions: a check may be skipped ONLY inline, next to the resource, with an
+# honest reason — and only when the fix would force a paid resource (private endpoints, CMEK/KMS,
+# Log Analytics, premium SKUs) or the check genuinely does not apply. Nothing is skipped globally
+# here except the checks listed below, each with its reason.
+framework:
+  - terraform
+  - bicep
+  - dockerfile
+  - github_actions
+  - kubernetes
+  - secrets
+
+# Paths that are not ours to scan here (mobile app, website, vendored deps, generated copies).
+skip-path:
+  - node_modules
+  - app/
+  - website/
+  - functions/
+  - packages/
+  - tests/
+  - monetization/
+  - docs/
+  - openclaw/
+  - integrations/
+  - data/
+  - .terraform
+  - infra/k8s/helm # raw Go templates; the rendered manifests are scanned from /k8s instead
+
+skip-check:
+  # Dockerfile HEALTHCHECK: the runtime image is distroless (no shell/curl); Cloud Run, Container
+  # Apps and Kubernetes all probe /healthz and /readyz themselves (see services/aggregator/Dockerfile).
+  - CKV_DOCKER_2
+
+compact: true
+quiet: true
+download-external-modules: false
+summary-position: bottom

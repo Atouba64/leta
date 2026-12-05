@@ -140,17 +140,21 @@ export function draftsFromRecords(rows, mapping, { clientId = null, sourceLabel 
 
 /**
  * Turn a createJob input into a reviewable client draft (status 'draft', sourceId 'leta-client').
- * Ids are deterministic, so re-importing the same file yields the same ids.
+ * Ids are deterministic, so re-importing the same file yields the same ids — and re-importing a
+ * corrected file (edited description, pay, end date…) updates the same jobs instead of creating
+ * duplicates. `idSalt` is optional extra identity for inputs with no stable key (importText passes
+ * a hash of the pasted ticket); structured rows never set it.
  */
-export function toDraft(input, { clientId = null, sourceLabel = 'Import' } = {}) {
+export function toDraft(input, { clientId = null, sourceLabel = 'Import', idSalt = '' } = {}) {
   const job = createJob({ ...input, sourceId: 'leta-client', sourceName: 'Leta', status: 'draft', applyMode: 'leta' });
   job.import = { label: sourceLabel, originalExternalId: input.externalId || null, originalUrl: input.externalUrl || null };
   job.clientId = clientId;
   // Imported jobs are recreated on Leta: the external URL is kept for reference only.
   job.externalUrl = null;
-  // Without a work-order id, identify the row by everything that tells two sites/visits apart:
-  // a store rollout often repeats the same title, city and date on every row and differs only by
-  // street address / ZIP; two pasted tickets may share a title and town but not their text.
+  // Without a work-order id, identify the row by the fields that tell two sites/visits apart: a
+  // store rollout often repeats the same title, city and date on every row and differs only by
+  // street address / ZIP. Mutable content (description, pay, end date) stays out of the id so an
+  // edited re-import updates the existing job; exact duplicate rows are split by uniqueDraftIds.
   const ref = input.externalId || fnv1a64([
     job.title,
     input.locationText || '',
@@ -158,9 +162,8 @@ export function toDraft(input, { clientId = null, sourceLabel = 'Import' } = {})
     job.location.state || '',
     job.location.zip || '',
     job.schedule.startDate || '',
-    job.schedule.endDate || '',
     input.externalUrl || '',
-    fnv1a64(input.description || ''),
+    ...(idSalt ? [idSalt] : []),
   ].join('|'));
   // Scope ids per client so two clients importing the same work-order number never collide.
   job.id = jobDocId('leta-client', fnv1a64(`${clientId || 'anon'}|${ref}`));
@@ -299,5 +302,8 @@ export function importText(text, { clientId = null } = {}) {
     skills: parsed.skills,
     externalUrl: parsed.url,
   };
-  return { drafts: [toDraft(input, { clientId, sourceLabel: parsed.sourceName ? `Pasted from ${parsed.sourceName}` : 'Pasted text' })], errors: [], parsed };
+  // Two pasted tickets can share a title and town and differ only in their text, so the ticket text
+  // itself is part of a pasted draft's identity (pasting the same ticket twice still dedupes).
+  const sourceLabel = parsed.sourceName ? `Pasted from ${parsed.sourceName}` : 'Pasted text';
+  return { drafts: [toDraft(input, { clientId, sourceLabel, idSalt: fnv1a64(String(text || '')) })], errors: [], parsed };
 }

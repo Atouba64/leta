@@ -138,6 +138,33 @@ describe('boost clock', () => {
     assert.deepEqual(logic.pendingBoostPatch({ boostPendingDays: null }, now), {});
     assert.deepEqual(logic.pendingBoostPatch({}, now), {});
   });
+
+  test('a live job taken down parks the rest of its running boost; it restarts in full', () => {
+    const live = { status: 'open', featured: true, featuredUntil: '2026-12-14T00:00:00.000Z' }; // 9.5 days left
+    const paused = logic.pauseBoostPatch(live, now);
+    assert.deepEqual(paused, { featured: false, featuredUntil: null, boostPendingDays: 9.5 });
+    // Added to anything already parked, and pendingBoostPatch gives the whole remainder back later.
+    assert.equal(logic.pauseBoostPatch({ ...live, boostPendingDays: 14 }, now).boostPendingDays, 23.5);
+    const later = new Date('2026-12-20T00:00:00Z');
+    assert.equal(logic.pendingBoostPatch(paused, later).featuredUntil, '2026-12-29T12:00:00.000Z');
+    // Nothing running → nothing to park.
+    assert.deepEqual(logic.pauseBoostPatch({ ...live, status: 'pending_review' }, now), {});
+    assert.deepEqual(logic.pauseBoostPatch({ ...live, featured: false }, now), {});
+    assert.deepEqual(logic.pauseBoostPatch({ ...live, featuredUntil: '2026-12-01T00:00:00.000Z' }, now), {});
+    assert.deepEqual(logic.pauseBoostPatch({ ...live, featuredUntil: null }, now), {});
+  });
+
+  test('staff rejecting or closing a live boosted job pauses the boost', () => {
+    const live = { status: 'open', featured: true, featuredUntil: '2026-12-11T12:00:00.000Z' };
+    for (const action of ['reject', 'close']) {
+      const patch = logic.moderationPatch(action, live, { now, actorUid: 's1' });
+      assert.equal(patch.featured, false, action);
+      assert.equal(patch.featuredUntil, null, action);
+      assert.equal(patch.boostPendingDays, 7, action);
+    }
+    // A job still in review has nothing running.
+    assert.equal('boostPendingDays' in logic.moderationPatch('reject', { status: 'pending_review', boostPendingDays: 14 }, { now }), false);
+  });
 });
 
 describe('technician onboarding form', () => {

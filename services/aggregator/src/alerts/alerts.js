@@ -36,7 +36,7 @@ function jobCard(job, siteUrl) {
     location: formatLocation(job.location),
     pay: formatPay(job.pay),
     kind: job.kind,
-    url: `${siteUrl}/jobs.html?job=${encodeURIComponent(job.id)}`,
+    url: `${siteUrl}/jobs.html#job=${encodeURIComponent(job.id)}`, // jobs board routes #job=<id>
   };
 }
 
@@ -114,7 +114,8 @@ export async function processAlerts({ fs, newJobs, runId, config, log, now = () 
     }
     if (!matches.length) continue;
     if (!byUid.has(uid)) byUid.set(uid, []);
-    byUid.get(uid).push({ alertId: doc.id, path: doc.path, name: String(doc.data.name || 'Saved search').slice(0, 80), email: doc.data.email !== false, matches });
+    // data-model.md: channel 'in_app' (default) | 'email'. In-app notifications are always written.
+    byUid.get(uid).push({ alertId: doc.id, path: doc.path, name: String(doc.data.name || 'Saved search').slice(0, 80), email: doc.data.channel === 'email', matches });
   }
   const result = { alertsScanned: alertDocs.length, usersMatched: byUid.size, notifications: 0, emails: 0, notPro: 0, capped: 0 };
   if (!byUid.size) return result;
@@ -127,7 +128,7 @@ export async function processAlerts({ fs, newJobs, runId, config, log, now = () 
 
   const nowIso = now().toISOString();
   const siteUrl = config.publicSiteUrl;
-  const manageUrl = a.manageUrl || `${siteUrl}/account.html#alerts`;
+  const manageUrl = a.manageUrl || `${siteUrl}/app/tech/#alerts`;
   const writes = [];
   const emails = [];
   for (const uid of uids) {
@@ -142,11 +143,19 @@ export async function processAlerts({ fs, newJobs, runId, config, log, now = () 
         continue;
       }
       const cards = al.matches.slice(0, MAX_JOBS_PER_DIGEST).map((j) => jobCard(j, siteUrl));
+      const n = al.matches.length;
+      const first = al.matches[0];
+      // Shape per docs/platform/data-model.md ({ type, title, body, jobId?, url?, read, createdAt })
+      // plus alert-specific extras. `url` is site-relative (the portal only follows local links).
       writes.push(fs.setWrite(`users/${uid}/notifications/${runId}-${al.alertId}`, {
         type: 'job_alert',
+        title: n === 1 ? `New job for “${al.name}”` : `${n} new jobs for “${al.name}”`,
+        body: al.matches.slice(0, 3).map((j) => j.title).join(' · ').slice(0, 300),
+        jobId: n === 1 ? first.id : null,
+        url: n === 1 ? `/jobs.html#job=${encodeURIComponent(first.id)}` : '/jobs.html',
         alertId: al.alertId,
         alertName: al.name,
-        count: al.matches.length,
+        count: n,
         jobIds: al.matches.slice(0, 50).map((j) => j.id),
         jobs: cards,
         read: false,

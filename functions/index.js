@@ -453,7 +453,8 @@ exports.joinTicketChannelCall = onCall(async (request) => {
   const tenantId = request.auth.token.tenantId || null;
 
   const isField = session.fieldTechId === uid;
-  const isPartner = role === 'partner_dispatcher' && session.partnerId === tenantId;
+  // Require a real tenant: null === null would let a tenant-less partner claim calls on customer tickets.
+  const isPartner = role === 'partner_dispatcher' && Boolean(tenantId) && session.partnerId === tenantId;
 
   if (!isField && !isPartner) {
     throw new HttpsError('permission-denied', 'Not a participant on this call.');

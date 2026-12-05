@@ -1,0 +1,48 @@
+# Local pre-commit hooks (optional but recommended):
+#   pipx install pre-commit   # or: brew install pre-commit
+#   pre-commit install
+#   pre-commit run --all-files
+# Revs are pinned to full commit SHAs (the `# vX.Y.Z` comment is for humans); refresh with
+# `pre-commit autoupdate --freeze`. CI runs the same scanners, so hooks are a fast first line only.
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # v8.30.1
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # v6.0.0
+    hooks:
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: check-merge-conflict
+      - id: check-yaml
+        # Helm templates are Go templates, and multi-document YAML is fine elsewhere.
+        args: [--allow-multiple-documents]
+        exclude: ^infra/k8s/helm/.*/templates/
+      - id: check-json
+        exclude: ^(app/|website/)
+      - id: check-toml
+      - id: end-of-file-fixer
+        files: ^(services/|infra/|\.github/|docs/platform/)
+      - id: trailing-whitespace
+        files: ^(services/|infra/|\.github/|docs/platform/)
+        args: [--markdown-linebreak-ext=md]
+
+  - repo: https://github.com/antonbabenko/pre-commit-terraform
+    rev: dffa0ea7d094c199ffff7baa428deaf423d1a700 # v1.109.6
+    hooks:
+      # Uses `tofu` when available (falls back to terraform); formatting only — validate needs
+      # provider downloads and runs in CI (infra.yml).
+      - id: terraform_fmt
+        args: [--hook-config=--tf-path=tofu]
+
+  - repo: local
+    hooks:
+      - id: aggregator-tests
+        name: services/aggregator unit tests
+        entry: npm test --prefix services/aggregator
+        language: system
+        pass_filenames: false
+        files: ^(services/aggregator/|packages/core/src/)

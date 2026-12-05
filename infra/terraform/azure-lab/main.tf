@@ -119,6 +119,8 @@ resource "azurerm_key_vault" "lab" {
   enabled_for_template_deployment = false
   public_network_access_enabled   = true
 
+  # Same reason as the checkov skips above: a default-deny ACL needs a billed Private Endpoint.
+  #trivy:ignore:AZU-0013
   network_acls {
     bypass         = "AzureServices"
     default_action = "Allow"

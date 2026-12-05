@@ -12,12 +12,21 @@
  *     staleAfterDays: null | number,       // only for snapshot: false
  *     defaultDailyRequestBudget: null | n, // upstream daily request limit we stay under
  *     missingConfig(config) → string|null, // reason to SKIP (e.g. no API key) — not an error
- *     async fetch(ctx) → { items, complete, warnings }
+ *     async fetch(ctx) → {
+ *       items, complete, warnings,         // required
+ *       snapshot?,                         // per-run override of `snapshot` (SAM: CSV run = true)
+ *       notModified?,                      // upstream said 304: keep state, close only expired jobs
+ *       cursor?,                           // persisted in ingest_state and passed back next run
+ *       stats?,                            // free-form numbers copied into the run summary
+ *     }
  *   }
  *
- * ctx = { source, config, http, log, now: Date, signal, sleep(ms) }
- *   http.json(url, opts)      → parsed JSON (budgeted, timeouts, retries)
+ * ctx = { source, config, http, log, now: Date, signal, sleep(ms), cursor }
+ *   http.json(url, opts)      → { json, … } (budgeted against the daily request budget, timeouts)
  *   http.safeText(url, opts)  → { text, contentType, url } via the SSRF-safe fetcher
+ *   http.stream(url, opts)    → { status, headers, body: AsyncIterable<Uint8Array> } for large
+ *                               downloads (conditional GET headers allowed; 304 is a status)
+ *   cursor                    → the connector's own `cursor` from the previous run ({} at first)
  *   `items` are createJob() inputs; the runner normalizes, validates, filters and diffs them.
  *   `complete: false` means "some sub-request failed or was truncated" — the runner then skips
  *   snapshot closures for this run so a transient upstream error never mass-closes jobs.

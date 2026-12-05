@@ -23,6 +23,7 @@ ARG NODE_BUILD_IMAGE=node:24.23.0-alpine3.25@sha256:c20202e30389495313c0525dea95
 ARG NODE_RUNTIME_IMAGE=gcr.io/distroless/nodejs24-debian13:nonroot@sha256:8beef58914f2d015cc01f24e8b004761363b7613163049cb7b751eb475cfe5a7
 
 # ---------------------------------------------------------------- build + test
+# checkov:skip=CKV_DOCKER_7:False positive — both FROMs come from the ARGs above, pinned to an explicit version tag AND a sha256 digest.
 FROM ${NODE_BUILD_IMAGE} AS build
 WORKDIR /src
 # Same relative layout as the repo: services/aggregator/src → ../../../packages/core/src
@@ -32,8 +33,10 @@ COPY services/aggregator/package.json services/aggregator/package.json
 COPY services/aggregator/src services/aggregator/src
 COPY services/aggregator/test services/aggregator/test
 USER node
-RUN cd services/aggregator && node --test "test/**/*.test.js"
+WORKDIR /src/services/aggregator
+RUN node --test "test/**/*.test.js"
 USER root
+WORKDIR /src
 # Runtime tree: sources only (no tests, no fixtures).
 RUN mkdir -p /out/app/packages/core /out/app/services/aggregator \
  && cp -r packages/core/package.json packages/core/src /out/app/packages/core/ \

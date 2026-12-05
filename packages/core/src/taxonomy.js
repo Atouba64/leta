@@ -134,11 +134,14 @@ export function inferKind(text, fallback = 'gig') {
   const s = String(text || '').toLowerCase();
   if (/\b(rfp|rfq|rfi|ifb|solicitation|invitation (to|for) bid|sources sought|request for (proposal|quote|quotation|information)|presolicitation|combined synopsis)\b/.test(s)) return 'bid';
   if (/\b(c2c|corp[- ]to[- ]corp|contract[- ]to[- ]hire|\d+\s*(month|mo|week|wk)s?\s+contract|long[- ]term contract)\b/.test(s)) return 'contract';
-  // Negated staffing signals ("1099, no benefits", "not full-time", "non-W2") are not signals.
-  const affirmed = s.replace(/\b(no|not|non|without)[- ]+(a[- ]+)?(w-?2|full[- ]time|part[- ]time|salary|salaried|benefits|401k|pto)\b/g, ' ');
+  // Negated signals ("1099, no benefits", "not full-time", "non-W2", "No 1099 contractors",
+  // "Not a 1099 role") are not signals.
+  const affirmed = s.replace(/\b(no|not|non|without)[- ]+(a[- ]+)?(w-?2|1099|full[- ]time|part[- ]time|salary|salaried|benefits|401k|pto)\b/g, ' ');
+  // "1099 contractors need not apply" / "1099 not accepted" rule 1099 out after the fact.
+  const excludes1099 = /\b1099\b[^.;!?\n]{0,30}\b(need not apply|not accepted|not eligible|not considered)\b/.test(affirmed);
   // An explicit W-2 wins; an explicit 1099 beats softer signals like benefits/PTO/salary.
   if (/\bw-?2\b/.test(affirmed)) return 'job';
-  if (/\b1099\b/.test(s)) return 'gig';
+  if (/\b1099\b/.test(affirmed) && !excludes1099) return 'gig';
   if (/\b(full[- ]time|part[- ]time|salary|benefits|401k|pto)\b/.test(affirmed)) return 'job';
   if (/\b(work order|wo#|dispatch|site visit|truck roll|same[- ]day|next[- ]day|per visit|flat rate)\b/.test(s)) return 'gig';
   return fallback;

@@ -179,6 +179,44 @@ describe('tickets: no access by role alone', () => {
     await assertFails(getDoc(doc(db('vetter1', vetterClaims), 'tickets/t1')), 'staff without dispatch.manage');
     await assertFails(getDoc(doc(db('ghost', opsClaims), 'tickets/t1')), 'ops claims without an active staff record');
   });
+
+  // Users docs written under the old unrestricted rules can carry { role: 'partner_dispatcher', tenantId: null }
+  // (or no tenantId at all); role/tenantId are owner-protected now, so the account can't fix it either.
+  // A null/'' tenant must never match customer tickets (partnerId null) or a ticket with partnerId ''.
+  test('a partner dispatcher without a real tenant gets no ticket, thread, session or media access', async () => {
+    await seed(async (f) => {
+      await setDoc(doc(f, 'users/legacyp'), { role: 'partner_dispatcher', tenantId: null });
+      await setDoc(doc(f, 'users/legacyq'), { role: 'partner_dispatcher' });
+      await setDoc(doc(f, 'users/legacyr'), { role: 'partner_dispatcher', tenantId: '' });
+      await setDoc(doc(f, 'tickets/tEmpty'), { customerId: null, assignedTechId: 'tech1', partnerId: '', status: 'on_site', title: 'Odd legacy row', createdAt: Timestamp.now() });
+      await setDoc(doc(f, 'live_sessions/pvCust'), { ticketId: 't1', fieldTechId: 'tech1', partnerId: null, partnerDispatcherId: null, purpose: 'partner_voice', status: 'waiting', roomId: 'pvCust' });
+    });
+    for (const uid of ['legacyp', 'legacyq', 'legacyr']) {
+      const me = db(uid);
+      await assertFails(getDocs(query(collection(me, 'tickets'), where('partnerId', '==', null))), `${uid} list customer tickets`);
+      await assertFails(getDocs(query(collection(me, 'tickets'), where('partnerId', '==', ''))), `${uid} list partnerId ''`);
+      await assertFails(getDoc(doc(me, 'tickets/t1')), uid);
+      await assertFails(getDoc(doc(me, 'tickets/tEmpty')), uid);
+      await assertFails(updateDoc(doc(me, 'tickets/t1'), { status: 'cancelled', updatedAt: serverTimestamp() }), uid);
+      await assertFails(updateDoc(doc(me, 'tickets/t1'), { address: { formatted: 'attacker' } }), uid);
+      await assertFails(updateDoc(doc(me, 'tickets/tEmpty'), { status: 'cancelled' }), uid);
+      await assertFails(getDocs(collection(me, 'tickets/t1/messages')), uid);
+      await assertFails(addDoc(collection(me, 'tickets/t1/messages'), { senderId: uid, senderRole: 'partner_dispatcher', body: 'hi' }), uid);
+      await assertFails(addDoc(collection(me, 'tickets/t1/events'), { type: 'note', actorId: uid }), uid);
+      await assertFails(addDoc(collection(me, 'tickets'), partnerTicket(null, uid)), `${uid} create with partnerId null`);
+      await assertFails(addDoc(collection(me, 'tickets'), partnerTicket('', uid)), `${uid} create with partnerId ''`);
+      await assertFails(getDoc(doc(me, 'live_sessions/pvCust')), uid);
+      await assertFails(getDocs(collection(me, 'live_sessions/pvCust/signals')), uid);
+      await assertFails(addDoc(collection(me, 'live_sessions/pvCust/signals'), { type: 'answer', sdp: { sdp: 'attacker' } }), uid);
+    }
+    // Storage reads the partner tenant from custom claims: a missing or empty tenant claim matches nothing.
+    await seed((f, s) => uploadString(ref(s, 'tickets/tEmpty/proof-1.jpg'), 'jpg', 'raw', jpeg));
+    for (const claims of [{ role: 'partner_dispatcher' }, { role: 'partner_dispatcher', tenantId: '' }]) {
+      await assertFails(getBytes(ref(storage('legacyp', claims), 'tickets/t1/proof-1.jpg')), JSON.stringify(claims));
+      await assertFails(getBytes(ref(storage('legacyp', claims), 'tickets/tEmpty/proof-1.jpg')), JSON.stringify(claims));
+      await assertFails(uploadString(ref(storage('legacyp', claims), 'tickets/tEmpty/proof-2.jpg'), 'jpg', 'raw', jpeg), JSON.stringify(claims));
+    }
+  });
 });
 
 describe('tickets: create', () => {
@@ -477,10 +515,37 @@ describe('legacy callables', () => {
     await assertFails(getDocs(collection(db('rt2'), `live_sessions/${sessionId}/signals`)));
   });
 
+  test('joinLiveSession: pre-escalationId sessions find their escalation by sessionId; closed tickets refuse', async () => {
+    await adb.doc('live_sessions/legacyS').set({ ticketId: 't1', fieldTechId: 'tech1', remoteTechId: null, status: 'waiting', roomId: 'legacyS' });
+    await adb.doc('escalations/eLegacy').set({ ticketId: 't1', sessionId: 'legacyS', fieldTechId: 'tech1', status: 'waiting', createdAt: new Date() });
+    await call('joinLiveSession', 'rt1', { role: 'remote_tech' }, { sessionId: 'legacyS' });
+    const esc = (await adb.doc('escalations/eLegacy').get()).data();
+    assert.equal(esc.remoteTechId, 'rt1');
+    assert.equal(esc.status, 'active');
+
+    await adb.doc('live_sessions/closedS').set({ ticketId: 't2', fieldTechId: null, remoteTechId: null, status: 'waiting', roomId: 'closedS' });
+    await adb.doc('tickets/t2').update({ status: 'cancelled' });
+    await assert.rejects(call('joinLiveSession', 'rt2', { role: 'remote_tech' }, { sessionId: 'closedS' }), rejectsWith(/failed-precondition/));
+    await assert.rejects(call('createLiveSession', 'ops1', opsClaims, { ticketId: 't2' }), rejectsWith(/failed-precondition/));
+  });
+
   test('joinTicketChannelCall cannot be used to hijack an overwatch session', async () => {
     const { sessionId } = await call('createLiveSession', 'tech1', { role: 'field_tech' }, { ticketId: 't1' });
     await assert.rejects(call('joinTicketChannelCall', 'tech1', { role: 'field_tech' }, { sessionId }), rejectsWith(/failed-precondition/));
     await assertSucceeds(call('joinTicketChannelCall', 'partner1', partner1Claims, { sessionId: 'pv1' }));
+  });
+
+  test('joinTicketChannelCall: a partner token without a tenant cannot claim a call on a customer ticket', async () => {
+    // The assigned tech on customer ticket t1 opens a partner_voice call → session.partnerId is null.
+    const { sessionId } = await call('createTicketChannelCall', 'tech1', { role: 'field_tech' }, { ticketId: 't1' });
+    assert.equal((await adb.doc(`live_sessions/${sessionId}`).get()).data().partnerId, null);
+    for (const token of [{ role: 'partner_dispatcher' }, { role: 'partner_dispatcher', tenantId: null }, { role: 'partner_dispatcher', tenantId: '' }]) {
+      await assert.rejects(call('joinTicketChannelCall', 'legacyp', token, { sessionId }), rejectsWith(/permission-denied/), JSON.stringify(token));
+    }
+    await assert.rejects(call('joinTicketChannelCall', 'partner2', partner2Claims, { sessionId: 'pv1' }), rejectsWith(/permission-denied/), 'other tenant');
+    const session = (await adb.doc(`live_sessions/${sessionId}`).get()).data();
+    assert.equal(session.partnerDispatcherId, null);
+    assert.equal(session.status, 'waiting');
   });
 });
 

@@ -114,6 +114,8 @@ jobs:
     permissions:
       contents: read
       security-events: write # SARIF upload to code scanning
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -147,11 +149,13 @@ jobs:
           name: coverage-aggregator
           path: services/aggregator/coverage
 
-      - name: SonarQube Cloud
+      - name: Rebase lcov paths onto the repository root
+        if: ${{ env.SONAR_TOKEN != '' && hashFiles('services/aggregator/coverage/lcov.info') != '' }}
+        run: sed -i 's#^SF:#SF:services/aggregator/#' services/aggregator/coverage/lcov.info
+
+      - name: SonarQube Cloud (only when the SONAR_TOKEN secret exists)
         if: ${{ env.SONAR_TOKEN != '' }}
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   iac:
     name: IaC & config scan (Checkov + Trivy)
@@ -165,11 +169,14 @@ jobs:
         with:
           persist-credentials: false
 
+      # Scanned the way a real cluster should run it: own namespace + image pinned by digest
+      # (the all-zero digest is a placeholder; the chart's kind values can't pin a local image).
       - name: Render the Helm chart for scanning
         run: |
           mkdir -p "$RUNNER_TEMP/k8s"
-          helm template leta-aggregator infra/k8s/helm/leta-aggregator > "$RUNNER_TEMP/k8s/default.yaml"
-          helm template leta-aggregator infra/k8s/helm/leta-aggregator -f infra/k8s/helm/leta-aggregator/values-kind.yaml > "$RUNNER_TEMP/k8s/kind.yaml"
+          helm template leta-aggregator infra/k8s/helm/leta-aggregator -n leta \
+            --set image.digest=sha256:0000000000000000000000000000000000000000000000000000000000000000 \
+            > "$RUNNER_TEMP/k8s/production-like.yaml"
 
       - name: Checkov (Terraform, Bicep, Dockerfile, GitHub Actions, rendered k8s)
         run: |
@@ -239,7 +246,7 @@ jobs:
       - name: Smoke test (read-only, no caps, /healthz)
         run: |
           docker run -d --name smoke --read-only --cap-drop ALL --security-opt no-new-privileges -p 18080:8080 leta-aggregator:ci
-          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:18080/healthz && break; sleep 0.5; done
+          for _ in $(seq 1 20); do curl -fsS http://127.0.0.1:18080/healthz && break; sleep 0.5; done
           curl -fsS http://127.0.0.1:18080/readyz
           test "$(docker inspect -f '{{.Config.User}}' leta-aggregator:ci)" = "65532:65532"
           docker stop -t 10 smoke

@@ -66,10 +66,25 @@ service cloud.firestore {
       return value is string && value.size() <= max;
     }
 
+    // `field` is either left alone or deleted by this update — never set or changed. Used to let staff
+    // strip legacy staff-only fields off docs their subject can read, without being able to write them.
+    function removedOrUnchanged(field) {
+      return !changes().hasAny([field]) || !request.resource.data.keys().hasAny([field]);
+    }
+
+    // A partner dispatcher acting on their own tenant. The tenant must be a real (non-empty) string:
+    // otherwise a legacy users doc with tenantId null/'' would match every customer ticket or session
+    // (partnerId null) — role and tenantId are owner-protected, so such a doc can't be fixed client-side.
+    function isTenantPartner(partnerId) {
+      return partnerId is string && partnerId.size() > 0
+        && hasRole('partner_dispatcher') && partnerId == partnerTenant();
+    }
+
     // ---------- users ----------
     // accountStatus is staff-set ('active' | 'suspended'; callables refuse suspended accounts).
     // flags / accountNotes are legacy staff-only fields: they now live in staff_notes/{uid}, but stay
-    // protected so an owner can neither plant nor erase them on old docs. isActive is NOT protected —
+    // protected so an owner can neither plant nor erase them on old docs (clients.manage staff may only
+    // delete them, after carrying them over — see the users update rules). isActive is NOT protected —
     // the mobile app writes it as the field-tech online toggle.
     function protectedUserFields() {
       return ['role', 'tenantId', 'perms', 'staffTitle', 'plan', 'verified', 'entitlements',
@@ -98,8 +113,14 @@ service cloud.firestore {
         && request.resource.data.get('verified', false) is bool
         && request.resource.data.get('vetting', {}) is map
         && !request.resource.data.get('vetting', {}).keys().hasAny(['notes']);
-      allow update: if staffCan('clients.manage') && changes().hasOnly(['accountStatus', 'updatedAt'])
-        && request.resource.data.get('accountStatus', null) in ['active', 'suspended'];
+      // clients.manage: suspend / reactivate. It may also DELETE (never set) the legacy accountNotes /
+      // flags once they have been carried over to staff_notes/{uid}, so they stop being owner-readable.
+      allow update: if staffCan('clients.manage')
+        && changes().hasOnly(['accountStatus', 'accountNotes', 'flags', 'updatedAt'])
+        && (!changes().hasAny(['accountStatus'])
+            || request.resource.data.get('accountStatus', null) in ['active', 'suspended'])
+        && removedOrUnchanged('accountNotes')
+        && removedOrUnchanged('flags');
       allow delete: if staffCan('staff.manage');
 
       match /savedJobs/{jobId} {
@@ -198,9 +219,11 @@ service cloud.firestore {
       allow update: if signedIn() && resource.data.requesterId == uid()
         && changes().hasOnly(['status', 'updatedAt'])
         && request.resource.data.status in ['open', 'resolved'];
-      // The requester can read this doc, so staff-only notes live in internal/{docId} (below).
+      // The requester can read this doc, so staff-only notes live in internal/{docId} (below). The legacy
+      // internalNotes field may only be DELETED here (after it is carried over to internal/notes).
       allow update: if staffCan('support.handle')
-        && changes().hasOnly(['status', 'priority', 'assigneeId', 'assigneeName', 'updatedAt']);
+        && changes().hasOnly(['status', 'priority', 'assigneeId', 'assigneeName', 'internalNotes', 'updatedAt'])
+        && removedOrUnchanged('internalNotes');
       allow delete: if false;
 
       // Staff-only internal notes (the console uses docId 'notes'). The requester can never read them.
@@ -287,7 +310,7 @@ service cloud.firestore {
       return ticket.get('customerId', null) == uid()
         || ticket.get('assignedTechId', null) == uid()
         || ticket.get('remoteTechId', null) == uid()
-        || (hasRole('partner_dispatcher') && ticket.get('partnerId', null) == partnerTenant())
+        || isTenantPartner(ticket.get('partnerId', null))
         || isOpsAdmin();
     }
 
@@ -315,8 +338,7 @@ service cloud.firestore {
           && d.get('partnerDispatcherId', null) == null
           && d.get('payment', {'status': 'unpaid'}) == {'status': 'unpaid'}
           && unassignedNewTicket(d))
-        || (hasRole('partner_dispatcher')
-          && d.get('partnerId', null) == partnerTenant()
+        || (isTenantPartner(d.get('partnerId', null))
           && d.get('partnerDispatcherId', null) == uid()
           && d.get('customerId', null) == null
           && d.get('payment', {'status': 'partner_billed'}) == {'status': 'partner_billed'}
@@ -374,8 +396,7 @@ service cloud.firestore {
         && changes().hasOnly(['status', 'notes', 'updatedAt'])
         && request.resource.data.status in ['escalated', 'in_progress'];
       // Partner dispatcher on own-tenant tickets: work-order details and close-out approval.
-      allow update: if signedIn() && hasRole('partner_dispatcher')
-        && resource.data.get('partnerId', null) == partnerTenant()
+      allow update: if signedIn() && isTenantPartner(resource.data.get('partnerId', null))
         && changes().hasOnly(['status', 'title', 'description', 'address', 'urgency', 'contactPolicy', 'poc',
                               'accessNotes', 'skillsRequired', 'partnerWorkOrderId', 'channelLocked', 'notes',
                               'partnerApprovedAt', 'partnerApprovedBy', 'cancelledAt', 'cancelReason', 'updatedAt'])
@@ -419,7 +440,7 @@ service cloud.firestore {
       return s.get('fieldTechId', null) == uid()
         || s.get('remoteTechId', null) == uid()
         || s.get('partnerDispatcherId', null) == uid()
-        || (s.get('partnerId', null) != null && hasRole('partner_dispatcher') && s.get('partnerId', null) == partnerTenant())
+        || isTenantPartner(s.get('partnerId', null))
         || isOpsAdmin();
     }
 

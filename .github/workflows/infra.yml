@@ -1,0 +1,190 @@
+# Infra — validation on every PR/push that touches infra/, plus a manual, approval-gated
+# OpenTofu plan/apply for PRODUCTION (infra/terraform/gcp).
+#
+#   validate   tofu fmt -check / init -backend=false / validate for gcp and azure-lab
+#   bicep      az bicep build + lint (Azure lab mirror)
+#   helm       helm lint --strict + template + kubeconform (strict) for the local-k8s chart
+#   gcp        workflow_dispatch only, environment "infra" (put required reviewers on it):
+#              OIDC → WIF as gha-infra → tofu plan (and apply when asked)
+#
+# Policy scanning (Checkov/Trivy) runs in ci.yml for every change, not just infra ones.
+# The Azure lab is applied from a laptop (`az login` + ADC); its GitHub identity can only roll
+# images (see infra/terraform/azure-lab/github.tf), by design.
+name: Infra
+
+on:
+  pull_request:
+    paths:
+      - 'infra/**'
+      - '.github/workflows/infra.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'infra/**'
+      - '.github/workflows/infra.yml'
+  # checkov:skip=CKV_GHA_7:No artifact is built here: the only input chooses tofu plan vs apply, behind the infra environment approval.
+  workflow_dispatch:
+    inputs:
+      action:
+        description: OpenTofu action for infra/terraform/gcp (production)
+        type: choice
+        options: [plan, apply]
+        default: plan
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
+
+env:
+  TOFU_VERSION: 1.13.11
+  KUBECONFORM_IMAGE: ghcr.io/yannh/kubeconform:v0.7.0@sha256:85dbef6b4b312b99133decc9c6fc9495e9fc5f92293d4ff3b7e1b30f5611823c
+
+jobs:
+  validate:
+    name: OpenTofu validate (${{ matrix.root }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        root: [gcp, azure-lab]
+    defaults:
+      run:
+        working-directory: infra/terraform/${{ matrix.root }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: ${{ env.TOFU_VERSION }}
+          tofu_wrapper: false
+
+      - run: tofu fmt -check -recursive -diff
+      - run: tofu init -backend=false -input=false -lockfile=readonly
+      - run: tofu validate -no-color
+
+  bicep:
+    name: Bicep build + lint (lab mirror)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: az bicep build / lint / build-params
+        working-directory: infra/bicep
+        env:
+          # Placeholders so main.bicepparam's readEnvironmentVariable() calls resolve.
+          LETA_LAB_FEDERATION_AUDIENCE: api://00000000-0000-0000-0000-000000000000
+          LETA_LAB_GCP_PROJECT_ID: leta-lab-placeholder
+          LETA_LAB_GCP_WIF_AUDIENCE: //iam.googleapis.com/projects/0/locations/global/workloadIdentityPools/azure-lab/providers/aca
+          LETA_LAB_GCP_SERVICE_ACCOUNT: leta-lab-ingest@leta-lab-placeholder.iam.gserviceaccount.com
+        run: |
+          set -euo pipefail
+          az bicep install
+          az bicep version
+          az bicep build --file main.bicep --stdout > /dev/null
+          az bicep lint --file main.bicep
+          az bicep build-params --file main.bicepparam --stdout > /dev/null
+
+  helm:
+    name: Helm lint + kubeconform
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CHART: infra/k8s/helm/leta-aggregator
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: helm lint (default + kind values)
+        run: |
+          helm lint --strict "$CHART"
+          helm lint --strict "$CHART" -f "$CHART/values-kind.yaml"
+
+      - name: Render + kubeconform (strict, k8s 1.34, Argo CD CRD schema)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/r"
+          helm template leta-aggregator "$CHART" -n leta > "$RUNNER_TEMP/r/default.yaml"
+          helm template leta-aggregator "$CHART" -n leta -f "$CHART/values-kind.yaml" > "$RUNNER_TEMP/r/kind.yaml"
+          cp infra/k8s/argocd/application.yaml "$RUNNER_TEMP/r/"
+          docker run --rm -v "$RUNNER_TEMP/r:/m:ro" "$KUBECONFORM_IMAGE" \
+            -strict -summary -kubernetes-version 1.34.0 \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            /m/default.yaml /m/kind.yaml /m/application.yaml
+
+  gcp:
+    name: OpenTofu ${{ inputs.action }} — production (gcp)
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' && vars.GCP_INFRA_SA != '' && vars.GCP_TFSTATE_BUCKET != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: infra
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: infra/terraform/gcp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: ${{ env.TOFU_VERSION }}
+          tofu_wrapper: false
+
+      - name: Authenticate to GCP (OIDC → Workload Identity Federation, gha-infra)
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_INFRA_SA }}
+
+      # Optional OpenTofu client-side state encryption. Only enable it after migrating the
+      # existing state (docs/platform/infrastructure.md → "State encryption"); losing the
+      # passphrase means losing the state.
+      - name: State encryption (when TOFU_STATE_PASSPHRASE is set)
+        env:
+          PASSPHRASE: ${{ secrets.TOFU_STATE_PASSPHRASE }}
+        run: |
+          if [ -n "$PASSPHRASE" ]; then
+            {
+              echo 'TF_ENCRYPTION<<__TFENC__'
+              printf 'key_provider "pbkdf2" "main" {\n  passphrase = "%s"\n}\n' "$PASSPHRASE"
+              printf 'method "aes_gcm" "main" {\n  keys = key_provider.pbkdf2.main\n}\n'
+              printf 'state {\n  method = method.aes_gcm.main\n}\nplan {\n  method = method.aes_gcm.main\n}\n'
+              echo '__TFENC__'
+            } >> "$GITHUB_ENV"
+          fi
+
+      # Non-secret inputs (billing account, ingest_env, wired_secrets …) come from the GitHub
+      # variable GCP_TFVARS (HCL). Secret values never go through OpenTofu.
+      - name: Write tfvars from the GCP_TFVARS variable
+        env:
+          TFVARS: ${{ vars.GCP_TFVARS }}
+        run: printf '%s\n' "$TFVARS" > ci.auto.tfvars
+
+      - name: tofu init
+        env:
+          BUCKET: ${{ vars.GCP_TFSTATE_BUCKET }}
+        run: tofu init -input=false -lockfile=readonly -backend-config="bucket=${BUCKET}" -backend-config="prefix=gcp/production"
+
+      - name: tofu plan
+        run: |
+          tofu plan -input=false -no-color -out=tfplan | tee plan.txt
+          { echo '### tofu plan (gcp)'; echo '```'; tail -n 60 plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: tofu apply
+        if: inputs.action == 'apply'
+        run: tofu apply -input=false -no-color tfplan

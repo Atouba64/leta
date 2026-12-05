@@ -48,6 +48,14 @@ const CLAUSE_BREAK = /\$|[.!?;](?=\s|$)|\n/;
 const PHRASE_BREAK = /\$|[.!?;,](?=\s|$)|\n|\s(?:and|plus|\+)\s/i;
 /** Amounts that are not the pay itself. */
 const NOT_PAY = /\b(?:bonus(?:es)?|sign[- ]?on|signing|referral|reimburs\w*|per[- ]diem|stipend|allowance)\b/i;
+/**
+ * Words that attach an extra to the pay rather than name the amount: "$65/hr with performance
+ * bonus", "$45/hr incl. per diem", "$28/hr (plus bonus)", "Sign-on bonus with pay of $24/hr".
+ * Text past one of these does not make the amount a bonus/per diem.
+ */
+const EXTRA_LINK = /(?:^|[\s(])(?:(?:with|incl(?:uding|udes|uded)?|plus|and)\b|\+|w\/)/i;
+/** A bonus mentioned with no amount of its own: "bonus eligible", "eligible for a quarterly bonus". */
+const BONUS_FEATURE = /\bbonus(?:es)?[- ]eligib\w*|\beligible for (?:an? )?(?:[a-z-]+ )?bonus(?:es)?\b/gi;
 /** A count noun right after a bare second number: "$90 to 2 techs" is not a pay range. */
 const COUNT_NOUN = /^\s*(?:techs?|technicians?|people|persons?|workers?|units?|sites?|stores?|locations?|devices?|tickets?|visits?|miles?|mi)\b/i;
 
@@ -86,7 +94,12 @@ export function parsePay(text) {
     const amountText = s.slice(m.index, end);
     const after = s.slice(end, end + WINDOW);
     const before = s.slice(Math.max(0, m.index - WINDOW), m.index);
-    if (NOT_PAY.test(after.split(PHRASE_BREAK)[0]) || NOT_PAY.test(before.split(PHRASE_BREAK).pop())) continue;
+    // Skip an amount its own phrase names as a bonus / per diem / reimbursement ("$2,500 sign-on
+    // bonus", "$50/day per diem", "Per diem: $50/day") — but not pay that merely comes with one
+    // ("$65/hr with performance bonus", "$28/hr (bonus eligible)").
+    const ownAfter = after.split(PHRASE_BREAK)[0].replace(BONUS_FEATURE, ' ').split(EXTRA_LINK)[0];
+    const ownBefore = before.split(PHRASE_BREAK).pop().replace(BONUS_FEATURE, ' ').split(EXTRA_LINK).pop();
+    if (NOT_PAY.test(ownAfter) || NOT_PAY.test(ownBefore)) continue;
 
     // Read the period from this amount's own clause first (after it, then before it), then from the
     // surrounding text up to the neighbouring amounts — never from another amount's "/hr".

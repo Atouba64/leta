@@ -1,0 +1,260 @@
+# CD — runs after CI succeeds on a push to main (or by hand for redeploys/rollbacks).
+#
+#   resolve     find the image CI pushed for the commit (or the digest you pass), then refuse to
+#               continue unless its cosign keyless signature + SBOM attestation come from this
+#               repo's ci.yml on refs/heads/main
+#   cloud-run   PRODUCTION. OIDC → GCP Workload Identity Federation (no keys) as gha-run-deployer;
+#               copy GHCR → Artifact Registry with the digest preserved; roll the Cloud Run
+#               service + job to that digest; smoke-test /healthz
+#   firebase    PRODUCTION (opt-in). firebase deploy of rules/indexes/storage (+functions opt-in)
+#   azure-lab   LAB (opt-in). OIDC → Entra federated credential; update the Container App + Job
+#
+# Every deploy job is skipped (not failed) until its GitHub variables exist, so this file is
+# safe to merge before any cloud is bootstrapped. All jobs run in GitHub Environments: put
+# required reviewers / "main only" deployment-branch rules on `production`.
+name: CD
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  # checkov:skip=CKV_GHA_7:CD builds nothing: the inputs only pick an already-built image digest (re-verified with cosign) and which deploy jobs run. The build (ci.yml) takes no inputs.
+  workflow_dispatch:
+    inputs:
+      digest:
+        description: "Image digest to deploy (sha256:…) — e.g. a rollback. Empty = the image CI built for this commit."
+        required: false
+        default: ""
+      targets:
+        description: Which deploy jobs to run
+        type: choice
+        options: [cloud-run, cloud-run+firebase, firebase, lab, all]
+        default: cloud-run
+
+permissions: {}
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: Resolve & verify image
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      image: ${{ steps.r.outputs.image }}
+      digest: ${{ steps.r.outputs.digest }}
+      sha: ${{ steps.r.outputs.sha }}
+      tag: ${{ steps.r.outputs.tag }}
+    steps:
+      - name: Log in to GHCR (read)
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Resolve digest
+        id: r
+        env:
+          INPUT_DIGEST: ${{ inputs.digest }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/leta-aggregator"
+          SHA="${RUN_SHA:-$GITHUB_SHA}"
+          if [ -n "$INPUT_DIGEST" ]; then
+            [[ "$INPUT_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::digest must look like sha256:<64 hex>"; exit 1; }
+            DIGEST="$INPUT_DIGEST"
+            TAG="digest-${DIGEST:7:16}"
+          else
+            DIGEST="$(skopeo inspect --format '{{.Digest}}' "docker://${IMAGE}:sha-${SHA}")"
+            TAG="sha-${SHA}"
+          fi
+          {
+            echo "image=${IMAGE}"
+            echo "digest=${DIGEST}"
+            echo "sha=${SHA}"
+            echo "tag=${TAG}"
+          } >> "$GITHUB_OUTPUT"
+          echo "Deploying \`${IMAGE}@${DIGEST}\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Verify cosign signature + SBOM attestation (CI on main only)
+        env:
+          REF: ${{ steps.r.outputs.image }}@${{ steps.r.outputs.digest }}
+        run: |
+          set -euo pipefail
+          IDENTITY="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/ci.yml@refs/heads/main"
+          ISSUER="https://token.actions.githubusercontent.com"
+          cosign verify "$REF" --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" > /dev/null
+          cosign verify-attestation --type cyclonedx "$REF" --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" > /dev/null
+          echo "signature + SBOM attestation verified for $REF"
+
+  cloud-run:
+    name: Cloud Run (production)
+    needs: resolve
+    if: >-
+      vars.GCP_WORKLOAD_IDENTITY_PROVIDER != '' && vars.GCP_RUN_DEPLOYER_SA != '' &&
+      (github.event_name == 'workflow_run' || contains(fromJSON('["cloud-run","cloud-run+firebase","all"]'), inputs.targets))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    env:
+      IMAGE: ${{ needs.resolve.outputs.image }}
+      DIGEST: ${{ needs.resolve.outputs.digest }}
+      TAG: ${{ needs.resolve.outputs.tag }}
+      PROJECT: ${{ vars.GCP_PROJECT_ID || 'leta-e7d8d' }}
+      REGION: ${{ vars.GCP_REGION || 'us-east1' }}
+      AR_IMAGE: ${{ vars.GCP_AR_IMAGE }}
+      API_SERVICE: ${{ vars.GCP_API_SERVICE || 'leta-aggregator-api' }}
+      INGEST_JOB: ${{ vars.GCP_INGEST_JOB || 'leta-aggregator-ingest' }}
+    steps:
+      - name: Authenticate to GCP (OIDC → Workload Identity Federation)
+        id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_RUN_DEPLOYER_SA }}
+          token_format: access_token
+          access_token_lifetime: 900s
+
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Log in to GHCR (read)
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Copy GHCR → Artifact Registry (digest preserved)
+        env:
+          AR_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          AR_IMAGE="${AR_IMAGE:-${REGION}-docker.pkg.dev/${PROJECT}/leta/leta-aggregator}"
+          printf '%s' "$AR_TOKEN" | skopeo login -u oauth2accesstoken --password-stdin "${AR_IMAGE%%/*}"
+          skopeo copy --preserve-digests "docker://${IMAGE}@${DIGEST}" "docker://${AR_IMAGE}:${TAG}"
+          echo "AR_REF=${AR_IMAGE}@${DIGEST}" >> "$GITHUB_ENV"
+
+      - name: Roll the service and the job to the digest
+        id: deploy
+        run: |
+          set -euo pipefail
+          gcloud run services update "$API_SERVICE" --project "$PROJECT" --region "$REGION" --image "$AR_REF" --quiet
+          gcloud run jobs update "$INGEST_JOB" --project "$PROJECT" --region "$REGION" --image "$AR_REF" --quiet
+          URL="$(gcloud run services describe "$API_SERVICE" --project "$PROJECT" --region "$REGION" --format 'value(status.url)')"
+          echo "url=${URL}" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test /healthz (cold start from zero)
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: curl -fsS --retry 6 --retry-delay 5 --retry-all-errors "${URL}/healthz"
+
+      - name: Summary
+        run: |
+          {
+            echo "### Cloud Run updated"
+            echo "- service \`${API_SERVICE}\` and job \`${INGEST_JOB}\` → \`${AR_REF}\`"
+            echo "- rollback: run this workflow with \`digest\` = a previous digest (Artifact Registry keeps the last 5)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  firebase:
+    name: Firebase rules/indexes (production)
+    needs: resolve
+    if: >-
+      vars.FIREBASE_DEPLOY_ENABLED == 'true' &&
+      vars.GCP_WORKLOAD_IDENTITY_PROVIDER != '' && vars.GCP_FIREBASE_DEPLOYER_SA != '' &&
+      (github.event_name == 'workflow_run' || contains(fromJSON('["cloud-run+firebase","firebase","all"]'), inputs.targets))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PROJECT: ${{ vars.GCP_PROJECT_ID || 'leta-e7d8d' }}
+      # Functions are opt-in: a CI deploy has no functions/.env, so only enable this once every
+      # runtime setting comes from Secret Manager (defineSecret) or committed .env.<project> files.
+      DEPLOY_FUNCTIONS: ${{ vars.FIREBASE_DEPLOY_FUNCTIONS == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Authenticate to GCP (OIDC → Workload Identity Federation)
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_FIREBASE_DEPLOYER_SA }}
+          # Writes a short-lived external-account credential file (no key) and exports
+          # GOOGLE_APPLICATION_CREDENTIALS, which firebase-tools picks up.
+          create_credentials_file: true
+
+      - name: Install firebase-tools (pinned via functions/package.json)
+        run: npm install --prefix functions --no-audit --no-fund
+
+      - name: firebase deploy
+        run: |
+          set -euo pipefail
+          ONLY="firestore:rules,firestore:indexes,storage"
+          if [ "$DEPLOY_FUNCTIONS" = "true" ]; then ONLY="${ONLY},functions"; fi
+          # No --force: the CLI refuses (instead of silently deleting) functions/indexes that
+          # exist in the project but not in the repo.
+          npm exec --prefix functions -- firebase deploy --only "$ONLY" --project "$PROJECT" --non-interactive
+
+  azure-lab:
+    name: Azure Container Apps (LAB)
+    needs: resolve
+    if: >-
+      vars.AZURE_CLIENT_ID != '' &&
+      ((github.event_name == 'workflow_run' && vars.AZURE_LAB_AUTO_DEPLOY == 'true') ||
+       contains(fromJSON('["lab","all"]'), inputs.targets))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: lab
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      REF: ${{ needs.resolve.outputs.image }}@${{ needs.resolve.outputs.digest }}
+      RG: ${{ vars.AZURE_LAB_RESOURCE_GROUP || 'rg-leta-lab' }}
+    steps:
+      - name: Azure login (OIDC → Entra federated credential, no secret)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Update the Container App and the Job (public GHCR image, by digest)
+        run: |
+          set -euo pipefail
+          az config set extension.use_dynamic_install=yes_without_prompt -o none
+          az containerapp update -n leta-aggregator-api -g "$RG" --image "$REF" -o none
+          az containerapp job update -n leta-aggregator-ingest -g "$RG" --image "$REF" -o none
+          FQDN="$(az containerapp show -n leta-aggregator-api -g "$RG" --query properties.configuration.ingress.fqdn -o tsv)"
+          curl -fsS --retry 6 --retry-delay 5 --retry-all-errors "https://${FQDN}/healthz"

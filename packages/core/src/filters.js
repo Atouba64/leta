@@ -32,12 +32,15 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * Word-aware matcher for one search term. Short terms (≤ 3 chars: pos, atm, av, pc, nas) must be a
- * whole word — as prefixes they hit "position", "possible", "travel". Longer terms match at the
- * start of a word, so "network" still finds "networking" and "tech" finds "technician".
+ * whole word, optionally plural ("ATMs", "PCs", "APs") — as prefixes they hit "position",
+ * "possible", "travel". Longer terms match at the start of a word, so "network" still finds
+ * "networking" and "tech" finds "technician". A term that starts with punctuation (".net") has no
+ * leading word boundary, so it still matches inside "asp.net".
  */
 function termMatcher(t) {
-  const tail = t.length <= 3 ? '(?=$|[^a-z0-9])' : '';
-  return new RegExp(`(?:^|[^a-z0-9])${escapeRe(t)}${tail}`);
+  const head = /^[a-z0-9]/.test(t) ? '(?:^|[^a-z0-9])' : '';
+  const tail = t.length <= 3 ? 's?(?=$|[^a-z0-9])' : '';
+  return new RegExp(`${head}${escapeRe(t)}${tail}`);
 }
 
 // sortJobs('relevance') scores every job for the same query: compile its matchers once.

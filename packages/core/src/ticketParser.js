@@ -30,9 +30,11 @@ function parseBlended(text) {
  * Text just before an hours figure that makes it a response / SLA window rather than the job
  * length: "within 24-48 hours", "Respond within 4 hours", "Response time: 2 hrs", "SLA 8 hours".
  * Up to two plain words may sit in between ("within the next 24 hours"); numbers may not, so
- * "within 4 hours, 2 hours onsite" still reads the 2.
+ * "within 4 hours, 2 hours onsite" still reads the 2. The one exception is the start of a range,
+ * so the "48 hours" inside "within 24-48 hours" is part of the window too (the bare-hours matcher
+ * would otherwise pick it up once the range matcher has skipped the whole window).
  */
-const WINDOW_BEFORE = /\b(?:within|respon(?:d|se)|sla|turnaround|eta|window|deadline|no later than)\b[^a-z0-9]*(?:[a-z]+[^a-z0-9]+){0,2}$/i;
+const WINDOW_BEFORE = /\b(?:within|respon(?:d|se)|sla|turnaround|eta|window|deadline|no later than)\b[^a-z0-9]*(?:[a-z]+[^a-z0-9]+){0,2}(?:\d+(?:\.\d+)?\s*(?:-|–|to)\s*)?$/i;
 
 /** First match of `source` whose preceding text is not a response window. */
 function firstMatch(text, source) {

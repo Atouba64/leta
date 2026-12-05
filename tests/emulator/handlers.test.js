@@ -136,15 +136,39 @@ describe('client posting', () => {
     assert.equal(more.errors.length, 0);
   });
 
-  test('a deactivated staffer with a still-valid token gets no staff posting powers', async () => {
+  test('a deactivated staffer — stale staff token or staff_inactive token — can no longer post or manage their jobs', async () => {
+    process.env.AUTO_APPROVE_CLIENT_JOBS = 'true';
     await db.doc('staff/disp1').set({ uid: 'disp1', title: 'dispatcher', active: true });
-    const r = await handlers.clientSaveJobs(ctx, req('disp1', dispatcher(), { jobs: [draft('Posted while active')], publish: true }));
-    const id = r.saved[0].id;
-    await handlers.clientJobAction(ctx, req('disp1', dispatcher(), { id, action: 'close' }));
+    const r = await handlers.clientSaveJobs(ctx, req('disp1', dispatcher(), { jobs: [draft('Posted while active'), draft('Second staff posting'), draft('Staff draft job')] }));
+    const [closedId, liveId, draftId] = r.saved.map((s) => s.id);
+    await handlers.clientJobAction(ctx, req('disp1', dispatcher(), { id: closedId, action: 'publish' }));
+    await handlers.clientJobAction(ctx, req('disp1', dispatcher(), { id: closedId, action: 'close' }));
+    assert.equal((await handlers.clientJobAction(ctx, req('disp1', dispatcher(), { id: liveId, action: 'publish' }))).status, 'open');
+
     await db.doc('staff/disp1').update({ active: false });
-    await assert.rejects(handlers.clientSaveJobs(ctx, req('disp1', dispatcher(), { jobs: [draft('Posted after deactivation')], publish: true })), code(/permission-denied/));
-    await assert.rejects(handlers.clientJobAction(ctx, req('disp1', dispatcher(), { id, action: 'reopen' })), code(/permission-denied/));
-    assert.equal((await db.doc(`jobs/${id}`).get()).data().status, 'closed');
+    const inactive = { role: 'staff_inactive' }; // the token they get on their next sign-in
+    const denied = code(/permission-denied/);
+    for (const token of [dispatcher(), inactive]) {
+      await assert.rejects(handlers.clientSaveJobs(ctx, req('disp1', token, { jobs: [draft('Posted after deactivation')], publish: true })), denied);
+      await assert.rejects(handlers.clientSaveJobs(ctx, req('disp1', token, { jobs: [{ ...draft('Staff draft job'), id: draftId }], publish: true })), denied);
+      await assert.rejects(handlers.clientJobAction(ctx, req('disp1', token, { id: liveId, action: 'close' })), denied);
+      await assert.rejects(handlers.clientJobAction(ctx, req('disp1', token, { id: closedId, action: 'reopen' })), denied);
+      await assert.rejects(handlers.clientJobAction(ctx, req('disp1', token, { id: draftId, action: 'publish' })), denied);
+      await assert.rejects(handlers.clientJobAction(ctx, req('disp1', token, { id: draftId, action: 'delete' })), denied);
+    }
+    const statuses = await Promise.all([closedId, liveId, draftId].map(async (id) => (await db.doc(`jobs/${id}`).get()).data().status));
+    assert.deepEqual(statuses, ['closed', 'open', 'draft']);
+    // Technicians never manage jobs either (even one that is theirs by id).
+    await db.doc(`jobs/${draftId}`).update({ clientId: 'tech1' });
+    await assert.rejects(handlers.clientJobAction(ctx, req('tech1', { role: 'field_tech' }, { id: draftId, action: 'delete' })), denied);
+  });
+
+  test('a batch naming the same job twice saves the first copy and reports the duplicate', async () => {
+    const r = await handlers.clientSaveJobs(ctx, req('client1', { role: 'customer' }, { jobs: [draft('First import row', { externalId: 'WO-7' }), draft('Second import row', { externalId: 'WO-7' })], publish: true }));
+    assert.deepEqual(r.saved.map((s) => [s.index, s.status]), [[0, 'pending_review']]);
+    assert.deepEqual(r.errors.map((e) => e.index), [1]);
+    assert.match(r.errors[0].message, /already in this batch/);
+    assert.equal((await db.doc(`jobs/${r.saved[0].id}`).get()).data().title, 'First import row');
   });
 
   test('suspended accounts cannot post, change jobs or apply', async () => {
@@ -465,6 +489,98 @@ describe('billing & claims', () => {
     assert.equal(job.boostPendingDays, null);
     const stamped = (await db.doc('entitlements/client1').get()).data().addOns.find((a) => a.jobId === thirdId);
     assert.equal(stamped.until, job.featuredUntil);
+  });
+
+  const jobDoc = async (id) => (await db.doc(`jobs/${id}`).get()).data();
+  const boostAddOns = async (uid = 'client1') => (await db.doc(`entitlements/${uid}`).get()).data().addOns.filter((a) => a.plan === 'boost');
+  const near = (actual, expected, tolerance, label) => assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: expected ≈${expected}, got ${actual}`);
+
+  test('a live boost pauses while the job is back in review, rejected or a draft, and resumes in full', async () => {
+    const posted = await handlers.clientSaveJobs(ctx, req('client1', { role: 'customer' }, { jobs: [draft('Live boosted job')], publish: true }));
+    const jobId = posted.saved[0].id;
+    await handlers.staffModerateJob(ctx, req('founder1', founder(), { id: jobId, action: 'approve' }));
+    await handlers.handleStripeEvent(ctx, boostEvent('evt_live', jobId));
+    assert.equal((await jobDoc(jobId)).featured, true);
+    // Four of the 14 paid days have run.
+    const tenDaysLeft = new Date(Date.now() + 10 * DAY).toISOString();
+    await db.doc(`jobs/${jobId}`).update({ featuredUntil: tenDaysLeft });
+    await db.doc('entitlements/client1').update({ addOns: (await boostAddOns()).map((a) => ({ ...a, until: tenDaysLeft })) });
+
+    // The client edits the live job (the portal offers Edit on open jobs): it goes back into review,
+    // where techs can't see it, so the clock stops with 10 days left.
+    const edited = await handlers.clientSaveJobs(ctx, req('client1', { role: 'customer' }, { jobs: [{ ...draft('Live boosted job — new pay'), id: jobId }], publish: true }));
+    assert.equal(edited.saved[0].status, 'pending_review');
+    let job = await jobDoc(jobId);
+    assert.equal(job.featured, false);
+    assert.equal(job.featuredUntil, null);
+    near(job.boostPendingDays, 10, 0.01, 'parked days');
+    assert.equal(core.isListable(job), false);
+    let [addOn] = await boostAddOns();
+    assert.deepEqual([addOn.until, addOn.pending], [null, true]);
+
+    // Approval restarts all 10 days.
+    const approvedAt = Date.now();
+    assert.equal((await handlers.staffModerateJob(ctx, req('founder1', founder(), { id: jobId, action: 'approve' }))).featured, true);
+    job = await jobDoc(jobId);
+    assert.equal(job.boostPendingDays, null);
+    near(Date.parse(job.featuredUntil), approvedAt + 10 * DAY, 60e3, 'featuredUntil after approval');
+    [addOn] = await boostAddOns();
+    assert.equal(addOn.until, job.featuredUntil);
+    assert.equal('pending' in addOn, false);
+
+    // Staff take the live job down: paused again, and the days survive a save back to a draft.
+    assert.equal((await handlers.staffModerateJob(ctx, req('founder1', founder(), { id: jobId, action: 'reject', reason: 'Fix the address' }))).featured, false);
+    near((await jobDoc(jobId)).boostPendingDays, 10, 0.01, 'parked on reject');
+    assert.equal((await boostAddOns())[0].pending, true);
+    await handlers.clientSaveJobs(ctx, req('client1', { role: 'customer' }, { jobs: [{ ...draft('Live boosted job — fixed address'), id: jobId }] }));
+    near((await jobDoc(jobId)).boostPendingDays, 10, 0.01, 'kept as a draft');
+    await assert.rejects(handlers.clientJobAction(ctx, req('client1', { role: 'customer' }, { id: jobId, action: 'delete' })), code(/failed-precondition/, /boost/));
+
+    process.env.AUTO_APPROVE_CLIENT_JOBS = 'true';
+    const publishedAt = Date.now();
+    assert.equal((await handlers.clientJobAction(ctx, req('client1', { role: 'customer' }, { id: jobId, action: 'publish' }))).status, 'open');
+    job = await jobDoc(jobId);
+    assert.equal(job.featured, true);
+    near(Date.parse(job.featuredUntil), publishedAt + 10 * DAY, 60e3, 'featuredUntil after publish');
+    assert.equal((await boostAddOns())[0].until, job.featuredUntil);
+
+    // Saved to a draft straight from 'open' pauses it too.
+    await handlers.clientSaveJobs(ctx, req('client1', { role: 'customer' }, { jobs: [{ ...draft('Live boosted job — on hold'), id: jobId }] }));
+    job = await jobDoc(jobId);
+    assert.deepEqual([job.status, job.featured], ['draft', false]);
+    near(job.boostPendingDays, 10, 0.01, 'parked as a draft');
+  });
+
+  test('a second boost extends the running one; closing or expiry pauses it, reopening resumes it', async () => {
+    process.env.AUTO_APPROVE_CLIENT_JOBS = 'true';
+    const posted = await handlers.clientSaveJobs(ctx, req('client1', { role: 'customer' }, { jobs: [draft('Twice boosted job')], publish: true }));
+    const jobId = posted.saved[0].id;
+    await handlers.handleStripeEvent(ctx, boostEvent('evt_b1', jobId));
+    const firstUntil = Date.parse((await jobDoc(jobId)).featuredUntil);
+    await handlers.handleStripeEvent(ctx, boostEvent('evt_b2', jobId));
+    let job = await jobDoc(jobId);
+    assert.equal(Date.parse(job.featuredUntil), firstUntil + 14 * DAY, 'added on, not restarted');
+    assert.equal((await boostAddOns()).at(-1).until, job.featuredUntil);
+
+    // The client closes it: the 28 days left are parked; a reopen gives them all back.
+    await handlers.clientJobAction(ctx, req('client1', { role: 'customer' }, { id: jobId, action: 'close' }));
+    job = await jobDoc(jobId);
+    assert.deepEqual([job.status, job.featured, job.featuredUntil], ['closed', false, null]);
+    near(job.boostPendingDays, 28, 0.01, 'parked on close');
+    assert.ok((await boostAddOns()).every((a) => a.pending === true && a.until === null));
+    const reopenedAt = Date.now();
+    assert.equal((await handlers.clientJobAction(ctx, req('client1', { role: 'customer' }, { id: jobId, action: 'reopen' }))).status, 'open');
+    job = await jobDoc(jobId);
+    near(Date.parse(job.featuredUntil), reopenedAt + 28 * DAY, 60e3, 'featuredUntil after reopen');
+    assert.ok((await boostAddOns()).every((a) => a.until === job.featuredUntil && !('pending' in a)));
+
+    // Housekeeping closing it on its closing date pauses the boost the same way.
+    await db.doc(`jobs/${jobId}`).update({ expiresAt: new Date(Date.now() - DAY).toISOString() });
+    assert.deepEqual(await handlers.housekeeping(ctx), { unfeatured: 0, expired: 1 });
+    job = await jobDoc(jobId);
+    assert.deepEqual([job.status, job.closedReason, job.featured], ['closed', 'expired', false]);
+    near(job.boostPendingDays, 28, 0.01, 'parked on expiry');
+    assert.ok((await boostAddOns()).every((a) => a.pending === true));
   });
 
   test('verified badge purchase requests vetting without writing staff-only notes', async () => {

@@ -392,6 +392,36 @@ describe('review regressions: pay parsing', () => {
     const job = createJob({ title: 'Field technician', description: '$2,500 sign-on bonus! Pay $24/hr', sourceId: 'leta' });
     assert.equal(job.pay.min, 24);
     assert.equal(formatPay(job.pay), '$24/hr');
+    // Amounts labelled as a per diem are skipped, even with their own "/day".
+    assert.equal(parsePay('$50 per diem, $30/hr').min, 30);
+    assert.equal(parsePay('Per diem: $50/day. Pay: $25/hr').min, 25);
+    assert.equal(parsePay('$50/day per diem. Pay $25/hr').min, 25);
+    assert.equal(parsePay('$500 referral bonus').type, 'unknown');
+    assert.equal(parsePay('$2,500 (one-time) sign-on bonus').type, 'unknown');
+  });
+
+  test('#17 pay that comes "with" a bonus, stipend or per diem is still the pay', () => {
+    const hourly = (min) => ({ type: 'hourly', min, max: null, currency: 'USD', period: 'hour' });
+    assert.deepEqual(parsePay('$65/hr with performance bonus'), hourly(65));
+    assert.deepEqual(parsePay('Pay: $28/hr with quarterly bonus potential'), hourly(28));
+    assert.deepEqual(parsePay('$28/hr (bonus eligible)'), hourly(28));
+    assert.deepEqual(parsePay('$28/hr (plus bonus)'), hourly(28));
+    assert.deepEqual(parsePay('$45/hr including per diem'), hourly(45));
+    assert.deepEqual(parsePay('$45/hr incl. per diem'), hourly(45));
+    assert.deepEqual(parsePay('$30 per hour with travel stipend'), hourly(30));
+    assert.deepEqual(parsePay('$25/hr w/ bonus'), hourly(25));
+    assert.deepEqual(parsePay('Bonus-eligible role at $28/hr'), hourly(28));
+    assert.deepEqual([parsePay('Salary $75,000 with annual bonus').min, parsePay('Salary $75,000 with annual bonus').period], [75000, 'year']);
+    const range = parsePay('$60,000 - $70,000 per year with bonus');
+    assert.deepEqual([range.type, range.min, range.max, range.period], ['range', 60000, 70000, 'year']);
+    // End to end: aggregated jobs (description fallback) and pasted tickets.
+    const job = createJob({ title: 'Field technician', description: 'Pay: $28/hr with quarterly bonus potential. Travel required.', sourceId: 'leta' });
+    assert.equal(formatPay(job.pay), '$28/hr');
+    const t = parseTicketText('POS install at store\n$65/hr with performance bonus\nest 3 hours\n20 miles');
+    assert.deepEqual([t.payType, t.amount, t.missing], ['hourly', 65, []]);
+    // A bonus with its own amount is still skipped.
+    assert.equal(parsePay('Up to $5,000 sign-on bonus with 1 year commitment').type, 'unknown');
+    assert.equal(parsePay('Eligible for a $1,000 bonus. $22/hr').min, 22);
   });
 
   test('#24 a k on the max applies to the min; a bare count is not a range max', () => {
@@ -425,6 +455,20 @@ describe('review regressions: ticket parser and importers', () => {
     assert.ok(windowOnly.missing.includes('estimated hours'));
   });
 
+  test('#18 the upper bound of a window range is not the job length either', () => {
+    // No approx/est estimate anywhere: the range matcher skips the window, and the bare-hours
+    // matcher must not then pick up its "48 hours".
+    const t = parseTicketText('Network switch replacement\n$55/hr\nMust be completed within 24-48 hours of assignment.\n15 miles');
+    assert.equal(t.estHours, null);
+    assert.equal(t.maxHours, null);
+    assert.ok(t.missing.includes('estimated hours'));
+    assert.equal(parseTicketText('Must be completed within 24-48 hours.').estHours, null);
+    assert.equal(parseTicketText('Server rack install. $400 flat. SLA 4-8 hrs.').estHours, null);
+    assert.equal(parseTicketText('Respond within 4-8 hours. 2 hours onsite. $50/hr').estHours, 2);
+    assert.equal(parseTicketText('Completion within 2 to 4 hours. 3 hours on site').estHours, 3);
+    assert.equal(parseTicketText('Install, 2-3 hours').estHours, 2.5, 'a range outside a window still counts');
+  });
+
   test('#19 rows without a work-order id get distinct, deterministic ids', () => {
     const csv = 'Title,Address,City,State,Zip,Scheduled Date,Pay\n'
       + 'POS terminal swap,100 Main St,Richmond,VA,23219,2026-12-10,$150\n'
@@ -438,6 +482,16 @@ describe('review regressions: ticket parser and importers', () => {
     // Rows with a work-order id keep their existing id scheme.
     const wo = importCsv('WO #,Title\nWO-1,Install 4 WAPs\n', { clientId: 'client-a' });
     assert.equal(wo.drafts[0].id, jobDocId('leta-client', fnv1a64('client-a|WO-1')));
+  });
+
+  test('#19 re-importing a corrected row (description, end date) updates the same job', () => {
+    const head = 'Title,Address,City,State,Zip,Start Date,End Date,Description\n';
+    const first = importCsv(`${head}POS terminal swap,100 Main St,Richmond,VA,23219,2026-12-10,2026-12-11,Swap the lane 3 terminal\n`, { clientId: 'c1' }).drafts[0];
+    const fixed = importCsv(`${head}POS terminal swap,100 Main St,Richmond,VA,23219,2026-12-10,2026-12-12,Swap the lane 3 terminal. Bring a ladder.\n`, { clientId: 'c1' }).drafts[0];
+    assert.equal(fixed.id, first.id);
+    assert.notEqual(fixed.contentHash, first.contentHash, 'the content change is still detected');
+    const json = (description) => importJson(JSON.stringify([{ title: 'Install 4 WAPs', city: 'Lynchburg', state: 'VA', description }]), { clientId: 'c1' }).drafts[0].id;
+    assert.equal(json('Ceiling mounts'), json('Ceiling mounts, bring a lift'));
   });
 
   test('#19 JSON-LD postings with the same title and city but different addresses stay distinct', () => {
@@ -545,6 +599,11 @@ describe('review regressions: taxonomy and schema', () => {
     assert.equal(inferKind('Not a W-2 role. Site visit.'), 'gig');
     assert.equal(inferKind('Full-time field tech, dispatch to sites, benefits'), 'job');
     assert.equal(inferKind('W2 hourly, 1099 not accepted'), 'job');
+    // W-2 postings that exclude contractors stay staffing roles.
+    assert.equal(inferKind('Salary plus benefits. No 1099 contractors.'), 'job');
+    assert.equal(inferKind('Full-time position with benefits. Not a 1099 role.'), 'job');
+    assert.equal(inferKind('Full-time position with benefits; 1099 contractors need not apply'), 'job');
+    assert.equal(inferKind('1099 contractor, full-time hours available'), 'gig');
     assert.equal(importText('Install POS terminal\nWork order #4411, Lynchburg, VA 24502\n$150 flat. 1099 contractor, no benefits.').drafts[0].kind, 'gig');
   });
 
@@ -584,6 +643,17 @@ describe('review regressions: filters and pricing', () => {
     assert.equal(matchJob(createJob({ title: 'Networking install', sourceId: 'leta' }), { q: 'network' }), true, 'longer terms still match word prefixes');
     assert.equal(matchJob(createJob({ title: 'CompTIA Security+ field tech', sourceId: 'leta' }), { q: 'security+' }), true);
     assert.equal(sortJobs([positionJob, posJob], 'relevance', 'pos')[0].title, 'POS Terminal Install');
+  });
+
+  test('#25 short terms still match their plurals; ".net" matches inside "asp.net"', () => {
+    const job = (title) => createJob({ title, sourceId: 'leta', status: 'open' });
+    assert.equal(matchJob(job('Service ATMs at 4 branches'), { q: 'atm' }), true);
+    assert.equal(matchJob(job('Replace PCs at bank branch'), { q: 'pc' }), true);
+    assert.equal(matchJob(job('Install 12 APs in warehouse'), { q: 'ap' }), true);
+    assert.equal(matchJob(job('Install IDFs and MDFs'), { q: 'idf' }), true);
+    assert.equal(matchJob(job('ASP.NET support'), { q: '.net' }), true);
+    assert.equal(matchJob(job('Possible site survey'), { q: 'pos' }), false, '"poss…" is not a plural');
+    assert.equal(matchJob(positionJob, { q: 'pos' }), false);
   });
 
   test('#27 states + remote accepts jobs that are remote by work type', () => {
