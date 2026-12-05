@@ -9,7 +9,7 @@
  *    android:usesCleartextTraffic is removed from the main manifest.
  * 2. No backups: allowBackup=false (app.config) plus exclude-everything fullBackupContent and dataExtractionRules.
  * 3. Crashlytics: firebaseCrashlytics { mappingFileUploadEnabled <bool>; nativeSymbolUploadEnabled false } on the
- *    release build type.
+ *    release build type (configured through plugins.withId at the end of app/build.gradle).
  *
  * Options: { variant: 'development'|'production', firebaseTarget: 'emulator'|'production', crashlyticsMappingUpload: boolean }
  */
@@ -108,19 +108,21 @@ function withLetaCrashlytics(config, { crashlyticsMappingUpload }) {
     }
     let src = cfg.modResults.contents;
     // Drop a previous injection (prebuild --no-clean re-runs plugins on an existing file).
-    src = src.replace(new RegExp(`\\n\\s*${CRASHLYTICS_MARKER}[\\s\\S]*?${CRASHLYTICS_MARKER}-end`, 'g'), '');
+    src = src.replace(new RegExp(`\\n*${CRASHLYTICS_MARKER}[\\s\\S]*?${CRASHLYTICS_MARKER}-end\\n?`, 'g'), '\n');
+    // The Crashlytics Gradle plugin is applied at the end of the file (by @react-native-firebase/crashlytics), so
+    // the `firebaseCrashlytics` build-type extension doesn't exist inside android { buildTypes { release { … } } }.
+    // plugins.withId runs once the plugin is applied, whatever the order.
     const block = [
-      `            ${CRASHLYTICS_MARKER}`,
-      '            firebaseCrashlytics {',
-      `                mappingFileUploadEnabled ${crashlyticsMappingUpload ? 'true' : 'false'}`,
-      '                nativeSymbolUploadEnabled false',
-      '            }',
-      `            ${CRASHLYTICS_MARKER}-end`,
+      CRASHLYTICS_MARKER,
+      "plugins.withId('com.google.firebase.crashlytics') {",
+      "    android.buildTypes.getByName('release').extensions.configure('firebaseCrashlytics') { ext ->",
+      `        ext.mappingFileUploadEnabled = ${crashlyticsMappingUpload ? 'true' : 'false'}`,
+      '        ext.nativeSymbolUploadEnabled = false',
+      '    }',
+      '}',
+      `${CRASHLYTICS_MARKER}-end`,
     ].join('\n');
-    const re = /(buildTypes\s*\{[\s\S]*?\n(\s*)release\s*\{)/;
-    if (!re.test(src)) throw new Error('withLetaAndroid: could not find buildTypes { release { in app/build.gradle');
-    src = src.replace(re, `$1\n${block}`);
-    cfg.modResults.contents = src;
+    cfg.modResults.contents = `${src.replace(/\s*$/, '')}\n\n${block}\n`;
     return cfg;
   });
 }

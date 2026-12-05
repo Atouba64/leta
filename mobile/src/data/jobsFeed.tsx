@@ -136,7 +136,9 @@ function LiveFeed({ children }: { children: ReactNode }) {
   const lastServerFetch = useRef(0);
   const inFlight = useRef<Promise<void> | null>(null);
   const onlineRef = useRef(isConnected);
-  onlineRef.current = isConnected;
+  useEffect(() => {
+    onlineRef.current = isConnected;
+  }, [isConnected]);
   const countRef = useRef(0);
   const initDone = useRef(false);
 

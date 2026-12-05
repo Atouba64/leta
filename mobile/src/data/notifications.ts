@@ -14,24 +14,21 @@ export const UNREAD_LIMIT = 99;
 export function useUnreadCount(): number {
   const session = useSession();
   const uid = session.status === 'signedIn' ? session.uid : null;
-  const [count, setCount] = useState(0);
+  const [state, setState] = useState<{ uid: string; count: number } | null>(null);
 
   useEffect(() => {
-    if (!uid) {
-      setCount(0);
-      return;
-    }
+    if (!uid) return;
     const q = query(collection(db, 'users', uid, 'notifications'), where('read', '==', false), limit(UNREAD_LIMIT));
     const unsub = onSnapshot(
       q,
-      (snap) => setCount(snap.size),
+      (snap) => setState({ uid, count: snap.size }),
       (err: unknown) => {
         logError(err, 'notifications.unread');
-        setCount(0);
+        setState({ uid, count: 0 });
       }
     );
     return () => unsub();
   }, [uid]);
 
-  return uid ? count : 0;
+  return uid && state?.uid === uid ? state.count : 0;
 }

@@ -256,67 +256,67 @@ function fireAndLog(p: Promise<unknown>, context: string, onError?: (e: AppError
   });
 }
 
+const NO_ITEMS: never[] = [];
+
 function useUserCollection<T extends { id: string }>(
   name: StoreName,
   uid: string | null,
   sessionLoading: boolean,
   opts: { guest: boolean }
 ): Store<T> {
-  const [state, setState] = useState<CollState<T>>({ items: [], loading: true, error: null, mode: 'guest' });
-  const ctx = useRef<{ uid: string | null; mode: StoreMode }>({ uid: null, mode: 'guest' });
+  // Which data source is current: null while the session settles, 'guest', or 'u:<uid>'. State is tagged
+  // with the source it came from, so switching sources shows `loading` without a synchronous setState.
+  const source = sessionLoading ? null : uid ? `u:${uid}` : 'guest';
+  const [state, setState] = useState<(CollState<T> & { source: string }) | null>(null);
+  const ctx = useRef<{ uid: string | null; mode: StoreMode; source: string | null }>({ uid: null, mode: 'guest', source: null });
 
   const loadLocal = useCallback(
-    async (mode: StoreMode, error: AppError | null = null) => {
+    async (forSource: string, mode: StoreMode, error: AppError | null = null) => {
       const map = opts.guest ? await readLocal(name) : {};
+      if (ctx.current.source !== forSource) return;
       const items = sortItems(
         name,
         Object.entries(map).map(([id, d]) => ({ ...d, id }) as unknown as T)
       );
-      setState({ items, loading: false, error, mode });
+      setState({ source: forSource, items, loading: false, error, mode });
     },
     [name, opts.guest]
   );
 
   useEffect(() => {
-    if (sessionLoading) {
-      setState((s) => ({ ...s, loading: true }));
-      return;
-    }
+    if (source === null) return;
     if (!uid) {
-      ctx.current = { uid: null, mode: 'guest' };
-      void loadLocal('guest');
+      ctx.current = { uid: null, mode: 'guest', source };
+      void loadLocal(source, 'guest');
       return;
     }
-    ctx.current = { uid, mode: 'remote' };
-    setState({ items: [], loading: true, error: null, mode: 'remote' });
+    ctx.current = { uid, mode: 'remote', source };
     const unsub = onSnapshot(
       collection(db, 'users', uid, name),
       (snap) => {
-        if (ctx.current.uid !== uid) return;
+        if (ctx.current.source !== source) return;
         ctx.current.mode = 'remote';
         const items = sortItems(
           name,
           snap.docs.map((d) => storeItemFromSnap<T>(d))
         );
-        setState({ items, loading: false, error: null, mode: 'remote' });
+        setState({ source, items, loading: false, error: null, mode: 'remote' });
       },
       (err: unknown) => {
-        if (ctx.current.uid !== uid) return;
+        if (ctx.current.source !== source) return;
         const e = toAppError(err);
         logError(e, `stores.${name}.listen`);
         ctx.current.mode = 'degraded';
-        void loadLocal('degraded', e);
+        void loadLocal(source, 'degraded', e);
       }
     );
     return () => unsub();
-  }, [uid, sessionLoading, name, loadLocal]);
-
-  const isLocal = () => ctx.current.mode !== 'remote' || !ctx.current.uid;
+  }, [source, uid, name, loadLocal]);
 
   const put = useCallback(
     async (id: string, patch: Partial<Omit<T, 'id'>>) => {
-      const { uid: u } = ctx.current;
-      if (!isLocal() && u) {
+      const { uid: u, mode, source: src } = ctx.current;
+      if (mode === 'remote' && u) {
         const data = clean({ ...(patch as Doc), updatedAt: serverTimestamp() });
         fireAndLog(setDoc(doc(db, 'users', u, name, id), data, { merge: true }), `stores.${name}.put`);
         return;
@@ -325,23 +325,22 @@ function useUserCollection<T extends { id: string }>(
       const map = await readLocal(name);
       map[id] = clean({ ...(map[id] ?? {}), ...(patch as Doc), updatedAt: new Date().toISOString() });
       await writeLocal(name, map);
-      await loadLocal(ctx.current.mode);
+      if (src) await loadLocal(src, mode);
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [name, opts.guest, loadLocal]
   );
 
   const add = useCallback(
     async (data: Partial<Omit<T, 'id'>>): Promise<string> => {
       const d = data as Doc;
-      const { uid: u } = ctx.current;
+      const { uid: u, mode, source: src } = ctx.current;
       const id =
         name === 'launchpad' && typeof d.sourceId === 'string'
           ? d.sourceId
           : name === 'savedJobs' && typeof d.jobId === 'string'
             ? d.jobId
             : newId();
-      if (!isLocal() && u) {
+      if (mode === 'remote' && u) {
         const stamps: Doc =
           name === 'savedJobs'
             ? { savedAt: serverTimestamp() }
@@ -358,34 +357,37 @@ function useUserCollection<T extends { id: string }>(
       const map = await readLocal(name);
       map[id] = clean({ ...d, ...stamps });
       await writeLocal(name, map);
-      await loadLocal(ctx.current.mode);
+      if (src) await loadLocal(src, mode);
       return id;
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [name, opts.guest, loadLocal]
   );
 
   const remove = useCallback(
     async (id: string) => {
-      const { uid: u } = ctx.current;
-      if (!isLocal() && u) {
+      const { uid: u, mode, source: src } = ctx.current;
+      if (mode === 'remote' && u) {
         fireAndLog(deleteDoc(doc(db, 'users', u, name, id)), `stores.${name}.remove`);
         return;
       }
       const map = await readLocal(name);
       delete map[id];
       await writeLocal(name, map);
-      await loadLocal(ctx.current.mode);
+      if (src) await loadLocal(src, mode);
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [name, loadLocal]
   );
 
+  const current: CollState<T> =
+    source !== null && state?.source === source
+      ? state
+      : { items: NO_ITEMS as T[], loading: true, error: null, mode: uid ? 'remote' : 'guest' };
+
   return useMemo(() => {
     const byId: Record<string, T> = {};
-    for (const it of state.items) byId[it.id] = it;
-    return { ...state, byId, put, add, remove };
-  }, [state, put, add, remove]);
+    for (const it of current.items) byId[it.id] = it;
+    return { items: current.items, loading: current.loading, error: current.error, mode: current.mode, byId, put, add, remove };
+  }, [current.items, current.loading, current.error, current.mode, put, add, remove]);
 }
 
 /* ------------------------------------------------------------------ guest migration */

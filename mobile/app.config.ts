@@ -80,6 +80,28 @@ const BLOCKED = [
   'android.permission.READ_CONTACTS',
   'android.permission.READ_PHONE_STATE',
   'com.google.android.gms.permission.AD_ID',
+  // androidx.biometric (via expo-secure-store): the app never uses requireAuthentication.
+  'android.permission.USE_BIOMETRIC',
+  'android.permission.USE_FINGERPRINT',
+  // Play Install Referrer (via expo-application): no attribution in v1.
+  'com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE',
+  // ShortcutBadger (via expo-notifications): legacy third-party launcher badges; the unread count lives in-app.
+  'android.permission.READ_APP_BADGE',
+  'com.anddoes.launcher.permission.UPDATE_COUNT',
+  'com.htc.launcher.permission.READ_SETTINGS',
+  'com.htc.launcher.permission.UPDATE_SHORTCUT',
+  'com.huawei.android.launcher.permission.CHANGE_BADGE',
+  'com.huawei.android.launcher.permission.READ_SETTINGS',
+  'com.huawei.android.launcher.permission.WRITE_SETTINGS',
+  'com.majeur.launcher.permission.UPDATE_BADGE',
+  'com.oppo.launcher.permission.READ_SETTINGS',
+  'com.oppo.launcher.permission.WRITE_SETTINGS',
+  'com.sec.android.provider.badge.permission.READ',
+  'com.sec.android.provider.badge.permission.WRITE',
+  'com.sonyericsson.home.permission.BROADCAST_BADGE',
+  'com.sonymobile.home.permission.PROVIDER_INSERT_BADGE',
+  'me.everything.badger.permission.BADGE_COUNT_READ',
+  'me.everything.badger.permission.BADGE_COUNT_WRITE',
 ];
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
@@ -140,10 +162,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         android: {
           minSdkVersion: 26,
+          // RNFB 27.2 pulls Firebase BoM 35.2 (firebase-auth 25), compiled with Kotlin 2.4 metadata; the RN 0.88
+          // default (2.2) can't read it. Kotlin 2.3 reads n+1 metadata and uses Expo's decoupled KSP (2.3.7).
+          kotlinVersion: '2.3.21',
           enableMinifyInReleaseBuilds: true,
           enableShrinkResourcesInReleaseBuilds: true,
         },
-        ios: { useFrameworks: 'static' },
+        ios: { useFrameworks: 'dynamic' },
       },
     ],
     '@react-native-firebase/app',

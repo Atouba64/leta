@@ -66,9 +66,12 @@ const AUTH_MESSAGES: Record<string, string> = {
 
 export type ErrorContext = 'generic' | 'auth' | 'save' | 'apply';
 
-function serverText(err: { message?: unknown }): string {
+/** The server's own message, unless it is just a status code ("not-found", "NOT_FOUND", the error's code). */
+function serverText(err: { message?: unknown }, code: string): string {
   const m = cleanMessage(err?.message);
   if (!m || /^(internal|not-found|unknown|unavailable)$/i.test(m)) return '';
+  const lower = m.toLowerCase();
+  if (lower === code || lower === code.replace(/^[a-z]+\//, '') || /^[A-Z_]+$/.test(m)) return '';
   return m;
 }
 
@@ -85,7 +88,7 @@ export function friendlyError(err: unknown, { context = 'generic' }: { context?:
   const code = String(e.code ?? '').toLowerCase();
   if (AUTH_MESSAGES[code]) return AUTH_MESSAGES[code];
   const bare = code.replace(/^(functions|firestore)\//, '');
-  const serverMsg = serverText(e);
+  const serverMsg = serverText(e, code);
 
   if (context === 'apply') {
     if (bare === 'already-exists') return serverMsg || 'You already applied to this job.';

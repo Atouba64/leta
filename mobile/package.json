@@ -7,15 +7,15 @@
     "node": ">=24.3.0"
   },
   "scripts": {
-    "start": "expo start --dev-client",
-    "android": "expo run:android",
-    "ios": "expo run:ios",
-    "typecheck": "tsc --noEmit",
+    "start": "expo start --dev-client --port 8099",
+    "android": "expo run:android --port 8099",
+    "ios": "expo run:ios --port 8099",
+    "typecheck": "npm run -s typegen && tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "jest",
     "test:ci": "jest --ci --coverage",
     "export:android": "expo export --platform android --output-dir dist",
-    "doctor": "expo-doctor",
+    "doctor": "npx --yes expo-doctor",
     "version:bump": "node scripts/version.mjs bump",
     "version:print": "node scripts/version.mjs print",
     "build:android:release": "bash scripts/build-android-release.sh",
@@ -23,7 +23,8 @@
     "check:bundle": "node scripts/ci/check-bundle.mjs dist",
     "check:placeholders": "node scripts/ci/check-no-placeholders.mjs",
     "emulators": "bash e2e/emulators.sh",
-    "e2e": "bash e2e/run.sh"
+    "e2e": "bash e2e/run.sh",
+    "typegen": "expo customize tsconfig.json"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
