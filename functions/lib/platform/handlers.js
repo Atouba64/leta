@@ -70,17 +70,50 @@ async function audit(db, { actorId, actorTitle = null, action, target = null, de
   await db.collection('audit_log').add({ actorId, actorTitle, action, target, details, at: FieldValue.serverTimestamp() });
 }
 
+/**
+ * Write users/{uid}/notifications/{id} (inbox; onNotificationCreated pushes it to the user's devices).
+ * `category` is a notificationPrefs key / Android channel (defaults from the type), `route` the mobile
+ * app path, `url` the website path. Pass `id` for an idempotent write (an existing doc is left alone).
+ */
 async function notify(db, uid, notification) {
   if (!uid) return;
-  await db.collection(`users/${uid}/notifications`).add({
+  const doc = {
     type: notification.type,
     title: logic.cleanText(notification.title, 160),
     body: logic.cleanText(notification.body || '', 600),
-    jobId: notification.jobId || null,
+    category: notification.category || logic.notificationCategory(notification.type),
+    route: notification.route || null,
     url: notification.url || null,
+    jobId: notification.jobId || null,
+    applicationId: notification.applicationId || null,
+    supportTicketId: notification.supportTicketId || null,
+    ...(notification.push === false ? { push: false } : {}),
     read: false,
     createdAt: FieldValue.serverTimestamp(),
-  });
+  };
+  const col = db.collection(`users/${uid}/notifications`);
+  if (!notification.id) {
+    await col.add(doc);
+    return;
+  }
+  try {
+    await col.doc(notification.id).create(doc);
+  } catch (err) {
+    if (err?.code !== 6 && err?.code !== 'already-exists') throw err; // ALREADY_EXISTS: delivered before
+  }
+}
+
+const appPath = (prefix, id) => `${prefix}/${encodeURIComponent(id)}`;
+
+/** Firebase Auth email of a user, or null (no account / no email). Never users/{uid}.email (owner-editable). */
+async function authEmail(admin, uid) {
+  if (!admin || !uid) return null;
+  try {
+    return (await admin.auth().getUser(uid)).email || null;
+  } catch (err) {
+    if (err?.code === 'auth/user-not-found') return null;
+    throw err;
+  }
 }
 
 async function getEntitlements(db, uid) {
@@ -170,7 +203,7 @@ async function clientSaveJobs(ctx, request) {
   const entitlements = await getEntitlements(db, auth.uid);
   const batchLimit = staffPoster ? 500 : core.limitFor(entitlements, 'importRowsPerBatch');
   if (jobs.length > batchLimit) {
-    throw new HttpsError('resource-exhausted', `You can save up to ${batchLimit} jobs at a time on your plan. Business allows 500.`);
+    throw new HttpsError('resource-exhausted', `You can save up to ${batchLimit} jobs at a time on your plan. Business allows 500.`, { code: 'batch_limit', limit: batchLimit });
   }
   const activeLimit = activeJobLimit(core, staffPoster, entitlements);
   const startActiveCount = publish && Number.isFinite(activeLimit) ? await activeJobCount(db, auth.uid) : 0;
@@ -179,18 +212,26 @@ async function clientSaveJobs(ctx, request) {
   const prepared = [];
   const errors = [];
   const seenIds = new Set();
+  // errors[].code (stable, for the apps): 'validation' | 'duplicate' | 'not_editable' | 'active_limit'.
+  // `message` stays the human-readable text the web shows.
   jobs.forEach((draft, index) => {
+    let job;
+    let id;
     try {
-      const job = logic.clientDraftToJob(core, draft, { uid: auth.uid, posterName });
-      const id = logic.clientJobId(core, auth.uid, draft, job);
-      // Two rows for one doc (same id, or an import repeating an external id) would both read the
-      // same pre-write snapshot: the active-job count would be off and the last row would win silently.
-      if (seenIds.has(id)) throw new Error('This job is already in this batch (same id or external id). Only the first copy was saved.');
-      seenIds.add(id);
-      prepared.push({ index, job, id });
+      job = logic.clientDraftToJob(core, draft, { uid: auth.uid, posterName });
+      id = logic.clientJobId(core, auth.uid, draft, job);
     } catch (err) {
-      errors.push({ index, message: err.message });
+      errors.push({ index, code: 'validation', message: err.message });
+      return;
     }
+    // Two rows for one doc (same id, or an import repeating an external id) would both read the
+    // same pre-write snapshot: the active-job count would be off and the last row would win silently.
+    if (seenIds.has(id)) {
+      errors.push({ index, code: 'duplicate', message: 'This job is already in this batch (same id or external id). Only the first copy was saved.' });
+      return;
+    }
+    seenIds.add(id);
+    prepared.push({ index, job, id });
   });
   if (!prepared.length) return { saved: [], errors };
 
@@ -217,7 +258,7 @@ async function clientSaveJobs(ctx, request) {
         existing = null;
       }
       if (existing && !logic.CLIENT_EDITABLE_STATUSES.includes(existing.status)) {
-        skipped.push({ index: p.index, message: `This job is ${existing.status} and can no longer be edited.` });
+        skipped.push({ index: p.index, code: 'not_editable', message: `This job is ${existing.status} and can no longer be edited.` });
         return;
       }
 
@@ -228,7 +269,7 @@ async function clientSaveJobs(ctx, request) {
           status = autoApprove() ? 'open' : 'pending_review';
           if (!alreadyActive) activeCount += 1;
         } else {
-          skipped.push({ index: p.index, message: `Saved as a draft. ${limitMessage(activeLimit)}` });
+          skipped.push({ index: p.index, code: 'active_limit', limit: activeLimit, message: `Saved as a draft. ${limitMessage(activeLimit)}` });
         }
       }
 
@@ -310,7 +351,7 @@ async function clientJobAction(ctx, request) {
       // Same staff/plan treatment as clientSaveJobs.
       const limit = activeJobLimit(core, staffPoster, staffPoster ? null : await getEntitlements(db, auth.uid));
       if (Number.isFinite(limit) && (await activeJobCount(db, auth.uid)) >= limit) {
-        throw new HttpsError('resource-exhausted', limitMessage(limit));
+        throw new HttpsError('resource-exhausted', limitMessage(limit), { code: 'active_limit', limit });
       }
     }
     const patch = { status, updatedAt: FieldValue.serverTimestamp() };
@@ -393,7 +434,10 @@ async function applyToJob(ctx, request) {
     type: 'application.new',
     title: `New applicant for “${result.job.title}”`,
     body: input.note ? input.note.slice(0, 200) : 'Open your client portal to review them.',
+    category: 'applications',
+    route: appPath('/applicants', appRef.id),
     jobId,
+    applicationId: appRef.id,
     url: '/app/client/#applicants',
   });
   return { applicationId: appRef.id };
@@ -406,11 +450,12 @@ const APPLICATION_MESSAGES = {
 };
 
 async function updateApplication(ctx, request) {
-  const { db, core } = ctx;
+  const { db, core, admin } = ctx;
   const auth = requireAuth(request);
   const { applicationId, status } = request.data || {};
   if (!validDocId(applicationId)) throw badRequest('A valid applicationId is required.');
   if (!logic.APPLICATION_STATUSES.includes(status)) throw badRequest('Unknown status.');
+  assertNotSuspended(await userProfile(db, auth.uid));
   const ref = db.doc(`applications/${applicationId}`);
   const snap = await ref.get();
   if (!snap.exists) throw new HttpsError('not-found', 'Application not found.');
@@ -429,17 +474,48 @@ async function updateApplication(ctx, request) {
     throw new HttpsError('failed-precondition', `Can't move an application from ${app.status} to ${status}.`);
   }
 
-  await ref.update({
+  const patch = {
     status,
     updatedAt: FieldValue.serverTimestamp(),
     history: FieldValue.arrayUnion({ status, by: actor, at: new Date().toISOString() }),
-  });
+  };
+  if (status === 'hired') {
+    // After a hire both sides get each other's contact details (privacy.html#sharing). Auth emails,
+    // never users/{uid}.email, which the owner can set to anything.
+    const [techProfile, clientProfile, techEmail, clientEmail] = await Promise.all([
+      userProfile(db, app.techId),
+      app.clientId ? userProfile(db, app.clientId) : {},
+      authEmail(admin, app.techId),
+      authEmail(admin, app.clientId),
+    ]);
+    patch.contact = logic.hireContact({ application: app, techProfile, clientProfile, techEmail, clientEmail });
+  } else if (app.status === 'hired') {
+    patch.contact = FieldValue.delete(); // staff moved it out of hired
+  }
+  await ref.update(patch);
 
   if (actor === 'tech') {
-    await notify(db, app.clientId, { type: 'application.withdrawn', title: `${app.techName} withdrew from “${app.jobTitle}”`, jobId: app.jobId, url: '/app/client/#applicants' });
+    await notify(db, app.clientId, {
+      type: 'application.withdrawn',
+      title: `${app.techName} withdrew from “${app.jobTitle}”`,
+      category: 'applications',
+      route: appPath('/applicants', applicationId),
+      jobId: app.jobId,
+      applicationId,
+      url: '/app/client/#applicants',
+    });
   } else if (APPLICATION_MESSAGES[status]) {
     const [title, body] = APPLICATION_MESSAGES[status](app.jobTitle);
-    await notify(db, app.techId, { type: `application.${status}`, title, body, jobId: app.jobId, url: '/app/tech/#applications' });
+    await notify(db, app.techId, {
+      type: `application.${status}`,
+      title,
+      body,
+      category: 'applications',
+      route: appPath('/work/applications', applicationId),
+      jobId: app.jobId,
+      applicationId,
+      url: '/app/tech/#applications',
+    });
   }
   if (actor === 'staff') {
     await audit(db, { actorId: auth.uid, actorTitle: staffRecord.title, action: 'application.update', target: applicationId, details: { from: app.status, to: status } });
@@ -477,9 +553,9 @@ async function staffModerateJob(ctx, request) {
   await audit(db, { actorId: auth.uid, actorTitle: staff.title, action: `job.${action}`, target: id, details: { reason: patch.moderation.reason, from: job.status } });
 
   if (job.clientId && action === 'approve') {
-    await notify(db, job.clientId, { type: 'job.approved', title: `Your job is live: “${job.title}”`, jobId: id, url: `/jobs.html#job=${encodeURIComponent(id)}` });
+    await notify(db, job.clientId, { type: 'job.approved', title: `Your job is live: “${job.title}”`, category: 'my_jobs', route: appPath('/client', id), jobId: id, url: `/jobs.html#job=${encodeURIComponent(id)}` });
   } else if (job.clientId && action === 'reject') {
-    await notify(db, job.clientId, { type: 'job.rejected', title: `Your job needs changes: “${job.title}”`, body: patch.moderation.reason || 'Contact support for details.', jobId: id, url: '/app/client/#jobs' });
+    await notify(db, job.clientId, { type: 'job.rejected', title: `Your job needs changes: “${job.title}”`, body: patch.moderation.reason || 'Contact support for details.', category: 'my_jobs', route: appPath('/client', id), jobId: id, url: '/app/client/#jobs' });
   }
   return { id, status: patch.status || job.status, featured: patch.featured ?? job.featured ?? false };
 }
@@ -787,7 +863,7 @@ async function applyOneOffPurchase(ctx, session) {
     batch.set(entRef, { verifiedReview: { status: 'paid', paidAt: new Date().toISOString(), sessionId: session.id }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     batch.set(db.doc(`users/${uid}`), { vetting: { status: 'requested', requestedAt: new Date().toISOString(), source: 'verified_badge' } }, { merge: true });
     await batch.commit();
-    await notify(db, uid, { type: 'verified.requested', title: 'Leta Verified review started', body: 'Our team will review your profile and documents within 3 business days.', url: '/app/tech/#profile' });
+    await notify(db, uid, { type: 'verified.requested', title: 'Leta Verified review started', body: 'Our team will review your profile and documents within 3 business days.', category: 'account', route: '/account/plan', url: '/app/tech/#profile' });
     return true;
   }
   return false;
@@ -866,7 +942,14 @@ async function syncUserRoleClaims(ctx, event) {
   const data = after.data();
   if (before?.exists && before.data().role === data.role) return 'unchanged';
   const uid = event.params.userId;
-  const user = await admin.auth().getUser(uid);
+  let user;
+  try {
+    user = await admin.auth().getUser(uid);
+  } catch (err) {
+    // Profile docs without a sign-in (deleted accounts, seeded demo profiles): nothing to sync.
+    if (err?.code === 'auth/user-not-found') return 'no-auth-user';
+    throw err;
+  }
   const desired = claimsForUserDoc(uid, data, user.customClaims || {});
   if (desired === null) return 'staff';
   const current = user.customClaims || {};
@@ -904,8 +987,41 @@ async function housekeeping(ctx) {
   return { unfeatured, expired };
 }
 
+/* ------------------------------------------------------------------ */
+/* Support replies → requester notification (and push)                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Trigger body for support_tickets/{ticketId}/messages/{messageId} (created): a staff reply notifies the
+ * requester once (deterministic notification id, so a re-delivered event doesn't notify twice).
+ */
+async function onSupportMessageCreated(ctx, event) {
+  const { db } = ctx;
+  const msg = event.data?.data?.();
+  if (!msg || msg.senderRole !== 'staff') return 'ignored';
+  const { ticketId, messageId } = event.params;
+  const snap = await db.doc(`support_tickets/${ticketId}`).get();
+  const ticket = snap.exists ? snap.data() : null;
+  if (!ticket?.requesterId || ticket.requesterId === msg.senderId) return 'no-requester';
+  await notify(db, ticket.requesterId, {
+    id: `support-${ticketId}-${messageId}`.slice(0, 1400),
+    type: 'support.reply',
+    title: `Leta support replied: “${logic.cleanText(ticket.subject, 120) || 'your request'}”`,
+    body: logic.cleanText(msg.body, 200),
+    category: 'support',
+    route: appPath('/account/support', ticketId),
+    supportTicketId: ticketId,
+    jobId: ticket.jobId || null,
+    // Only the client portal has a support page on the web.
+    url: ticket.requesterRole === 'customer' ? `/app/client/#support/${encodeURIComponent(ticketId)}` : null,
+  });
+  return 'notified';
+}
+
 module.exports = {
   applyToJob,
+  audit,
+  authEmail,
   claimsForUserDoc,
   clientJobAction,
   clientSaveJobs,
@@ -913,6 +1029,9 @@ module.exports = {
   createCheckoutSession,
   handleStripeEvent,
   housekeeping,
+  notify,
+  onSupportMessageCreated,
+  requireAuth,
   requireStaff,
   resetForeignCredentials,
   staffInvite,

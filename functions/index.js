@@ -1,5 +1,5 @@
 const admin = require('firebase-admin');
-const { onDocumentWritten } = require('firebase-functions/v2/firestore');
+const { onDocumentCreated, onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { setGlobalOptions } = require('firebase-functions/v2');
@@ -30,15 +30,21 @@ const freshchat = require('./lib/freshchatClient');
 const mercuryClient = require('./lib/mercuryClient');
 const { loadCore } = require('./lib/core');
 const platform = require('./lib/platform/handlers');
+const accountDeletion = require('./lib/platform/accountDeletion');
+const devices = require('./lib/platform/devices');
+const push = require('./lib/platform/push');
 const { sanitizeOnboarding } = require('./lib/platform/logic');
 
 async function platformCtx() {
-  return { db, admin, stripe, core: await loadCore() };
+  return { db, admin, stripe, core: await loadCore(), bucket: () => admin.storage().bucket() };
 }
 
-/** Wrap a platform handler as a v2 callable with consistent error handling. */
-function platformCallable(handler) {
-  return onCall(async (request) => {
+/**
+ * Wrap a platform handler as a v2 callable with consistent error handling. `opts` are onCall options
+ * (timeoutSeconds, memory, enforceAppCheck — App Check stays unenforced until monitoring looks clean).
+ */
+function platformCallable(handler, opts = {}) {
+  return onCall({ enforceAppCheck: false, ...opts }, async (request) => {
     try {
       return await handler(await platformCtx(), request);
     } catch (err) {
@@ -71,12 +77,46 @@ exports.staffUpdate = platformCallable(platform.staffUpdate);
 exports.createCheckoutSession = platformCallable(platform.createCheckoutSession);
 exports.createBillingPortalSession = platformCallable(platform.createBillingPortalSession);
 
-/** Daily: un-feature expired boosts and close expired jobs. Uses 1 of the 3 free Cloud Scheduler jobs. */
+// --- Mobile apps (docs/platform/data-model.md → Account deletion, Push devices) ---
+exports.deleteMyAccount = platformCallable(accountDeletion.deleteMyAccount, { timeoutSeconds: 300, memory: '512MiB' });
+exports.registerDevice = platformCallable(devices.registerDevice);
+exports.unregisterDevice = platformCallable(devices.unregisterDevice);
+
+/** Push every new inbox notification to the user's devices (FCM HTTP v1, default service account). */
+exports.onNotificationCreated = onDocumentCreated(
+  { document: 'users/{uid}/notifications/{notificationId}', retry: false, memory: '256MiB' },
+  async (event) => {
+    const result = await push.pushNotification(
+      { db, messaging: () => admin.messaging() },
+      { uid: event.params.uid, notificationId: event.params.notificationId, data: event.data?.data() },
+    );
+    if (result.status === 'failed') console.warn('onNotificationCreated', event.params, result);
+  },
+);
+
+/** Staff replies on a support ticket → support.reply notification to the requester. */
+exports.onSupportMessageCreated = onDocumentCreated(
+  { document: 'support_tickets/{ticketId}/messages/{messageId}', memory: '256MiB' },
+  async (event) => {
+    await platform.onSupportMessageCreated({ db }, event);
+  },
+);
+
+/**
+ * Daily: un-feature expired boosts, close expired jobs, retry/sweep account deletions and purge
+ * retained data that has expired. Uses 1 of the 3 free Cloud Scheduler jobs.
+ */
 exports.platformHousekeeping = onSchedule(
-  { schedule: 'every day 04:15', timeZone: 'America/New_York', memory: '256MiB', cpu: 'gcf_gen1', retryCount: 1 },
+  { schedule: 'every day 04:15', timeZone: 'America/New_York', memory: '256MiB', cpu: 'gcf_gen1', retryCount: 1, timeoutSeconds: 300 },
   async () => {
-    const result = await platform.housekeeping(await platformCtx());
+    const ctx = await platformCtx();
+    const result = await platform.housekeeping(ctx);
     console.log('platformHousekeeping', result);
+    try {
+      console.log('platformHousekeeping deletions', await accountDeletion.deletionMaintenance(ctx));
+    } catch (err) {
+      console.error('platformHousekeeping deletions failed', err);
+    }
   },
 );
 

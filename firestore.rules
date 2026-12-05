@@ -101,12 +101,37 @@ service cloud.firestore {
             || (d.role != 'partner_dispatcher' && d.get('tenantId', null) == null));
     }
 
+    // Owner-editable fields the mobile app writes (the web leaves them alone). `touched` is the set of
+    // keys being written: changes() on update, data.keys() on create. notificationPrefs keys are the
+    // notification categories (Android channel ids); onNotificationCreated skips a push when one is false.
+    function validProfileFields(touched) {
+      let d = request.resource.data;
+      let prefs = d.get('notificationPrefs', {});
+      return (!touched.hasAny(['notificationPrefs'])
+          || (prefs is map
+            && prefs.keys().hasOnly(['job_alerts', 'applications', 'my_jobs', 'offers', 'tickets', 'messages',
+                                     'support', 'live', 'account', 'marketing'])
+            && prefs.get('job_alerts', true) is bool && prefs.get('applications', true) is bool
+            && prefs.get('my_jobs', true) is bool && prefs.get('offers', true) is bool
+            && prefs.get('tickets', true) is bool && prefs.get('messages', true) is bool
+            && prefs.get('support', true) is bool && prefs.get('live', true) is bool
+            && prefs.get('account', true) is bool && prefs.get('marketing', true) is bool))
+        && (!touched.hasAny(['city']) || d.get('city', null) == null || shortString(d.get('city', null), 80))
+        && (!touched.hasAny(['certifications'])
+            || (d.get('certifications', []) is list && d.get('certifications', []).size() <= 20));
+    }
+
     match /users/{userId} {
       allow read: if isOwner(userId)
         || staffCan('clients.manage') || staffCan('techs.vet')
         || staffCan('support.handle') || staffCan('dispatch.manage');
-      allow create: if isOwner(userId) && validNewUser(userId);
-      allow update: if isOwner(userId) && !changes().hasAny(protectedUserFields());
+      // A deleted account (account_deletions/{uid} tombstone, written by deleteMyAccount) can't be
+      // re-created with a still-valid ID token.
+      allow create: if isOwner(userId) && validNewUser(userId)
+        && validProfileFields(request.resource.data.keys())
+        && !exists(/databases/$(database)/documents/account_deletions/$(userId));
+      allow update: if isOwner(userId) && !changes().hasAny(protectedUserFields())
+        && validProfileFields(changes());
       // The technician can read users/{uid}, so reviewer notes go to staff_notes/{uid}.vettingNotes —
       // a `notes` key inside vetting is rejected outright.
       allow update: if staffCan('techs.vet') && changes().hasOnly(['verified', 'vetting', 'updatedAt'])
@@ -142,6 +167,17 @@ service cloud.firestore {
         allow read, delete: if isOwner(userId);
         allow update: if isOwner(userId) && changes().hasOnly(['read', 'readAt']);
       }
+      // Push devices: written only by registerDevice / unregisterDevice (token dedupe across users).
+      match /devices/{deviceId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if false;
+      }
+    }
+
+    // Account deletion records (deleteMyAccount / scripts/staff/delete-account.mjs). Backend-only writes.
+    match /account_deletions/{userId} {
+      allow read: if staffCan('clients.manage') || staffCan('audit.read');
+      allow write: if false;
     }
 
     // Staff-only notes about a user. Never readable by the subject (unlike users/{uid}).
@@ -295,6 +331,13 @@ service cloud.firestore {
 
     match /config/aggregator {
       allow read, write: if staffCan('sources.manage');
+    }
+
+    // Mobile app remote config (min/latest build, maintenance, feature flags). Read before sign-in;
+    // written only by scripts/mobile/set-mobile-config.mjs (Admin SDK).
+    match /config/mobile {
+      allow read: if true;
+      allow write: if false;
     }
 
     // ---------- on-demand service delivery (legacy mobile app) ----------

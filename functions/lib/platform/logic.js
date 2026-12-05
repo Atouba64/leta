@@ -299,25 +299,358 @@ function computeEntitlements(existing = {}, subscriptions = {}, now = new Date()
   };
 }
 
+/* ------------------------------------------------------------------ */
+/* Notifications & push (mobile app)                                   */
+/* ------------------------------------------------------------------ */
+
+/** users/{uid}.notificationPrefs keys = notification categories = Android channel ids for server pushes. */
+const NOTIFICATION_CATEGORIES = ['job_alerts', 'applications', 'my_jobs', 'offers', 'tickets', 'messages', 'support', 'live', 'account', 'marketing'];
+
+/** Category for a notification type (producers set `category` explicitly; this covers older docs). */
+function notificationCategory(type) {
+  const t = String(type || '');
+  if (t === 'job_alert') return 'job_alerts';
+  if (t.startsWith('application.')) return 'applications';
+  if (t.startsWith('job.')) return 'my_jobs';
+  if (t.startsWith('offer.')) return 'offers';
+  if (t.startsWith('ticket.message')) return 'messages';
+  if (t.startsWith('ticket.')) return 'tickets';
+  if (t.startsWith('support.')) return 'support';
+  if (t.startsWith('escalation.') || t.startsWith('live.')) return 'live';
+  return 'account';
+}
+
+/** Firestore Timestamp | Date | epoch ms | ISO string → epoch ms (NaN when absent/invalid). */
+function toMillis(value) {
+  if (value == null || value === '') return NaN;
+  if (typeof value.toMillis === 'function') return value.toMillis();
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string') return Date.parse(value);
+  if (typeof value === 'object' && typeof value.seconds === 'number') return value.seconds * 1000;
+  return NaN;
+}
+
+const PUSH_MAX_AGE_MS = 24 * 3600 * 1000;
+
+/**
+ * Why a new notification must not be pushed, or null to push it. `user` is the users/{uid} data, or
+ * null when the doc is missing (deleted account). A missing createdAt counts as "just now".
+ */
+function pushSkipReason(notification, user, category, now = Date.now()) {
+  if (!notification) return 'missing';
+  if (notification.push === false) return 'push-disabled';
+  const at = toMillis(notification.createdAt);
+  if (Number.isFinite(at) && now - at > PUSH_MAX_AGE_MS) return 'stale';
+  if (!user) return 'no-user';
+  const prefs = user.notificationPrefs;
+  if (prefs && typeof prefs === 'object' && prefs[category] === false) return 'pref-off';
+  return null;
+}
+
+const PUSH_COLOR = '#2563EB';
+
+/**
+ * FCM HTTP v1 messages (firebase-admin `sendEach`) for one notification, one per device token.
+ * `data` values are strings only. `data.body` repeats the data map as JSON: expo-notifications exposes
+ * that as `notification.request.content.data`; the raw keys are also on `trigger.remoteMessage.data`.
+ */
+function buildPushMessages({ uid, notificationId, notification: n, category, tokens }) {
+  const str = (v) => (v == null ? '' : String(v));
+  const isAlert = n.type === 'job_alert' && n.alertId;
+  const collapse = isAlert ? `job_alert:${str(n.alertId)}`.slice(0, 64) : null;
+  const data = {
+    notificationId: str(notificationId),
+    uid: str(uid),
+    type: str(n.type),
+    category: str(category),
+    route: str(n.route),
+    url: str(n.url),
+  };
+  for (const key of ['jobId', 'applicationId', 'supportTicketId', 'alertId']) {
+    if (n[key]) data[key] = str(n[key]);
+  }
+  data.body = JSON.stringify({ ...data });
+  const title = cleanText(n.title, 160) || 'Leta';
+  const body = cleanText(n.body, 600);
+  return tokens.map((token) => ({
+    token,
+    notification: { title, ...(body ? { body } : {}) },
+    data,
+    android: {
+      priority: 'normal',
+      ...(collapse ? { collapseKey: collapse } : {}),
+      notification: { channelId: category, tag: collapse || str(notificationId), color: PUSH_COLOR },
+    },
+    apns: {
+      headers: { 'apns-priority': '5', ...(collapse ? { 'apns-collapse-id': collapse } : {}) },
+      payload: { aps: { sound: 'default', 'thread-id': category } },
+    },
+  }));
+}
+
+/** Per-token FCM errors after which the token is dead and its device doc should be removed. */
+function isPrunableFcmError(error) {
+  const code = String(error?.code || error?.errorInfo?.code || '');
+  if (code === 'messaging/registration-token-not-registered' || code === 'messaging/invalid-registration-token') return true;
+  // invalid-argument is also used for bad payloads; only prune when it's about the token itself.
+  return code === 'messaging/invalid-argument' && /registration token/i.test(String(error?.message || ''));
+}
+
+/* ------------------------------------------------------------------ */
+/* Push devices (registerDevice / unregisterDevice)                    */
+/* ------------------------------------------------------------------ */
+
+const DEVICE_ID_RE = /^[A-Za-z0-9_-]{16,64}$/;
+const MAX_DEVICES_PER_USER = 10;
+const DEVICE_TTL_DAYS = 270;
+
+function optionalShortString(value, max, re, name) {
+  if (value == null || value === '') return null;
+  if (typeof value !== 'string' || value.length > max || (re && !re.test(value))) throw new Error(`${name} is invalid.`);
+  return value;
+}
+
+/** Validate registerDevice input; throws with a user-facing message. */
+function sanitizeDeviceInput(data = {}) {
+  if (!data || typeof data !== 'object') throw new Error('Device details are required.');
+  const { deviceId, provider, token, platform, appVersion, appBuild } = data;
+  if (typeof deviceId !== 'string' || !DEVICE_ID_RE.test(deviceId)) throw new Error('deviceId is invalid.');
+  if (provider !== 'fcm') throw new Error("provider must be 'fcm'.");
+  if (typeof token !== 'string' || !/^[\x21-\x7E]{1,4096}$/.test(token)) throw new Error('token is invalid.');
+  if (!['android', 'ios'].includes(platform)) throw new Error("platform must be 'android' or 'ios'.");
+  if (typeof appVersion !== 'string' || !/^[\x20-\x7E]{1,32}$/.test(appVersion)) throw new Error('appVersion is invalid.');
+  if (!Number.isInteger(appBuild) || appBuild < 0 || appBuild > 2_100_000_000) throw new Error('appBuild must be a whole number.');
+  return {
+    deviceId,
+    provider,
+    token,
+    platform,
+    appVersion,
+    appBuild,
+    osVersion: optionalShortString(data.osVersion, 32, /^[\x20-\x7E]+$/, 'osVersion'),
+    deviceModel: optionalShortString(data.deviceModel, 80, /^[^\u0000-\u001F\u007F]+$/, 'deviceModel'),
+    locale: optionalShortString(data.locale, 35, /^[A-Za-z0-9_-]+$/, 'locale'),
+    timezone: optionalShortString(data.timezone, 64, /^[A-Za-z0-9_+\-/]+$/, 'timezone'),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Contact details after a hire                                        */
+/* ------------------------------------------------------------------ */
+
+function contactCard(name, email, phone) {
+  return {
+    name: cleanText(name, 120) || null,
+    email: isEmail(email) ? String(email).trim().toLowerCase() : null,
+    phone: cleanText(typeof phone === 'string' || typeof phone === 'number' ? phone : '', 30) || null,
+  };
+}
+
+/**
+ * applications/{id}.contact written when a client hires a technician: both sides get the other's
+ * contact details. Emails are the Firebase Auth emails (users/{uid}.email is owner-editable).
+ */
+function hireContact({ application = {}, techProfile = {}, clientProfile = {}, techEmail = null, clientEmail = null }) {
+  return {
+    tech: contactCard(techProfile.displayName || application.techName, techEmail, techProfile.phone),
+    client: contactCard(clientProfile.companyName || clientProfile.displayName, clientEmail, clientProfile.phone),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Account deletion (deleteMyAccount) — per-collection plan            */
+/* ------------------------------------------------------------------ */
+
+const DELETION = {
+  RECENT_LOGIN_SECONDS: 5 * 60,
+  SWEEP_AFTER_MS: 2 * 3600 * 1000,
+  RETRY_AFTER_MS: 3600 * 1000,
+  MAX_ATTEMPTS: 5,
+  SUPPORT_RETAIN_YEARS: 2,
+  FLAGS_RETAIN_YEARS: 2,
+  BILLING_RETAIN_YEARS: 7,
+};
+const DELETION_SOURCES = ['android', 'ios', 'web'];
+const STAFF_ROLES = ['staff', 'staff_inactive'];
+const RETAINED_SUPPORT_CATEGORIES = ['billing', 'compliance'];
+const CANCELLABLE_SUBSCRIPTION_STATUSES = ['active', 'trialing', 'past_due', 'unpaid', 'incomplete'];
+/** On-demand ticket statuses where work is under way (deletion is refused until it's finished). */
+const TICKET_IN_PROGRESS = ['en_route', 'on_site', 'in_progress', 'escalated'];
+const TICKET_TERMINAL = ['completed', 'cancelled'];
+const FORMER_TECH_NAME = 'Former Leta technician';
+
+function addYears(date, years) {
+  const d = new Date(date.getTime());
+  d.setUTCFullYear(d.getUTCFullYear() + years);
+  return d;
+}
+
+/** Validate deleteMyAccount input; throws with a user-facing message. */
+function sanitizeDeletionRequest(data = {}) {
+  if (!data || typeof data !== 'object' || data.confirm !== 'DELETE') throw new Error("Type DELETE to confirm.");
+  if (!DELETION_SOURCES.includes(data.source)) throw new Error("source must be 'android', 'ios' or 'web'.");
+  if (data.reason != null && typeof data.reason !== 'string') throw new Error('reason must be text.');
+  if (typeof data.reason === 'string' && data.reason.length > 500) throw new Error('Keep the reason under 500 characters.');
+  return { source: data.source, reason: cleanText(data.reason, 500) || null };
+}
+
+/** True when the ID token's sign-in (auth_time, seconds) is at most RECENT_LOGIN_SECONDS old. */
+function isRecentLogin(token, nowMs = Date.now()) {
+  const authTime = Number(token?.auth_time);
+  if (!Number.isFinite(authTime) || authTime <= 0) return false;
+  const age = nowMs / 1000 - authTime;
+  return age <= DELETION.RECENT_LOGIN_SECONDS && age >= -60; // allow small clock skew
+}
+
+/**
+ * Jobs the deleted user posted: drafts, in-review and rejected jobs go; open jobs are closed (their
+ * boost paused); the poster name comes off every job that stays.
+ * @returns {{ action: 'delete' } | { action: 'update', patch: object }}
+ */
+function clientJobDeletionPlan(job, now = new Date()) {
+  if (['draft', 'pending_review', 'rejected'].includes(job?.status)) return { action: 'delete' };
+  const patch = { 'poster.name': null };
+  if (job?.status === 'open') Object.assign(patch, { status: 'closed', closedReason: 'account_deleted' }, pauseBoostPatch(job, now));
+  return { action: 'update', patch };
+}
+
+/**
+ * An application the deleted user sent (tech side). Hired ones stay with the client, anonymised.
+ * `deleteFields` are field paths to remove (FieldValue.delete()) by the caller.
+ */
+function techApplicationDeletionPlan(app) {
+  if (app?.status !== 'hired') return { action: 'delete' };
+  return {
+    action: 'update',
+    patch: { techName: FORMER_TECH_NAME, techSkills: [], techCity: null, techCertifications: [], note: '', rate: null, availability: '' },
+    deleteFields: ['contact.tech'],
+  };
+}
+
+/** An application to a job the deleted user posted (client side): kept for the tech, minus the client's contact. */
+function clientApplicationDeletionPlan() {
+  return { action: 'update', patch: {}, deleteFields: ['contact.client'] };
+}
+
+function supportTicketDeletionPlan(ticket) {
+  return RETAINED_SUPPORT_CATEGORIES.includes(ticket?.category) ? { action: 'retain', patch: { requesterEmail: null } } : { action: 'delete' };
+}
+
+/** Keep only city / state / ZIP of a ticket address ({ formatted, lat, lng } in the legacy app). */
+function reduceAddress(address) {
+  if (!address || typeof address !== 'object') return null;
+  let city = typeof address.city === 'string' ? address.city : null;
+  let state = typeof address.state === 'string' ? address.state : null;
+  let zip = typeof address.zip === 'string' ? address.zip : typeof address.postalCode === 'string' ? address.postalCode : null;
+  const formatted = typeof address.formatted === 'string' ? address.formatted : '';
+  if (formatted && (!city || !state || !zip)) {
+    // "1 Main St, Atlanta, GA 30303" / "Atlanta, GA" / "Macon, GA, USA"
+    const parts = formatted.split(',').map((p) => p.trim()).filter((p) => p && !/^(usa|us|united states)$/i.test(p));
+    const last = parts[parts.length - 1] || '';
+    const m = last.match(/^([A-Za-z]{2})(?:\s+(\d{5})(?:-\d{4})?)?$/);
+    if (m) {
+      state = state || m[1].toUpperCase();
+      zip = zip || m[2] || null;
+      city = city || (parts.length >= 2 ? parts[parts.length - 2] : null);
+    }
+  }
+  return { city: cleanText(city, 80) || null, state: cleanText(state, 2).toUpperCase() || null, zip: zip && /^\d{5}$/.test(zip.slice(0, 5)) ? zip.slice(0, 5) : null };
+}
+
+const TICKET_FREE_TEXT_FIELDS = ['description', 'notes', 'accessNotes', 'poc', 'review', 'cancelReason',
+  'contactName', 'contactPhone', 'contactEmail', 'customerName', 'customerPhone', 'customerEmail'];
+
+/** Free text and contact details removed from a finished ticket the deleted customer owned. */
+function ticketScrubPatch(ticket) {
+  const patch = {};
+  for (const f of TICKET_FREE_TEXT_FIELDS) if (ticket?.[f] != null && ticket[f] !== '') patch[f] = null;
+  if (ticket?.address) patch.address = reduceAddress(ticket.address);
+  // The legacy app titles tickets "<issue> — <street address>".
+  if (typeof ticket?.title === 'string' && ticket.title) patch.title = cleanText(ticket.issueType, 80) || 'Service ticket';
+  return patch;
+}
+
+/**
+ * On-demand work that blocks deletion: tickets where the user is the assigned tech and work is under
+ * way, the user's own tickets under way, and live sessions the user is in that are still open.
+ * @returns {string[]} ticket ids (sorted, unique)
+ */
+function activeWorkTicketIds({ techTickets = [], customerTickets = [], sessions = [] }) {
+  const ids = new Set();
+  for (const t of [...techTickets, ...customerTickets]) if (TICKET_IN_PROGRESS.includes(t.status)) ids.add(t.id);
+  for (const s of sessions) if (['waiting', 'active'].includes(s.status)) ids.add(s.ticketId || s.id);
+  return [...ids].filter(Boolean).sort();
+}
+
+/**
+ * Human-readable lines for deleteMyAccount's `retained` (what stays and for how long). Mirrors
+ * website/delete-account.html and privacy.html#retention-after-deletion.
+ */
+function retainedLines(counts = {}) {
+  const n = (k) => Number(counts[k]) || 0;
+  const plural = (k, one, many) => (n(k) === 1 ? one : many.replace('{n}', n(k)));
+  const lines = [
+    'A record that this account was deleted (user ID, date and plan, plus Stripe customer and subscription IDs if you ever paid) is kept for 7 years for tax, accounting and payment disputes.',
+  ];
+  if (n('subscriptionsCancelled')) lines.push(plural('subscriptionsCancelled', 'Your subscription was cancelled immediately, without a prorated refund.', '{n} subscriptions were cancelled immediately, without a prorated refund.'));
+  if (n('applicationsAnonymised')) lines.push(plural('applicationsAnonymised', 'One application where you were hired stays with the client, anonymised as “Former Leta technician”.', '{n} applications where you were hired stay with the clients, anonymised as “Former Leta technician”.'));
+  if (n('supportTicketsRetained')) lines.push(plural('supportTicketsRetained', 'One billing or compliance support ticket is kept for 2 years, without your email address.', '{n} billing or compliance support tickets are kept for 2 years, without your email address.'));
+  if (counts.staffFlagsRetained) lines.push('Fraud-prevention flags on this account are kept for 2 years.');
+  if (n('serviceTicketsScrubbed')) lines.push(plural('serviceTicketsScrubbed', 'One finished service ticket is kept for up to 7 years for financial records, with your notes and contact details removed.', '{n} finished service tickets are kept for up to 7 years for financial records, with your notes and contact details removed.'));
+  if (n('jobsKept')) lines.push(plural('jobsKept', 'One closed job post is kept without your name so applicants’ history stays intact.', '{n} closed job posts are kept without your name so applicants’ history stays intact.'));
+  lines.push('Security audit and payment-event records that contain only your user ID are kept for up to 7 years.');
+  return lines;
+}
+
 module.exports = {
   ACTIVE_STATUSES,
   APPLICATION_STATUSES,
+  CANCELLABLE_SUBSCRIPTION_STATUSES,
   CLIENT_EDITABLE_STATUSES,
+  DELETION,
+  DELETION_SOURCES,
+  DEVICE_TTL_DAYS,
   FEATURE_DAYS,
+  FORMER_TECH_NAME,
+  MAX_DEVICES_PER_USER,
+  NOTIFICATION_CATEGORIES,
+  PUSH_MAX_AGE_MS,
+  STAFF_ROLES,
+  TICKET_IN_PROGRESS,
+  TICKET_TERMINAL,
+  activeWorkTicketIds,
+  addYears,
+  buildPushMessages,
   canTransitionApplication,
   clientActionStatus,
+  clientApplicationDeletionPlan,
   clientDraftToJob,
+  clientJobDeletionPlan,
   clientJobId,
   cleanStringList,
   cleanText,
   computeEntitlements,
+  hireContact,
   isEmail,
   isPastExpiry,
+  isPrunableFcmError,
+  isRecentLogin,
   moderationPatch,
+  notificationCategory,
   pauseBoostPatch,
   pendingBoostPatch,
+  pushSkipReason,
+  reduceAddress,
+  retainedLines,
   sanitizeApplicationInput,
+  sanitizeDeletionRequest,
+  sanitizeDeviceInput,
   sanitizeOnboarding,
   subscriptionPeriodEnd,
   subscriptionPlanId,
+  supportTicketDeletionPlan,
+  techApplicationDeletionPlan,
+  ticketScrubPatch,
+  toMillis,
 };
