@@ -1,95 +1,89 @@
 # Leta
 
-**Leta** is a centralized, geo-aware mobile and web platform for the full lifecycle of IT field service—from partner and customer demand through dispatch, onsite execution, remote escalation when needed, and payout. Think **on-demand logistics for professional IT**, **Georgia first**, with a deliberate **fulfillment partner** channel so established service companies can cover more work orders without hiring a W-2 bench in every market.
+**Leta** ([leta.repair](https://leta.repair)) is the home base for IT field technicians and the companies that hire them. Headquartered in **Lynchburg, Virginia**, serving Virginia, Maryland, DC and Georgia.
+
+- **For technicians:** one feed of IT field work (gigs, contracts, bids and jobs) gathered from official public sources and Leta's own clients. Apply in one tap when the job is on Leta; otherwise Leta walks you step by step to the platform that posted it. A **Launchpad** guides you through joining closed platforms (Field Nation, WorkMarket, FieldEngineer…), and the **Paste-a-Ticket calculator** tells you whether a ticket is worth taking.
+- **For clients:** post jobs in minutes or **import** them from other platforms (paste, CSV, JSON or a public link), review applicants, or let Leta dispatch a vetted technician on demand.
+- **For the Leta team:** a separate **staff console** whose tools depend on each person's job title.
+- **On-demand IT service delivery** continues through the mobile app (dispatch, onsite execution, Leta Live remote escalation, payouts).
 
 **Repository:** [github.com/Atouba64/leta](https://github.com/Atouba64/leta)
 
-> **Note:** All product and documentation naming in this repository use **Leta** (a prior working title has been fully retired).
+## Quick start
 
-## Problem (why Leta exists)
+```bash
+# Node 22+
+npm run dev                 # build the site and serve http://localhost:5173
+npm test                    # core library + Cloud Functions unit tests
+npm run install:emulator-tests && npm run test:emulator   # rules + callables on Firebase emulators (Java 21+)
+```
 
-- **Customers** rarely get reliable ETAs or live status; they live in phone trees and email threads.
-- **Field technicians** need more consistent work and better tools; legacy dispatch flows and slow payouts hurt retention.
-- **Fulfillment partners** (national/regional field IT and dispatch orgs) often have **large client databases** but **not enough onsite techs** in every Georgia radius to meet SLAs.
-- **Remote technicians** lack a clean path to join a live job when the field tech needs “overwatch” support.
+| Task | Command |
+| --- | --- |
+| Build the site (partials + core copy) | `npm run site:build` |
+| Check generated files are current (CI) | `npm run site:check` |
+| Rebuild the source registry from research data | `npm run registry:build` |
+| Create the first founder staff account | `npm run staff:bootstrap -- --email you@leta.repair --name "Your Name"` |
+| Deploy Firestore/Storage rules + functions | `npm run firebase -- deploy --only firestore,storage,functions` |
+| Mobile app | `npm run install:app && npm start` |
 
-## Solution (what Leta delivers)
+## Platform documentation
 
-One platform that connects:
+Start with **[docs/platform/architecture.md](docs/platform/architecture.md)**.
 
-| Audience | Value |
-|----------|--------|
-| **Fulfillment partners** (e.g. Barrister-class networks) | **Capacity + transparency**: help fulfill **their** work orders in Georgia with geo-aware matching and a partner-visible execution layer—**co-strengthening**, not channel warfare ([`05-marketing-and-sales/partner-channel-win-win.md`](./05-marketing-and-sales/partner-channel-win-win.md)). |
-| **Customers (B2B & B2C)** | Order onsite IT like modern on-demand services: **clear status**, professional close-out, and fair economics as the network matures. |
-| **Field techs** | **Active** workflow, combined **partner + direct** demand for more offers, **faster payouts**, and escalation to remote experts when jobs get hard. |
-| **Remote techs (“Overwatch”)** | Web portal with **Escalate** → live **video/audio** to lift first-time fix rate. |
-| **Investors / operators** | **Asset-light** model: 1099 field network + cloud software; **Georgia-first** rollout for QA before scaling geography. |
+| Topic | Doc |
+| --- | --- |
+| Architecture, data flow, repo map | [architecture.md](docs/platform/architecture.md) |
+| Firestore collections, rules, callables | [data-model.md](docs/platform/data-model.md) |
+| Staff console & titles (RBAC) | [staff-console.md](docs/platform/staff-console.md) |
+| What we aggregate and why (compliance) | [aggregation-policy.md](docs/platform/aggregation-policy.md) |
+| Aggregator service | [aggregator-service.md](docs/platform/aggregator-service.md) |
+| Infrastructure & costs | [infrastructure.md](docs/platform/infrastructure.md) · [cost research](docs/research/infrastructure-costs-2026-12.md) |
+| CI/CD & DevSecOps | [ci-cd.md](docs/platform/ci-cd.md) |
+| Local Kubernetes lab | [local-kubernetes.md](docs/platform/local-kubernetes.md) |
+| Operations runbook | [runbook.md](docs/platform/runbook.md) |
+| Design system | [website/STYLEGUIDE.md](website/STYLEGUIDE.md) |
+| Monetization | [monetization/](monetization/README.md) |
+| Source research | [commercial](docs/research/sources-commercial.md) · [government](docs/research/sources-government.md) |
 
-## Public website
+## Repository layout
 
-Static marketing pages live in [`website/`](./website/). Edit locally, preview `website/index.html`, then **push to `main`**—**Netlify** (Starter / free plan) deploys automatically via [`netlify.toml`](./netlify.toml) (`publish = "website"`).
+| Path | What |
+| --- | --- |
+| [`website/`](website/) | Static site: marketing pages, jobs board, Launchpad, calculator, tech & client portals, staff console |
+| [`packages/core/`](packages/core/) | Shared domain library (job schema, filters, registry, calculator, importers, RBAC, pricing) — used by browser, functions and aggregator |
+| [`functions/`](functions/) | Firebase Cloud Functions (Node 22): jobs platform, staff, billing, Stripe webhook, mobile-app callables, Leta AI |
+| [`services/aggregator/`](services/aggregator/) | Ingest job + URL-import API (container) |
+| [`infra/`](infra/) | Infrastructure as code (GCP production, Azure lab), Helm chart |
+| [`.github/workflows/`](.github/workflows/) | CI/CD and security scanning |
+| [`tests/emulator/`](tests/emulator/) | Security-rules and handler tests on Firebase emulators |
+| [`monetization/`](monetization/) | Revenue streams, pricing, unit economics |
+| [`app/`](app/README.md) | React Native + Expo mobile app (on-demand service delivery) |
+| [`openclaw/`](openclaw/README.md) | Leta AI assistant gateway |
 
-**Live site:** [leta.repair](https://leta.repair). Deploy settings and avoiding paid usage: [`website/HOSTING.md`](./website/HOSTING.md).
-
-## Documentation map (start here)
-
-This repo is organized like an internal company handbook plus product specs. Work in batches; recommended order is **business plan first** (north star), then **app documentation** (software behavior).
+## Business & operations handbook
 
 | Area | Path |
-|------|------|
-| Business plan | [`01-business-plan/`](./01-business-plan/) |
-| App documentation | [`02-app-documentation/`](./02-app-documentation/) *(includes [`partner-portal/`](./02-app-documentation/partner-portal/))* |
-| Research & ideas | [`03-research-and-ideas/`](./03-research-and-ideas/) |
-| Legal & compliance | [`04-legal-and-compliance/`](./04-legal-and-compliance/) *(outline only—engage counsel before use)* |
-| Marketing & sales | [`05-marketing-and-sales/`](./05-marketing-and-sales/) *(partner win-win + website messaging)* |
-| Partner operations | [`06-partner-operations/`](./06-partner-operations/) *(onboarding, GUS tickets, billing, comms)* |
-| Partner accounts (Barrister, etc.) | [`07-partner-accounts/`](./07-partner-accounts/) *(outreach, call scripts, pilots)* |
-| Brand assets (print / merch) | [`brand/`](./brand/) *(logo SVG + PNG for shirts, flags, signage)* |
-| Strategic architecture (long-form) | [`docs/`](./docs/) *(competitor forensics, microservices, dispatch, Leta Advantage)* |
+| --- | --- |
+| Business plan | [`01-business-plan/`](01-business-plan/) |
+| App documentation | [`02-app-documentation/`](02-app-documentation/) |
+| Research & ideas | [`03-research-and-ideas/`](03-research-and-ideas/) |
+| Legal & compliance | [`04-legal-and-compliance/`](04-legal-and-compliance/) *(outline only — engage counsel before use)* |
+| Marketing & sales | [`05-marketing-and-sales/`](05-marketing-and-sales/) |
+| Partner operations | [`06-partner-operations/`](06-partner-operations/) |
+| Partner accounts | [`07-partner-accounts/`](07-partner-accounts/) |
+| Brand assets | [`brand/`](brand/) |
+| Strategic architecture (long-form) | [`docs/`](docs/) |
 
-## Mobile app
+## Leta AI
 
-**React Native + Expo** in [`app/`](./app/README.md) — Firestore (`users`, `tickets`, `offers`), Auth custom claims, Maps, Storage, Stripe, and **Leta Live** (WebRTC + signaling).
+One assistant for staff, techs, visitors and messaging apps: OpenClaw gateway + Cloud Function bridge. Website widget → `POST /api/agent/chat`; signed-in users → callable `letaAgentChat` (ops context only for Leta staff accounts). Enable with `LETA_AGENT_ENABLED=true` in `functions/.env`. See [`openclaw/README.md`](openclaw/README.md).
 
-```bash
-npm run install:app
-npm start                 # from repo root — runs Expo dev client in app/
-# or: cd app && npm run start:dev
-```
+## Security notes
 
-## Leta AI (unified assistant)
-
-One **Leta brain** for staff, techs, visitors, and messaging apps — **OpenClaw gateway** + **Gemini** + optional **Cloud Function bridge**.
-
-| Surface | How |
-|---------|-----|
-| Website | [`website/leta-ai-chat.js`](./website/leta-ai-chat.js) → `POST /agent/chat` |
-| WhatsApp / Telegram / Discord | [`openclaw/CHANNELS.md`](./openclaw/CHANNELS.md) |
-| App / signed-in users | Callable `letaAgentChat` (role-aware ticket context) |
-| Devs | [`openclaw/README.md`](./openclaw/README.md) + Cursor MCP |
-
-Enable: `LETA_AGENT_ENABLED=true` in `functions/.env`, deploy functions, set `firebaseProjectId` in `website/contact-config.js`.
-
-## Backend (Firebase)
-
-| Piece | Location |
-|-------|----------|
-| Firestore rules & indexes | [`firestore.rules`](./firestore.rules), [`firestore.indexes.json`](./firestore.indexes.json) |
-| Storage rules | [`storage.rules`](./storage.rules) |
-| Cloud Functions | [`functions/`](./functions/README.md) — Stripe, offers, live sessions, role claims |
-| Schema reference | [`docs/FIRESTORE_SCHEMA.md`](./docs/FIRESTORE_SCHEMA.md) |
-
-```bash
-firebase deploy --only firestore,storage,functions
-```
-
-## Engineering (next)
-
-Partner web portal, production WebRTC (Chime/Twilio SFU), and offline-first sync per **docs/technical_architecture/**.
-
-## Contributing
-
-Issues and PRs are welcome. For large doc restructures or new legal language, use PRs so changes stay reviewable.
+- Report vulnerabilities privately to the maintainer (don't open public issues).
+- Secrets live in `functions/.env` / Secret Manager / GitHub OIDC — never in the repo. The Firebase **web** config in `website/` is public by design; access is enforced by `firestore.rules` and `storage.rules` (tested in `tests/emulator`).
+- This repository is **public**. Keep internal data (ops tracker exports, PINs, customer details) out of it.
 
 ## Maintainer
 

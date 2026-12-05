@@ -1,0 +1,19 @@
+[
+  {
+    "id": "5f3e1c2a-1111-4c3b-9a7e-0123456789ab",
+    "text": "Desktop Support Technician (Contract)",
+    "categories": { "location": "Baltimore, MD", "commitment": "Contract", "team": "IT", "allLocations": ["Baltimore, MD"] },
+    "description": "<div>Support 300 end users on Windows 11 laptops.</div>",
+    "descriptionPlain": "Support 300 end users on Windows 11 laptops.",
+    "lists": [
+      { "text": "Requirements", "content": "<li>2+ years deskside support</li><li>Valid driver's license</li>" },
+      { "text": "Nice to have", "content": "<li>Intune</li>" }
+    ],
+    "additional": "<div>Benefits not included.</div>",
+    "hostedUrl": "https://jobs.lever.co/fieldco/5f3e1c2a-1111-4c3b-9a7e-0123456789ab",
+    "applyUrl": "https://jobs.lever.co/fieldco/5f3e1c2a-1111-4c3b-9a7e-0123456789ab/apply",
+    "createdAt": 1764500000000,
+    "workplaceType": "onsite",
+    "salaryRange": { "min": 28, "max": 34, "currency": "USD", "interval": "per-hour-wage" }
+  }
+]

@@ -1,0 +1,1135 @@
+[
+  {
+    "id": "sam-gov",
+    "name": "SAM.gov Contract Opportunities (and SAM entity registration)",
+    "category": "federal_procurement",
+    "region": "US",
+    "homepage": "https://sam.gov/",
+    "signupUrl": "https://sam.gov/workspace/em/getstarted",
+    "searchUrl": "https://sam.gov/search/?index=opp",
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "public_keyed",
+      "apiDocsUrl": "https://open.gsa.gov/api/get-opportunities-public-api/",
+      "feed": "csv",
+      "feedUrl": "https://sam.gov/api/prod/fileextractservices/v1/api/download/Contract%20Opportunities/datagov/ContractOpportunitiesFullCSV.csv?privacy=Public",
+      "tosAutomatedAccess": "permitted_via_api",
+      "tosUrl": "https://sam.gov/about/terms-of-use",
+      "tosNotes": "The Terms of Use allow software to reach SAM.gov data only through the open.gsa.gov APIs and the public data downloads. Bots and web scraping of the site are prohibited and can cost the account its access. Individual API keys must not be shared and must be updated every 90 days.",
+      "integrationMode": "auto_ingest"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Create a Login.gov account and sign in to SAM.gov", "detail": "Login.gov handles your SAM.gov username and password. After sign-in you come back to SAM.gov to finish your profile.", "url": "https://login.gov/" },
+        { "title": "Gather your entity data", "detail": "Use the Entity Registration Checklist. You need a legal name and physical address that match IRS records exactly, a TIN/EIN, bank (EFT) details, NAICS codes and points of contact.", "url": "https://sam.gov/sites/default/files/2024-11/entity-checklist.pdf" },
+        { "title": "Start 'Register Entity' (not 'UEI only')", "detail": "To bid on federal contracts you need a full registration. Getting only a Unique Entity ID does not let you apply for awards directly.", "url": "https://sam.gov/workspace/em/getstarted" },
+        { "title": "Complete core data, assertions, reps & certs, and POCs", "detail": "Enter your NAICS (and optional PSC) codes, size and socio-economic status, and the FAR/DFARS representations and certifications, then submit.", "url": "https://sam.gov/content/entity-registration" },
+        { "title": "Wait for TIN validation and CAGE assignment", "detail": "The IRS validates your TIN and DLA assigns a CAGE code. Use the status tracker and watch for emails from .gov or .mil addresses only.", "url": "https://sam.gov/content/status-tracker" },
+        { "title": "Get free help instead of paying a 'registration service'", "detail": "Registration is free. APEX Accelerators and the Federal Service Desk help at no cost, and SAM.gov does not endorse paid third-party registrars.", "url": "https://www.fsd.gov/gsafsd_sp" },
+        { "title": "Renew every 365 days", "detail": "A lapsed registration makes you ineligible for new awards and can delay payment. Put a renewal reminder about 60 days before expiration.", "url": "https://sam.gov/content/entity-registration" },
+        { "title": "Optional: request a public API key", "detail": "On Account Details, request the Public API Key (a one-time password is emailed to reveal it). Keys on accounts that hold a role on a registered entity get 1,000 requests/day instead of 10.", "url": "https://sam.gov/workspace/profile/account-details" }
+      ],
+      "requirements": [
+        "Login.gov account",
+        "Legal business name + physical address exactly matching IRS records",
+        "TIN/EIN (IRS-validated)",
+        "Bank account details for EFT",
+        "NAICS codes (PSC optional)",
+        "Points of contact (E-Business, Government Business)",
+        "FAR/DFARS representations and certifications",
+        "CAGE code (assigned by DLA during registration)",
+        "Annual renewal every 365 days"
+      ],
+      "fees": "Free: there is no government fee to register, get a UEI or renew. Paid third-party 'registration services' are optional and not endorsed by SAM.gov. GSA notes no government staff will ask you for money to be eligible for an award.",
+      "paymentTerms": "Federal contract payments generally follow the Prompt Payment Act, about 30 days after a proper invoice (FAR 52.232-25). Actual terms depend on each contract (unverified for any specific award).",
+      "typicalApprovalTime": "SAM.gov guidance is up to about 10 business days after submission. Some agency guides for 2026-2027 say to allow 12-15 business days. It takes longer if TIN validation or CAGE needs follow-up."
+    },
+    "fitForLeta": "This is the main source to ingest automatically. Use the nightly public CSV (no key) plus the keyed v2 API, filtered to IT field-service NAICS/PSC codes and VA/DC/MD/GA places of performance. Leta itself should complete a free SAM registration so its account holds a role and gets the 1,000 requests/day API tier.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://open.gsa.gov/api/get-opportunities-public-api/",
+      "https://open.gsa.gov/api/entity-api/",
+      "https://sam.gov/about/terms-of-use",
+      "https://sam.gov/entity-registration",
+      "https://sam.gov/content/entity-registration",
+      "https://catalog.data.gov/dataset/contract-opportunities-from-sam-gov",
+      "https://sam.gov/data-services/Contract%20Opportunities?privacy=Public",
+      "https://falextracts.s3.amazonaws.com/Contract%20Opportunities/datagov/ContractOpportunitiesFullCSV.csv",
+      "https://www.gsa.gov/small-business/register-your-business",
+      "https://sam.gov/alerts/recognize-and-avoid-phishing-emails",
+      "https://www.csr.nih.gov/bpahat/Docs/GettingStarts-QuickStartGuideForContractRegistrations20262027.pdf"
+    ]
+  },
+  {
+    "id": "sba-subnet",
+    "name": "SBA SubNet (Subcontracting Network)",
+    "category": "federal_procurement",
+    "region": "US",
+    "homepage": "https://www.sba.gov/subnet",
+    "signupUrl": null,
+    "searchUrl": "https://legacy.sba.gov/federal-contracting/contracting-guide/prime-subcontracting/subcontracting-opportunities",
+    "searchUrlTemplate": "https://legacy.sba.gov/federal-contracting/contracting-guide/prime-subcontracting/subcontracting-opportunities?state={state}&keyword={q}",
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "This is a public SBA listing page with state/keyword filters and no API or feed. We found no SubNet-specific terms on automated access. www.sba.gov/subnet now redirects to legacy.sba.gov.",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Browse SubNet by state or keyword", "detail": "Filter by state (2-letter code) or keyword, or sort by closing date or NAICS. When we checked, there were about 90 listings nationwide, mostly construction.", "url": "https://legacy.sba.gov/federal-contracting/contracting-guide/prime-subcontracting/subcontracting-opportunities" },
+        { "title": "Contact the prime's listed point of contact", "detail": "SBA asks small businesses to send questions to the posted point of contact for each opportunity, not to SBA.", "url": null },
+        { "title": "Have SAM registration and a capability statement ready", "detail": "Primes usually expect an active SAM UEI and a short capability statement before they will team or subcontract (general practice; unverified per listing).", "url": "https://sam.gov/workspace/em/getstarted" }
+      ],
+      "requirements": ["Active SAM.gov registration (typically expected by primes; unverified per listing)", "Capability statement"],
+      "fees": "Free to browse.",
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "Low volume and mostly construction (on 2026-12-04 the only Virginia listing was a Lynchburg sewer project). Deep-link it and check monthly, but don't build a connector.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://legacy.sba.gov/federal-contracting/contracting-guide/prime-subcontracting/subcontracting-opportunities",
+      "https://www.sba.gov/subnet"
+    ]
+  },
+  {
+    "id": "apex-accelerators",
+    "name": "APEX Accelerators (formerly PTACs) - national network",
+    "category": "small_business_support",
+    "region": "US",
+    "homepage": "https://www.apexaccelerators.us/",
+    "signupUrl": null,
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "This is an advisory network, not a listings source, so there is nothing to ingest.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Find your local APEX Accelerator", "detail": "Use the national directory to find the office that covers your headquarters. Virginia businesses go to the Virginia APEX Accelerator at George Mason University.", "url": "https://www.apexaccelerators.us/" },
+        { "title": "Register as a client and book counseling", "detail": "Counseling covers SAM registration and renewal, certifications, bid preparation, marketing to government and contract management.", "url": null }
+      ],
+      "requirements": ["Business located in the accelerator's service area"],
+      "fees": "No-cost counseling, funded through DoD (Department of War) cooperative agreements. Each center sets its own qualifications.",
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "Every Leta business-tier user should complete this Launchpad step: free, expert help with SAM, certifications and first bids. It also deflects 'pay someone to register you' scams.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.apexaccelerators.us/",
+      "https://sam.gov/entity-registration",
+      "https://virginiaapex.org/apex-accelerator/"
+    ]
+  },
+  {
+    "id": "virginia-apex-accelerator",
+    "name": "Virginia APEX Accelerator (George Mason University)",
+    "category": "small_business_support",
+    "region": "VA",
+    "homepage": "https://virginiaapex.org/",
+    "signupUrl": "https://virginiaapex.ecenterdirect.com/signup?reset=1",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "This is a counseling service, so there are no listings to ingest.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Confirm coverage", "detail": "The coverage list includes Lynchburg City and Amherst, Bedford and Campbell counties. Only Virginia-based companies are accepted as new clients.", "url": "https://virginiaapex.org/about/locations/" },
+        { "title": "Register as a client", "detail": "Create a client profile in the APEX client portal (Neoserra/eCenterDirect).", "url": "https://virginiaapex.ecenterdirect.com/signup?reset=1" },
+        { "title": "Request a counseling appointment", "detail": "Counseling is by appointment only and can take extra time to schedule because demand is high. Ask for help with your SAM registration, eVA/SWaM, NAICS/PSC selection and a capability statement.", "url": "https://virginiaapex.org/services/counseling/" },
+        { "title": "Report outcomes", "detail": "Clients must complete a quarterly satisfaction survey and report any government contract awards.", "url": "https://virginiaapex.org/services/counseling/" }
+      ],
+      "requirements": ["Virginia-based business", "Client registration", "Quarterly survey + award reporting"],
+      "fees": "Free for Virginia-based businesses in the service area that meet the qualifications.",
+      "paymentTerms": null,
+      "typicalApprovalTime": "By appointment. Scheduling can take extra time because of high demand."
+    },
+    "fitForLeta": "Do this in the first 30 days in Lynchburg. Offices are in Fairfax, Fredericksburg and Virginia Beach, and Lynchburg is in the service area. Contact: apex@gmu.edu, (703) 277-7750.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://virginiaapex.org/contact/",
+      "https://virginiaapex.org/about/locations/",
+      "https://virginiaapex.org/services/counseling/",
+      "https://virginiaapex.org/apex-accelerator/"
+    ]
+  },
+  {
+    "id": "georgia-gpr-gawork",
+    "name": "Georgia Procurement Registry (GPR) + GA@WORK Marketplace for Suppliers (replaced Team Georgia Marketplace)",
+    "category": "state_procurement",
+    "region": "GA",
+    "homepage": "https://doas.ga.gov/state-purchasing/getting-started-supplier",
+    "signupUrl": "https://app01.jaggaer.com/apps/Router/SupplierLogin?CustOrg=Georgia",
+    "searchUrl": "https://ssl.doas.state.ga.us/gpr/index",
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "The GPR is free and open to the public with no login. It is a JavaScript DataTables app backed by an undocumented internal endpoint (./eventSearch), with no published API, feed or automated-access terms. Individual events can be deep-linked as /gpr/eventDetails?eSourceNumber={key}&sourceSystemType={id}.",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Prepare registration data", "detail": "You need a Tax ID (or SSN), business name, addresses and website, key contacts, NIGP codes, gross annual receipts, any small, minority, woman or veteran designations, and a business email for bid alerts.", "url": "https://doas.ga.gov/state-purchasing/how-to/how-to-get-a-contract-with-the-state" },
+        { "title": "Look up your NIGP codes", "detail": "Suppliers are matched to bid notifications by NIGP code, so select every code that fits IT services and cabling.", "url": "https://ssl.doas.state.ga.us/gpr/loadNigpSearch" },
+        { "title": "Register in GA@WORK Marketplace for Suppliers", "detail": "GA@WORK went live July 1, 2026 and replaced the Team Georgia Marketplace supplier portal. New suppliers register here, and it also handles bidding, contracts and Georgia Business Certification Program applications.", "url": "https://app01.jaggaer.com/apps/Router/SupplierLogin?CustOrg=Georgia" },
+        { "title": "Search the GPR and follow each event's instructions", "detail": "You can view state and local (city, county, K-12) solicitations without logging in. Response steps differ by event.", "url": "https://ssl.doas.state.ga.us/gpr/index" },
+        { "title": "Take DOAS supplier training", "detail": "DOAS strongly encourages its supplier webinars and job aids on registering, bidding and viewing contracts.", "url": "https://doas.ga.gov/gawork-training-suppliers-and-statewide-contract-suppliers/job-aids" }
+      ],
+      "requirements": ["Tax ID (FEIN or SSN)", "NIGP codes", "Business email for alerts", "Gross annual receipts", "Socio-economic designations (if any)"],
+      "fees": "We found no supplier registration fee on DOAS pages (likely free; unverified).",
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "Georgia is a secondary market. Deep-link the GPR with Leta's NIGP code list and show GA@WORK registration steps. Don't scrape the GPR's internal endpoint.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://doas.ga.gov/state-purchasing/getting-started-supplier",
+      "https://doas.ga.gov/state-purchasing/how-to/how-to-get-a-contract-with-the-state",
+      "https://doas.ga.gov/procurement-suppliers-swc-suppliers",
+      "https://doas.ga.gov/sites/default/files/2026-06/GAWORK%20Procurement%20Huddle_05272026.pdf",
+      "https://doas.ga.gov/state-purchasing/georgia-procurement-registry-local-governments/gpr-overview",
+      "https://ssl.doas.state.ga.us/gpr/index"
+    ]
+  },
+  {
+    "id": "virginia-eva",
+    "name": "eVA - Virginia's eProcurement Marketplace (incl. Virginia Business Opportunities / VBO)",
+    "category": "state_procurement",
+    "region": "VA",
+    "homepage": "https://eva.virginia.gov/",
+    "signupUrl": "https://procure.cgieva.com/page.aspx/en/sup/registration_extranet_manage",
+    "searchUrl": "https://mvendor.cgieva.com/Vendor/public/AllOpportunities.jsp",
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "restricted",
+      "tosUrl": null,
+      "tosNotes": "VBO pages are public to browsers but sit behind an AWS WAF bot challenge (non-browser clients get 403/202 challenge), and the eVA Ivalua portal's robots.txt is 'Disallow: /'. We found no published API or automated-access terms. The only sanctioned bulk data is purchase-order history on data.virginia.gov (see virginia-eva-open-data).",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "both",
+      "steps": [
+        { "title": "Look up your NIGP commodity codes", "detail": "eVA sends solicitation notices by NIGP code. Candidates for IT field work include 920-31, 920-37, 920-47 and 939-21 (confirm in the lookup).", "url": "https://logi.cgieva.com/External/rdPage.aspx?rdReport=Public.Reports.Report9004_Data" },
+        { "title": "Register as a supplier (free)", "detail": "Accept the vendor Memorandum of Agreement, enter your EIN or SSN, and pick commodity codes. Codes can be changed later.", "url": "https://procure.cgieva.com/page.aspx/en/sup/registration_extranet_manage" },
+        { "title": "Upload a signed Commonwealth of Virginia Substitute W-9", "detail": "eVA says registration is not complete until it receives a signed COVA Substitute W-9, and payments are delayed without one. Attach it under General Info > Documents & Certs.", "url": "https://www.doa.virginia.gov/forms/CVG/W9_COVSubstitute.pdf" },
+        { "title": "Get SWaM-certified (optional but valuable)", "detail": "SBSD-certified small businesses get a lower eVA transaction fee cap and access to small-business set-asides and micro-business quotes.", "url": "https://sbsd.virginia.gov/" },
+        { "title": "Watch VBO and respond", "detail": "Browse Virginia Business Opportunities, where state agencies and most localities post IFBs and RFPs. Check addenda on each posting, since many localities also post on their own websites.", "url": "https://mvendor.cgieva.com/Vendor/public/AllOpportunities.jsp" }
+      ],
+      "requirements": ["EIN or SSN", "NIGP commodity codes", "Signed COVA Substitute W-9", "Acceptance of the eVA vendor Memorandum of Agreement"],
+      "fees": "Registration is free (vendor registration fees were permanently discontinued 07/01/2009). You pay a transaction fee only on orders you receive. It is 1% per order, capped at $500 for eVA-registered SBSD-certified small businesses and at $1,500 for everyone else (schedule effective 07/01/2014, still linked as 'Current eVA Fees'). Invoices are billed every two months.",
+      "paymentTerms": "Per the Virginia Public Procurement Act, state agencies generally pay within 30 days and localities within 45 days of receiving a proper invoice or the goods (Va. Code 2.2-4352/4354; unverified, so check each contract).",
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "This is the main channel for Virginia state, higher-ed and most local buyers, including Campbell County, CVCC and Lynchburg-area schools. Use a Launchpad plus deep links, because the WAF and robots rules rule out scraping.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://eva.virginia.gov/register-now.html",
+      "https://eva.virginia.gov/i-sell-to-virginia.html",
+      "https://eva.virginia.gov/search.html",
+      "https://eva.virginia.gov/eva-billing.html",
+      "https://dgs.virginia.gov/globalassets/business-units/dps/documents/billing/Frequently-Asked-Questions-FAQ-07-01-2014.pdf",
+      "https://dgs.virginia.gov/globalassets/business-units/dps/documents/billing/Current-eVA-Fees-Effective-07-01-2014.pdf",
+      "https://dgs.virginia.gov/globalassets/business-units/dps/documents/vendors/newsupplierregistrationqrg101922pdf.pdf"
+    ]
+  },
+  {
+    "id": "virginia-eva-open-data",
+    "name": "eVA Procurement Data (purchase orders) on data.virginia.gov",
+    "category": "state_procurement",
+    "region": "VA",
+    "homepage": "https://eva.virginia.gov/eva-open-data.html",
+    "signupUrl": null,
+    "searchUrl": "https://data.virginia.gov/organization/department-of-general-services",
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "public_open",
+      "apiDocsUrl": null,
+      "feed": "csv",
+      "feedUrl": "https://data.virginia.gov/dataset/e6f7f6ba-23a1-4423-93cd-31697b89a26f/resource/76f6831d-fac7-4c1f-8313-cc7ff238ddca/download/eva_procurement_data_2026.csv",
+      "tosAutomatedAccess": "permitted_via_api",
+      "tosUrl": null,
+      "tosNotes": "These are DGS-published open datasets on the CKAN portal. The 2026 dataset is licensed ODC-BY (attribution required); the CKAN record for the 2027 dataset shows 'not specified'. The data is purchase-order lines, not open solicitations.",
+      "integrationMode": "auto_ingest"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "No registration needed", "detail": "The CSVs and CKAN API (package_show / package_search) are open with no key.", "url": null }
+      ],
+      "requirements": [],
+      "fees": null,
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "Use this for market intelligence, not job listings. Filter on Entity_Description and NIGP 920/939 to see which Lynchburg-area public bodies buy IT services, how much they spend and which vendors (and SWaM flags) win.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://eva.virginia.gov/eva-open-data.html",
+      "https://data.virginia.gov/api/3/action/package_show?id=eva-procurement-data-2026-virginia",
+      "https://data.virginia.gov/api/3/action/package_show?id=eva-procurement-data-2027",
+      "https://data.virginia.gov/dataset/eva-procurement-data-2026-virginia"
+    ]
+  },
+  {
+    "id": "virginia-sbsd-swam",
+    "name": "Virginia SBSD SWaM Certification (Small, Women- and Minority-owned; Micro)",
+    "category": "small_business_support",
+    "region": "VA",
+    "homepage": "https://sbsd.virginia.gov/certification-division/swam/",
+    "signupUrl": "https://certification-app.sbsd.virginia.gov/boLogin",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "This is a certification program, not a listings source. SBSD warns that its only official email domain is @sbsd.virginia.gov, because phishing targets applicants.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Check eligibility", "detail": "Small means at least 51% owned and controlled by U.S. citizens or legal resident aliens, with 250 or fewer employees (including affiliates) OR average annual gross receipts of $10M or less over 3 years. Micro (a certified small business) means 25 or fewer employees and $3M or less in average revenue.", "url": "https://sbsd.virginia.gov/certification-division/swam/" },
+        { "title": "Scan the required documents as separate files", "detail": "This includes the most recent federal business tax return plus first pages of the prior 2 years, Form 941 first pages for the last 4 quarters, owner resumes and proof of owner investment.", "url": "https://sbsd.virginia.gov/wp-content/uploads/Documents/ImportantFormsSWaM/SWaM-Documents-Required.pdf" },
+        { "title": "Apply in the SBSD Certification Portal", "detail": "Submit the online application with the signed affidavit and debarment form. Notarization is no longer required for SWaM (it still is for DBE).", "url": "https://certification-app.sbsd.virginia.gov/boLogin" },
+        { "title": "Track status", "detail": "SBSD reviews take about 60 business days after a complete package arrives.", "url": "https://directory.sbsd.virginia.gov/#/status-search" },
+        { "title": "Flag the certification in eVA", "detail": "Make sure eVA shows your SBSD status. The lower fee cap applies based on status on the order date, and certifications that are backdated don't trigger a refund of fees already charged.", "url": "https://eva.virginia.gov/" }
+      ],
+      "requirements": ["51%+ ownership and control by U.S. citizens/legal resident aliens", "Small-business size test (250 employees or $10M avg receipts)", "Federal tax returns, Form 941s, owner resumes, proof of investment", "Signed affidavit and debarment form"],
+      "fees": "No cost ('There is no cost for certification in Virginia').",
+      "paymentTerms": null,
+      "typicalApprovalTime": "About 60 business days after a complete application. Certification lasts 5 years, and you recertify 30-60 days before it expires."
+    },
+    "fitForLeta": "Most small Virginia IT shops qualify. It cuts the eVA fee cap from $1,500 to $500 per order, lists you in the directory state buyers search, and opens small/micro set-asides (for example, micro-business quotes up to $10K; exact thresholds unverified).",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://sbsd.virginia.gov/",
+      "https://sbsd.virginia.gov/certification-division/swam/",
+      "https://sbsd.virginia.gov/certification-division/faqs/",
+      "https://sbsd.virginia.gov/wp-content/uploads/Documents/ImportantFormsSWaM/SWaM-Documents-Required.pdf",
+      "https://dgs.virginia.gov/globalassets/business-units/dps/documents/billing/Frequently-Asked-Questions-FAQ-07-01-2014.pdf",
+      "https://eva.virginia.gov/i-sell-to-virginia.html"
+    ]
+  },
+  {
+    "id": "maryland-emma",
+    "name": "eMaryland Marketplace Advantage (eMMA)",
+    "category": "state_procurement",
+    "region": "MD",
+    "homepage": "https://emma.maryland.gov/",
+    "signupUrl": "https://emma.maryland.gov/page.aspx/en/sup/registration_extranet_manage",
+    "searchUrl": "https://emma.maryland.gov/page.aspx/en/rfp/request_browse_public",
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "restricted",
+      "tosUrl": null,
+      "tosNotes": "eMMA's robots.txt is 'User-agent: * / Disallow: /', and the public browse page sits behind a browser check. We found no API or open-data feed of solicitations (no eMMA dataset on opendata.maryland.gov).",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Register on eMMA (free)", "detail": "Click 'New Vendor? Register now' and enter your legal name, address, website and phone. eMMA checks for duplicate registrations.", "url": "https://emma.maryland.gov/page.aspx/en/sup/registration_extranet_manage" },
+        { "title": "Select every relevant commodity code", "detail": "Email notifications are sent by commodity code, so register every code that fits IT services and cabling.", "url": "https://procurement.maryland.gov/?p=348" },
+        { "title": "Self-certify for the Small Business Reserve (SBR)", "detail": "Small businesses can self-certify for SBR through eMMA. MBE certification is separate and done through MDOT.", "url": "https://procurement.maryland.gov/?p=348" },
+        { "title": "Browse public solicitations", "detail": "No login is needed to browse. You must be registered to submit a bid.", "url": "https://emma.maryland.gov/page.aspx/en/rfp/request_browse_public" }
+      ],
+      "requirements": ["Legal business name, address, phone, website", "Commodity codes", "SBR self-certification (optional)", "MDOT MBE certification (optional)"],
+      "fees": "Free ('Registration is free').",
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "Maryland is a secondary market for Leta. Deep-link eMMA public browse and add a Launchpad registration guide. For automated Maryland coverage, use county open data such as Montgomery County instead.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://procurement.maryland.gov/?p=348",
+      "https://emma.maryland.gov/",
+      "https://emma.maryland.gov/robots.txt",
+      "https://procurement.maryland.gov/wp-content/uploads/sites/12/2022/05/eMMA-Vendor-User-Guide-1.1.pdf"
+    ]
+  },
+  {
+    "id": "dc-ocp",
+    "name": "DC Office of Contracting and Procurement (OCP) - Solicitations / eSourcing",
+    "category": "state_procurement",
+    "region": "DC",
+    "homepage": "https://ocp.dc.gov/",
+    "signupUrl": "https://ocp.dc.gov/node/557762",
+    "searchUrl": "https://contracts.ocp.dc.gov/solicitations/search",
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "public_open",
+      "apiDocsUrl": "https://opendata.dc.gov/datasets/b8b18bf60f214460a827f8da7e28daae",
+      "feed": "json",
+      "feedUrl": "https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Government_Operations/MapServer/19/query?where=EVENTDISPLAYSTATUS%3D%27OPEN%27&outFields=*&f=json",
+      "tosAutomatedAccess": "permitted_via_api",
+      "tosUrl": null,
+      "tosNotes": "DC publishes 'Solicitations from PASS' on Open Data DC under CC BY 4.0, as an ArcGIS REST layer refreshed daily. Ingest from there, not from the Angular transparency portal's undocumented /api/ endpoints. Rows are one per NIGP code, so de-duplicate on SOLICITATIONNUMBER.",
+      "integrationMode": "auto_ingest"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Check for an existing placeholder account", "detail": "eSourcing keys accounts to your Tax ID, so a placeholder may already exist. If so, ask the OCP Helpdesk to update it instead of registering again.", "url": "https://ocp.dc.gov/node/557762" },
+        { "title": "Register in eSourcing", "detail": "Enter company name, Tax ID, main phone, city and state, and POC name, email and phone. Your user ID must be an email address. OCP notes that eSourcing has browser and OS limits.", "url": "https://ocp.dc.gov/node/557762" },
+        { "title": "Register well before the bid deadline", "detail": "Registration must be complete 24-48 business hours before a solicitation closes. OCP can't guarantee fixes inside that window.", "url": "https://ocp.dc.gov/node/557762" },
+        { "title": "Meet the award-time requirements", "detail": "Before award you need a Federal Tax ID and D&B number and a valid business license. Contracts over $100K also require proof that DC taxes and unemployment tax are current.", "url": "https://ocp.dc.gov/page/requirements-doing-business-district" },
+        { "title": "Watch open RFQs/RFTOPs", "detail": "Check the public solicitations portal daily for amendments.", "url": "https://contracts.ocp.dc.gov/solicitations/search" }
+      ],
+      "requirements": ["Federal Tax ID", "D&B number", "Valid business license", "Proof of current DC taxes + unemployment tax (contracts over $100K)", "eSourcing account"],
+      "fees": null,
+      "paymentTerms": null,
+      "typicalApprovalTime": "eSourcing registration takes 24-48 business hours."
+    },
+    "fitForLeta": "You can ingest this automatically (CC BY 4.0, daily). On 2026-12-04 there were 24 open solicitations, including laptop and IT hardware buys. Many set-asides require DC CBE certification, which Leta can't get without a DC principal office.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://ocp.dc.gov/service/ocp-solicitations",
+      "https://ocp.dc.gov/page/opportunities-support",
+      "https://ocp.dc.gov/node/557762",
+      "https://ocp.dc.gov/page/requirements-doing-business-district",
+      "https://contracts.ocp.dc.gov/solicitations/search",
+      "https://opendata.dc.gov/datasets/b8b18bf60f214460a827f8da7e28daae",
+      "https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Government_Operations/MapServer/19",
+      "https://www.arcgis.com/sharing/rest/content/items/b8b18bf60f214460a827f8da7e28daae?f=json"
+    ]
+  },
+  {
+    "id": "dc-dslbd-cbe",
+    "name": "DC DSLBD Certified Business Enterprise (CBE) Certification",
+    "category": "small_business_support",
+    "region": "DC",
+    "homepage": "https://dslbd.dc.gov/page/new-applicants",
+    "signupUrl": "https://des.dslbd.dc.gov/Registration",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "This is a certification program, not a listings source. A 'Certified Business Enterprise' directory dataset exists on Open Data DC.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Confirm DC eligibility", "detail": "Your principal office must be physically in DC, with the CEO and top managers working there. You must also meet one test: more than 50% of employees are DC residents, more than 50% of owners are DC residents, more than 50% of assets are in DC, or more than 50% of gross receipts are from DC.", "url": "https://dslbd.dc.gov/page/new-applicants" },
+        { "title": "Register in the DSLBD Enterprise System (DES)", "detail": "All new CBE applicants must register in DES. DSLBD recommends Chrome.", "url": "https://des.dslbd.dc.gov/Registration" },
+        { "title": "Run the CBE Wizard and apply", "detail": "The wizard builds a custom document checklist. Then upload your documents and submit the online application.", "url": "https://dslbd.dc.gov/page/new-applicants" }
+      ],
+      "requirements": ["Principal office physically in DC", "One of the four DC-residency/asset/receipts tests", "For-profit entity", "Documents per the CBE Wizard checklist"],
+      "fees": null,
+      "paymentTerms": null,
+      "typicalApprovalTime": "Up to 45 business days, with no expediting. Certification lasts 3 years."
+    },
+    "fitForLeta": "A Lynchburg-headquartered Leta does NOT qualify. Show this only to DC-based partner techs or businesses. In the Launchpad, mark it 'DC-based businesses only'.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://dslbd.dc.gov/page/new-applicants",
+      "https://dslbd.dc.gov/page/certification-faqs",
+      "https://opendata.dc.gov/datasets/dc299bc701f84f12b927eee9b3ec5a57"
+    ]
+  },
+  {
+    "id": "public-bid-tracker",
+    "name": "Public Bid Tracker (publicbidtracker.com) - independent third-party aggregator",
+    "category": "state_procurement",
+    "region": "US",
+    "homepage": "https://publicbidtracker.com/",
+    "signupUrl": null,
+    "searchUrl": "https://publicbidtracker.com/virginia/open-bids/",
+    "searchUrlTemplate": "https://publicbidtracker.com/?s={q}",
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "This is a privately run WordPress site ('Independent - not a government site') with no posted terms, API or feed; it offers only a stats JSON. It republishes data it collects daily from state portals, including eVA and the Georgia GPR, so its rights to that data are unclear.",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "both",
+      "steps": [
+        { "title": "No account needed", "detail": "It's free with no registration. Each row links to the original portal record, and you register and bid on that official portal.", "url": "https://publicbidtracker.com/about/" }
+      ],
+      "requirements": [],
+      "fees": "Free.",
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "Treat this as a competitor/reference, not a source. Its coverage (OR, WA, CA, FL, TX, GA, VA, PA, AZ; about 502 Virginia open bids on 2026-12-04) is useful for benchmarking, but Leta should link to the official portals rather than re-host derivative data.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://publicbidtracker.com/",
+      "https://publicbidtracker.com/about/",
+      "https://publicbidtracker.com/robots.txt"
+    ]
+  },
+  {
+    "id": "city-of-lynchburg-procurement",
+    "name": "City of Lynchburg Procurement Division - Bid Postings",
+    "category": "local_procurement",
+    "region": "VA",
+    "homepage": "https://www.lynchburgva.gov/332/Procurement",
+    "signupUrl": "https://lynchburgva-prod-procurement.app.transform.civicplus.com/forms/48923",
+    "searchUrl": "https://www.lynchburgva.gov/Bids.aspx",
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "This is a CivicPlus Bid Postings page. The site RSS has no bids feed, but there is an email/SMS 'Notify Me' subscription. robots.txt allows '*' with Content-Signal 'search=yes, ai-train=no, use=reference' and blocks AI crawlers. Lightweight link-and-snippet indexing may fit 'search=yes', but get legal review before automating.",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "both",
+      "steps": [
+        { "title": "Submit the City Vendor Registration Form", "detail": "Use the Procurement Division's online vendor registration form and attach a W-9.", "url": "https://lynchburgva-prod-procurement.app.transform.civicplus.com/forms/48923" },
+        { "title": "Subscribe to Bid Postings alerts", "detail": "Sign up for 'Notify Me' email or text alerts when new bids are added.", "url": "https://www.lynchburgva.gov/list.aspx?Mode=Subscribe" },
+        { "title": "Watch Bid Postings / Current Solicitations", "detail": "IFBs and RFPs for the City and Lynchburg City Schools are posted here. Many accept online submission, and vendors must check back for addenda.", "url": "https://www.lynchburgva.gov/Bids.aspx" },
+        { "title": "Also register in eVA", "detail": "Some City/LCS solicitations also appear on eVA (likely; unverified per solicitation).", "url": "https://eva.virginia.gov/register-now.html" }
+      ],
+      "requirements": ["Vendor Registration Form", "W-9"],
+      "fees": "Free.",
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "This is Leta's home-city buyer, and it also buys for Lynchburg City Schools. Deep-link it and make Notify Me a Launchpad step. Contact: Procurement Division, 900 Church St, 434-455-3970.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.lynchburgva.gov/332/Procurement",
+      "https://www.lynchburgva.gov/331/Current-Solicitations",
+      "https://www.lynchburgva.gov/Bids.aspx",
+      "https://www.lynchburgva.gov/rss.aspx",
+      "https://www.lynchburgva.gov/robots.txt"
+    ]
+  },
+  {
+    "id": "lynchburg-city-schools",
+    "name": "Lynchburg City Schools (procured via City of Lynchburg Procurement Division)",
+    "category": "local_procurement",
+    "region": "VA",
+    "homepage": "https://lcsedu.net/node/122",
+    "signupUrl": "https://lynchburgva-prod-procurement.app.transform.civicplus.com/forms/48923",
+    "searchUrl": "https://www.lynchburgva.gov/331/Current-Solicitations",
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "LCS doesn't post its own bid board. The City Procurement Division posts LCS solicitations on the City site, and the same CivicPlus terms apply.",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "both",
+      "steps": [
+        { "title": "Register with the City Procurement Division", "detail": "LCS purchasing goes through the City's Procurement Division, so the City vendor registration covers both.", "url": "https://lynchburgva-prod-procurement.app.transform.civicplus.com/forms/48923" },
+        { "title": "Review LCS purchase-order terms", "detail": "LCS purchase orders follow the LCS Purchasing Terms and Conditions.", "url": "https://lcsedu.net/sites/default/files/pdfs/finance/lcs-purchase-orders-terms-and-conditions.pdf" }
+      ],
+      "requirements": ["City vendor registration", "W-9"],
+      "fees": "Free.",
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "K-12 buys a lot of device rollouts, cabling and E-rate-type work. Watch it through the City's bid page. LCS main office: 915 Court St, (434) 515-5000.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://lcsedu.net/node/122",
+      "https://www.lynchburgva.gov/332/Procurement",
+      "https://www.lynchburgva.gov/331/Current-Solicitations"
+    ]
+  },
+  {
+    "id": "bedford-county-va",
+    "name": "Bedford County (VA) Finance - Solicitations",
+    "category": "local_procurement",
+    "region": "VA",
+    "homepage": "https://www.bedfordcountyva.gov/government/departments-and-offices-e-n/finance/solicitations",
+    "signupUrl": "https://eva.virginia.gov/register-now.html",
+    "searchUrl": "https://www.bedfordcountyva.gov/government/departments-and-offices-e-n/finance/solicitations",
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "restricted",
+      "tosUrl": null,
+      "tosNotes": "The county site returns HTTP 403 to non-browser clients (bot protection), and it has no feed or API. County IFBs say solicitations are also posted on eVA.",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "both",
+      "steps": [
+        { "title": "Register in eVA", "detail": "Bedford County solicitations are also posted on eVA (per county IFB language; unverified per solicitation).", "url": "https://eva.virginia.gov/register-now.html" },
+        { "title": "Check the county Solicitations page", "detail": "RFPs and IFBs are listed with numbers and close dates. Finance Dept: 122 E. Main St, Suite 203, Bedford; (540) 586-7729.", "url": "https://www.bedfordcountyva.gov/government/departments-and-offices-e-n/finance/solicitations" }
+      ],
+      "requirements": ["eVA registration (recommended)"],
+      "fees": "Free.",
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "This is an adjacent county with modest volume. Deep-link it and rely on eVA notifications.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.bedfordcountyva.gov/government/departments-and-offices-e-n/finance/solicitations"
+    ]
+  },
+  {
+    "id": "campbell-county-va",
+    "name": "Campbell County (VA) Purchasing - Bids and RFPs",
+    "category": "local_procurement",
+    "region": "VA",
+    "homepage": "https://www.campbellcountyva.gov/267/Purchasing",
+    "signupUrl": "https://eva.virginia.gov/register-now.html",
+    "searchUrl": "https://www.campbellcountyva.gov/268/Bids-and-RFPs",
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "This is a CivicPlus page that points vendors to eVA, where the county posts its IFBs, RFPs and RFQs. It has no county feed or API.",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "both",
+      "steps": [
+        { "title": "Register in eVA", "detail": "The county asks vendors to register in eVA to get notices for all its open IFBs, RFPs and RFQs.", "url": "https://eva.virginia.gov/register-now.html" },
+        { "title": "File county vendor forms", "detail": "Submit the W-9 Vendor Enrollment Form and the ACH direct-deposit form. Purchasing: 47 Courthouse Ln, Suite 3, Rustburg; (434) 332-9670; purchasing@campbellcountyva.gov.", "url": "https://www.campbellcountyva.gov/267/Purchasing" }
+      ],
+      "requirements": ["eVA registration", "W-9 Vendor Enrollment Form", "ACH authorization form"],
+      "fees": "Free.",
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "The county issued a county-wide fiber-optic infrastructure RFP in FY26, so it's relevant for cabling. Coverage comes through eVA.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.campbellcountyva.gov/267/Purchasing",
+      "https://www.campbellcountyva.gov/268/Bids-and-RFPs",
+      "https://www.highergov.com/sl/contract-opportunity/va-004-fy26-county-wide-fiber-optic-infrast-59832004/"
+    ]
+  },
+  {
+    "id": "amherst-county-va",
+    "name": "Amherst County (VA) Purchasing - RFPs & Bids (also buys for Amherst County Public Schools)",
+    "category": "local_procurement",
+    "region": "VA",
+    "homepage": "https://www.amherstcountyva.gov/274/Purchasing",
+    "signupUrl": null,
+    "searchUrl": "https://www.amherstcountyva.gov/Bids.aspx",
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "This is a CivicPlus Bid Postings module with Notify Me alerts and no API. The county advertises through newspapers, public postings, direct solicitation and its website. Some RFPs also appear on eVA (seen via aggregators; unverified).",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "both",
+      "steps": [
+        { "title": "Subscribe to Bid Postings alerts", "detail": "Sign up for Notify Me email or text alerts on the Bid Postings page.", "url": "https://www.amherstcountyva.gov/Bids.aspx" },
+        { "title": "Register in eVA", "detail": "Register as a backstop for county solicitations that are also posted to eVA.", "url": "https://eva.virginia.gov/register-now.html" }
+      ],
+      "requirements": [],
+      "fees": "Free.",
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "Low volume (no open bids on 2026-12-04), but the county buys for both its government and its schools. Recent buys include an IT strategic plan RFP. Deep-link it.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.amherstcountyva.gov/275/RFPs-Bids",
+      "https://www.amherstcountyva.gov/Bids.aspx",
+      "https://amherst.k12.va.us/rfp-bids"
+    ]
+  },
+  {
+    "id": "central-virginia-community-college",
+    "name": "Central Virginia Community College (CVCC) / VCCS Shared Services Center",
+    "category": "local_procurement",
+    "region": "VA",
+    "homepage": "https://www.ssc.vccs.edu/procurement/solicitations-and-contracts/",
+    "signupUrl": "https://eva.virginia.gov/register-now.html",
+    "searchUrl": "https://www.ssc.vccs.edu/procurement/vccs-contract-list-and-solicitations/",
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "CVCC posts formal and above-threshold small purchases on eVA VBO. IT purchases follow separate VCCS IT procurement policies, and the VCCS Shared Services Center handles system-wide contracts.",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Register in eVA", "detail": "CVCC orders and postings run through eVA, and policy requires public posting on eVA VBO for small purchases expected to exceed $5,000 (per an older CVCC policy).", "url": "https://eva.virginia.gov/register-now.html" },
+        { "title": "Review VCCS vendor info and active solicitations", "detail": "The Shared Services Center lists active and queued VCCS solicitations and statewide contracts. Contact: help@ssc.vccs.edu, 877-340-5577.", "url": "https://www.ssc.vccs.edu/procurement/information-for-vendors/" }
+      ],
+      "requirements": ["eVA registration"],
+      "fees": "Free (eVA transaction fees apply to orders).",
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "This is a local higher-ed buyer for classroom tech refresh, AV and cabling. Coverage comes through eVA, so no separate connector is needed.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://centralvirginia.edu/policies-procedures/CVCC0069",
+      "https://www.ssc.vccs.edu/procurement/solicitations-and-contracts/",
+      "https://www.ssc.vccs.edu/procurement/vccs-contract-list-and-solicitations/"
+    ]
+  },
+  {
+    "id": "liberty-university-suppliers",
+    "name": "Liberty University Procurement & Payment Services - BuyLU Supplier Portal",
+    "category": "local_procurement",
+    "region": "VA",
+    "homepage": "https://www.liberty.edu/finance-admin/procurement/",
+    "signupUrl": "https://solutions.sciquest.com/apps/Router/SupplierLogin?CustOrg=Liberty",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "login_required",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "This is a private university with no public bid board. RFPs go to registered or invited suppliers through its Jaggaer (SciQuest) supplier portal.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Register in the Supplier Portal", "detail": "Since July 1, 2025 all new vendors must register in the portal, either from the direct link or a 'Supplier Invitation for Liberty University' email. Liberty may accept or reject any supplier.", "url": "https://solutions.sciquest.com/apps/Router/SupplierLogin?CustOrg=Liberty" },
+        { "title": "Upload W-9, COI and the ePayables form", "detail": "You need a W-9, a certificate of insurance where applicable, and the ePayables form if you want ACH payment.", "url": "https://www.liberty.edu/finance-admin/procurement/?p=38" },
+        { "title": "Introduce your capabilities", "detail": "Email Supplier Management (suppliermanagement@liberty.edu, 434-592-3053) to be considered for future RFPs.", "url": "https://www.liberty.edu/finance-admin/procurement/?p=38" }
+      ],
+      "requirements": ["W-9", "Certificate of insurance (as applicable)", "ePayables form for ACH", "Supplier portal registration"],
+      "fees": "Free.",
+      "paymentTerms": "Net 30 from delivery or invoice date, whichever is later. Delivery is F.O.B. Destination, and invoices must reference a Liberty PO. Some payments may go through Paymode-X from August 2026.",
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "This is the largest private buyer in Lynchburg (a big campus with ongoing IT, AV and cabling work). Make it a Launchpad step for Leta as a business.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.liberty.edu/finance-admin/procurement/?p=38",
+      "https://www.liberty.edu/finance-admin/procurement/wp-content/uploads/sites/135/LU-Supplier-Portal-Manual.pdf"
+    ]
+  },
+  {
+    "id": "university-of-lynchburg",
+    "name": "University of Lynchburg - Purchasing and Logistics",
+    "category": "local_procurement",
+    "region": "VA",
+    "homepage": "https://www.lynchburg.edu/about/business-and-finance/staff/",
+    "signupUrl": null,
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "login_required",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "We found no public supplier page or bid board. Procurement is relationship-based through the Director of Purchasing and Logistics.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Contact Purchasing directly", "detail": "Email the Director of Purchasing and Logistics with a capability statement and W-9. The Business & Finance office is at 1501 Lakeside Dr, Hall Campus Center 4th floor.", "url": "https://www.lynchburg.edu/staff/cynthia-l-ponton/" }
+      ],
+      "requirements": ["Capability statement", "W-9 (assumed; unverified)"],
+      "fees": null,
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "This is a small private university, so you'll win work through relationships. Add it to the local outreach checklist only.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.lynchburg.edu/about/business-and-finance/staff/",
+      "https://www.lynchburg.edu/staff/cynthia-l-ponton/"
+    ]
+  },
+  {
+    "id": "gdit",
+    "name": "General Dynamics Information Technology (GDIT) - Small Business / GD Enterprise Supplier Registration Portal (ESRP)",
+    "category": "defense_prime",
+    "region": "US",
+    "homepage": "https://www.gdit.com/about-gdit/doing-business-with-gdit/small-business-partners-suppliers/",
+    "signupUrl": "https://suppliers.gendyn.com/Default.aspx",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "login_required",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "ESRP is an internal supplier database that GD business units search. It is not a public job or opportunity feed, and registering does not make you an approved supplier.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Get SAM-registered first", "detail": "GDIT points suppliers to SAM.gov (and SBA certifications/VetBiz where applicable) before registering.", "url": "https://sam.gov/workspace/em/getstarted" },
+        { "title": "Register in the GD Enterprise Supplier Registration Portal (ESRP)", "detail": "Describe core capabilities and differentiators, use accurate keywords, and upload capability documents.", "url": "https://suppliers.gendyn.com/Default.aspx" },
+        { "title": "Prepare for DoD cyber requirements", "detail": "Read GDIT's CMMC and supplier cybersecurity pages. DFARS 252.204-7012 requires reporting cyber incidents within 72 hours, and CMMC self-assessments are entered in SPRS.", "url": "https://www.gdit.com/about-gdit/doing-business-with-gdit/cmmc/" },
+        { "title": "Research and be proactive", "detail": "Identify GDIT programs near you, then contact the small business team and attend GD supplier events.", "url": "https://suppliers.gendyn.com/Events/Default.aspx" }
+      ],
+      "requirements": ["SAM UEI (active registration)", "CAGE code", "NAICS codes", "Capability statement", "CMMC Level 1 self-assessment in SPRS if handling FCI (Level 2 if CUI)", "DFARS 252.204-7012 compliance where CUI is involved"],
+      "fees": "No registration fee stated.",
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "This is realistic for smart-hands and deskside subcontracting on large IT services programs, but only after SAM, CAGE and SPRS Level 1. Expect to be found through capability keywords plus outreach, not by applying to postings.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.gdit.com/about-gdit/doing-business-with-gdit/small-business-partners-suppliers/register/",
+      "https://www.gdit.com/about-gdit/doing-business-with-gdit/small-business-partners-suppliers/",
+      "https://www.gdit.com/about-gdit/doing-business-with-gdit/cmmc/",
+      "https://www.gdit.com/about-gdit/doing-business-with-gdit/"
+    ]
+  },
+  {
+    "id": "leidos",
+    "name": "Leidos - Supplier Portal and Small Business Development Program",
+    "category": "defense_prime",
+    "region": "US",
+    "homepage": "https://www.leidos.com/suppliers",
+    "signupUrl": "https://supplier-portal.leidos.com",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "login_required",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "This is a supplier onboarding portal (Ivalua) plus a small-business interest form, not an opportunity feed. Leidos says portal registration doesn't guarantee work.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Submit the small business interest form", "detail": "U.S.-based small businesses that want to work with Leidos complete the form on the Small Business Relationships page.", "url": "https://www.leidos.com/suppliers/small-business-relationships" },
+        { "title": "Register in the Leidos Supplier Portal", "detail": "This is used for onboarding, documents and invoicing once you're engaged.", "url": "https://supplier-portal.leidos.com" },
+        { "title": "Review supplier cybersecurity requirements", "detail": "Leidos flags CMMC 2.0 for DoD work and CIRCIA for critical-infrastructure customers.", "url": "https://www.leidos.com/suppliers/doing-business-with-leidos" },
+        { "title": "Attend matchmaking and outreach events", "detail": "Leidos runs virtual matchmaking forums and attends DoD, SBA, NDIA and AFCEA events.", "url": "https://www.leidos.com/suppliers/small-business-relationships" }
+      ],
+      "requirements": ["SAM UEI", "CAGE code", "NAICS codes", "Business size/socio-economic status", "CMMC status for DoD work (SPRS)", "Insurance info (unverified specifics)"],
+      "fees": "No registration fee stated.",
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "This is plausible for regional field support on Leidos health and defense IT programs. Treat it as a Launchpad step and a relationship play.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.leidos.com/suppliers",
+      "https://www.leidos.com/suppliers/small-business-relationships",
+      "https://www.leidos.com/suppliers/doing-business-with-leidos"
+    ]
+  },
+  {
+    "id": "booz-allen-hamilton",
+    "name": "Booz Allen Hamilton - Supplier Portal / Small Business Program",
+    "category": "defense_prime",
+    "region": "US",
+    "homepage": "https://www.boozallen.com/menu/suppliers-and-small-businesses/small-business-program.html",
+    "signupUrl": "https://supplier.bah.com/",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "login_required",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "This is a supplier database and portal used for registration, documents, contracts and invoicing, not a public opportunity feed. The old doingbusiness.bah.com site no longer resolves.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Register your business in the supplier database", "detail": "Booz Allen asks interested small businesses to register in its supplier database. The 'Register My Business' button goes to supplier.bah.com.", "url": "https://supplier.bah.com/" },
+        { "title": "Review supplier cybersecurity and code of conduct", "detail": "Subcontractors must protect sensitive data and follow the Supplier Code of Conduct.", "url": "https://www.boozallen.com/menu/suppliers-and-small-businesses.html" }
+      ],
+      "requirements": ["SAM UEI", "NAICS codes", "Business size/certifications", "Capability summary", "Cybersecurity posture (CMMC/NIST 800-171 where applicable)"],
+      "fees": "No registration fee stated.",
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "This is consulting-heavy work, so there are fewer field-service subcontracts. Make it an optional Launchpad step for Leta-as-business after SAM.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.boozallen.com/menu/suppliers-and-small-businesses/small-business-program.html",
+      "https://www.boozallen.com/menu/suppliers-and-small-businesses.html"
+    ]
+  },
+  {
+    "id": "caci",
+    "name": "CACI - Supplier Network / Small Business Advocacy Office",
+    "category": "defense_prime",
+    "region": "US",
+    "homepage": "https://www.caci.com/small-business-advocacy-office",
+    "signupUrl": "https://supplier.caci.com/",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "login_required",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "This is a P2P supplier portal (Ivalua) for registration, RFx responses, certifications, timekeeping and invoices. It is not a public feed.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Join the CACI Supplier Network", "detail": "CACI asks small businesses to register through its supplier portal first, then contact the Small Business Advocacy Office.", "url": "https://supplier.caci.com/" },
+        { "title": "Work with the Small Business Advocacy Office", "detail": "Find the CACI business segments where you fit best, and meet SBAO staff at small business events.", "url": "https://www.caci.com/small-business-advocacy-office" },
+        { "title": "Meet the cyber and compliance requirements", "detail": "Suppliers must meet the DFARS cyber clauses and the CMMC level required by the prime contract. CACI links NIST 800-171 and DCAA readiness resources.", "url": "https://www.caci.com/supply-chain" }
+      ],
+      "requirements": ["SAM UEI", "CAGE code", "NAICS codes", "CMMC level per contract (SPRS)", "DFARS 252.204-7012 compliance when CUI is involved", "DCAA-compliant timekeeping for T&M/cost-type work"],
+      "fees": "No registration fee stated.",
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "CACI does a lot of DoD and IC IT and network work, but the cyber and DCAA bar is high. Use it as a Launchpad step only after Leta has SAM, SPRS Level 1 and a timekeeping policy.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.caci.com/small-business-advocacy-office",
+      "https://www.caci.com/supply-chain"
+    ]
+  },
+  {
+    "id": "lockheed-martin",
+    "name": "Lockheed Martin - Supplier Marketing Portal, Exostar, Small Business Programs",
+    "category": "defense_prime",
+    "region": "US",
+    "homepage": "https://www.lockheedmartin.com/en-us/suppliers/small-business-programs.html",
+    "signupUrl": "https://podio.com/webforms/8182136/612474",
+    "searchUrl": null,
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "login_required",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "Prospective suppliers submit marketing info through a webform that buyers search. Most opportunities are invitation-only competitive bids. Active suppliers are managed in Exostar Supplier Management.",
+      "integrationMode": "launchpad_only"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Submit company info in the Supplier Marketing Portal", "detail": "State your niche, geographic coverage and size/status clearly. Complete records are kept about 5 years.", "url": "https://podio.com/webforms/8182136/612474" },
+        { "title": "Document CMMC status in SPRS", "detail": "All suppliers on DoD programs should post at least a CMMC Level 1 (Self) status in SPRS, and Level 2 when CUI is in scope.", "url": "https://www.sprs.csd.disa.mil/" },
+        { "title": "Complete the Exostar Cybersecurity Compliance Attestation (once active)", "detail": "Lockheed can't see SPRS, so active suppliers share CMMC status through the CCA in Exostar Supplier Management. SMS one-time passwords are no longer accepted for Exostar 2FA.", "url": "https://www.lockheedmartin.com/en-us/suppliers/news/features/2026/cybersecurity-cmmc.html" },
+        { "title": "Talk to a Small Business Liaison Officer", "detail": "SBLOs are often the easiest people to reach. Send a short capability summary in the email body rather than as an attachment, and nothing proprietary.", "url": "https://www.lockheedmartin.com/en-us/suppliers/faqs/doing-business.html" }
+      ],
+      "requirements": ["SAM UEI / CAGE", "NAICS codes in your Exostar profile (procurements count as large-business if the NAICS used is missing from your profile)", "CMMC Level 1 (Self) in SPRS; Level 2 if CUI", "Exostar account + CCA (active suppliers)", "SBA certification for WOSB/VOSB status (from Feb 1, 2026)"],
+      "fees": "No fee to submit marketing info. Exostar fees may apply to active suppliers (unverified).",
+      "paymentTerms": null,
+      "typicalApprovalTime": "No set timeline. Lockheed relies on long-term corporate agreements, and opportunity windows can run from annual up to 10 years."
+    },
+    "fitForLeta": "This is the hardest prime to break into for field IT, because it has no set-asides and works by invitation only. Worth the 15-minute Marketing Portal submission, but don't expect volume.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://www.lockheedmartin.com/en-us/suppliers/faqs/doing-business.html",
+      "https://www.lockheedmartin.com/en-us/suppliers/news/features/2026/cybersecurity-cmmc.html",
+      "https://lockheedmartin.com/en-us/suppliers/news/features/2025/cybersecurity-cmmc-exostar-status.html",
+      "https://www.lockheedmartin.com/en-us/suppliers/small-business-programs.html"
+    ]
+  },
+  {
+    "id": "montgomery-county-md-solicitations",
+    "name": "Montgomery County (MD) Procurement - Solicitations open data (bonus)",
+    "category": "local_procurement",
+    "region": "MD",
+    "homepage": "https://data.montgomerycountymd.gov/d/di6a-s568",
+    "signupUrl": null,
+    "searchUrl": "https://data.montgomerycountymd.gov/d/di6a-s568",
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "public_open",
+      "apiDocsUrl": "https://dev.socrata.com/foundry/data.montgomerycountymd.gov/di6a-s568",
+      "feed": "json",
+      "feedUrl": "https://data.montgomerycountymd.gov/resource/di6a-s568.json",
+      "tosAutomatedAccess": "permitted_via_api",
+      "tosUrl": null,
+      "tosNotes": "This is an official Socrata SODA API on dataMontgomery, updated daily. The dataset's license field is empty, so check dataMontgomery's site terms before redistributing.",
+      "integrationMode": "auto_ingest"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "No registration needed to read", "detail": "Bidding follows the instructions in each solicitation (county vendor registration not researched).", "url": null }
+      ],
+      "requirements": [],
+      "fees": null,
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "This is a bonus Maryland source we found while checking eMMA: about 30 active solicitations, daily, with a clean API. It's cheap to ingest if Leta serves the DC/MD corridor.",
+    "lastVerified": "2026-12-04",
+    "sources": [
+      "https://data.montgomerycountymd.gov/d/di6a-s568",
+      "https://data.montgomerycountymd.gov/api/views/di6a-s568.json"
+    ]
+  },
+  {
+    "id": "_codes",
+    "naics": [
+      { "code": "541512", "title": "Computer Systems Design Services" },
+      { "code": "541513", "title": "Computer Facilities Management Services" },
+      { "code": "541519", "title": "Other Computer Related Services" },
+      { "code": "811210", "title": "Electronic and Precision Equipment Repair and Maintenance" },
+      { "code": "238210", "title": "Electrical Contractors and Other Wiring Installation Contractors" },
+      { "code": "561621", "title": "Security Systems Services (except Locksmiths)" },
+      { "code": "517111", "title": "Wired Telecommunications Carriers" },
+      { "code": "517810", "title": "All Other Telecommunications" },
+      { "code": "423430", "title": "Computer and Computer Peripheral Equipment and Software Merchant Wholesalers" }
+    ],
+    "psc": [
+      { "code": "DE01", "title": "IT and Telecom - End User: Help Desk; Tier 1-2, Workspace, Print, Output, Productivity Tools (Labor)" },
+      { "code": "DG01", "title": "IT and Telecom - Network Support Services (Labor)" },
+      { "code": "DE02", "title": "IT and Telecom - Mobile Device Support Services (Labor)" },
+      { "code": "DC01", "title": "IT and Telecom - Data Center Support Services (Labor)" },
+      { "code": "DD01", "title": "IT and Telecom - Service Delivery Support Services: ITSM, Operations Center, Project/PM (Labor)" },
+      { "code": "DA01", "title": "IT and Telecom - Business Application/Application Development Support Services (Labor)" },
+      { "code": "J059", "title": "Maint/Repair/Rebuild of Equipment - Electrical and Electronic Equipment Components" },
+      { "code": "N059", "title": "Installation of Equipment - Electrical and Electronic Equipment Components" },
+      { "code": "J063", "title": "Maint/Repair/Rebuild of Equipment - Alarm, Signal, and Security Detection Systems" },
+      { "code": "N063", "title": "Installation of Equipment - Alarm, Signal, and Security Detection Systems" },
+      { "code": "7E20", "title": "IT and Telecom - End User: Help Desk; Tier 1-2, Workspace, Print, Output, Productivity Tools (HW/Perp SW) [PRODUCT code]" },
+      { "code": "7G21", "title": "IT and Telecom - Network: Digital Network Products (Hardware and Perpetual License Software) [PRODUCT code]" },
+      { "code": "J070", "title": "[RETIRED 2020-10-29] Maint/Repair/Rebuild of Equipment - ADP Equipment/Software/Supplies/Support Equipment" },
+      { "code": "N070", "title": "[RETIRED 2020-10-29] Installation of Equipment - ADP Equipment/Software/Supplies/Support Equipment" }
+    ],
+    "notes": "NAICS titles and SBA size standards come from 13 CFR 121.201 (eCFR, current as of 2026-12-03). SBA still uses 2022 NAICS. Size standards: 541512 $34.0M; 541513 $37.0M; 541519 $34.0M (IT Value Added Reseller exception: 150 employees); 811210 $34.0M; 238210 $19.0M; 561621 $25.0M; 517111 1,500 employees; 517810 $40.0M; 423430 250 employees. 2022 NAICS merged 811211/811212/811213/811219 into 811210, so 811212 is no longer a valid code. PSC titles and dates come from the GSA PSC Manual (April 2025 spreadsheet on acquisition.gov). J070, N070, K070, J058, N058 and J060/N060 ended 2020-10-29 when the IT 'D'/'7' series replaced them. DE01 and DG01 are the core labor codes for deskside and network field work. 7E20 and 7G21 are PRODUCT (hardware) codes, not services. DA01 is application development and has low relevance. NIGP codes for eVA, GPR, eMMA and DC (as seen in DC OCP open data; confirm in each portal's NIGP lookup) are: 920-31 Installation of Computers, Peripherals, and Related Equipment; 920-37 Networking Services (Including Installation, Security, and Maintenance); 920-47 Support Services, Computer (Includes Computer Warranties); 920-66 System, Network, Database, DBA Administration Services; 939-21 Computers, Data Processing Equipment and Accessories, Maintenance and Repair; 939-72 Radio/Telecommunications/Telephone Equipment Maintenance and Repair; 838-83 Telecommunication, IP, Network Monitoring, Surveillance, Intrusion Detection Systems and Networking Products; 958-23 Computer Management Services."
+  }
+]

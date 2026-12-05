@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /staff/
+Disallow: /auth/
+Disallow: /ops-tracker
+Disallow: /styleguide.html
+
+Sitemap: https://leta.repair/sitemap.xml

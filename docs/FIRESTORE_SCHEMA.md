@@ -1,5 +1,7 @@
 # Firestore schema — Leta
 
+> **Current contract:** [`platform/data-model.md`](platform/data-model.md) (jobs board, applications, entitlements, staff, support) and [`../firestore.rules`](../firestore.rules). This page documents the mobile-app collections; the `admin` role below is retired — Leta staff now use `role: staff` with title-based permissions ([`platform/staff-console.md`](platform/staff-console.md)).
+
 Logical model aligned with [`../02-app-documentation/system-architecture.md`](../02-app-documentation/system-architecture.md).
 
 ## `users/{uid}`

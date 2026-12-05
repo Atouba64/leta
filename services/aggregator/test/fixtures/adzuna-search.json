@@ -1,0 +1,35 @@
+{
+  "count": 2,
+  "mean": 52000,
+  "results": [
+    {
+      "id": "4950001234",
+      "title": "<strong>Field</strong> <strong>Technician</strong> - Low Voltage",
+      "description": "Install and terminate structured cabling for retail rollouts across Virginia...",
+      "created": "2026-12-02T12:00:00Z",
+      "redirect_url": "https://www.adzuna.com/land/ad/4950001234?se=abc&utm_medium=api",
+      "company": { "display_name": "Cable Pros LLC" },
+      "location": { "display_name": "Norfolk, Virginia", "area": ["US", "Virginia", "Norfolk"] },
+      "latitude": 36.8508,
+      "longitude": -76.2859,
+      "salary_min": 24,
+      "salary_max": 30,
+      "salary_is_predicted": "0",
+      "contract_type": "contract",
+      "category": { "label": "IT Jobs", "tag": "it-jobs" }
+    },
+    {
+      "id": "4950001235",
+      "title": "Network Technician",
+      "description": "Network tech for a school district.",
+      "created": "2026-12-01T12:00:00Z",
+      "redirect_url": "https://www.adzuna.com/land/ad/4950001235?se=abc",
+      "company": { "display_name": "County Schools" },
+      "location": { "display_name": "Virginia", "area": ["US", "Virginia"] },
+      "salary_min": 61000,
+      "salary_max": 61000,
+      "salary_is_predicted": "1",
+      "contract_type": "permanent"
+    }
+  ]
+}

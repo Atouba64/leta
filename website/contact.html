@@ -1,231 +1,470 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- @partial:head -->
+    <script>(function(){var d=document.documentElement;d.classList.add("js");try{var t=localStorage.getItem("leta-theme");if(t==="light"||t==="dark")d.setAttribute("data-theme",t)}catch(e){}})();</script>
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#1d4ed8" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0c1222" media="(prefers-color-scheme: dark)" />
-    <title>Contact | Leta | Partnerships &amp; inquiries</title>
-    <meta
-      name="description"
-      content="Contact Leta for partnership pilots, customer inquiries, and technician onboarding. Message form, email, and automated guide. Georgia field IT."
-    />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800&family=IBM+Plex+Mono:wght@500;600&display=swap"
-      rel="stylesheet"
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=IBM+Plex+Mono:wght@500;600&display=swap" />
+    <link rel="stylesheet" href="/assets/css/leta.css" />
+    <meta property="og:site_name" content="Leta" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- @end:head -->
+    <title>Contact Leta · Lynchburg, Virginia</title>
+    <meta
+      name="description"
+      content="Contact Leta for partnerships, managed dispatch quotes, technician questions, government work or press. Message form, email, text, phone or chat. HQ: Lynchburg, Virginia."
     />
-    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="canonical" href="https://leta.repair/contact.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Contact Leta" />
+    <meta property="og:description" content="Partnerships, dispatch quotes, technician questions, government work or press. A person on the Leta team reads every message." />
+    <meta property="og:url" content="https://leta.repair/contact.html" />
+    <meta property="og:image" content="https://leta.repair/assets/img/og-default.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:title" content="Contact Leta" />
+    <meta name="twitter:description" content="Partnerships, dispatch quotes, technician questions, government work or press. A person on the Leta team reads every message." />
+    <meta name="twitter:image" content="https://leta.repair/assets/img/og-default.jpg" />
   </head>
-  <body>
-    <div class="site-top">
-      <header class="site-header">
-        <div class="nav-inner">
-          <a class="logo" href="index.html#top"
-            ><span class="logo-row"
-              ><span class="logo-icon" aria-hidden="true"></span
-              ><span class="logo-mark">Leta<span class="dot">.</span></span></span
-            ><span class="sub">field IT · geo-aware · GA-first</span></a
-          >
-          <button
-            type="button"
-            class="nav-toggle"
-            id="nav-toggle"
-            aria-expanded="false"
-            aria-controls="nav-panel"
-            aria-label="Open menu"
-          >
-            <span class="nav-toggle-box" aria-hidden="true">
-              <span class="nav-toggle-bar"></span>
-              <span class="nav-toggle-bar"></span>
-              <span class="nav-toggle-bar"></span>
-            </span>
+  <body class="site" data-page="contact">
+    <!-- @partial:header -->
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header" data-site-header>
+      <div class="container site-header__inner">
+        <a class="brand" href="/" aria-label="Leta home">
+          <span class="brand__mark" aria-hidden="true"></span>
+          <span class="brand__word" aria-hidden="true">Leta<span class="brand__dot">.</span></span>
+        </a>
+        <nav class="site-nav" aria-label="Primary">
+          <ul class="site-nav__list">
+            <li><a class="site-nav__link" href="/jobs.html" data-nav="jobs">Find work</a></li>
+            <li><a class="site-nav__link" href="/launchpad.html" data-nav="launchpad">Launchpad</a></li>
+            <li><a class="site-nav__link" href="/calculator.html" data-nav="calculator">Profit calculator</a></li>
+            <li><a class="site-nav__link" href="/clients.html" data-nav="clients">Hire techs</a></li>
+            <li><a class="site-nav__link" href="/government.html" data-nav="government">Government</a></li>
+            <li><a class="site-nav__link" href="/pricing.html" data-nav="pricing">Pricing</a></li>
+          </ul>
+        </nav>
+        <div class="site-header__actions">
+          <button type="button" class="btn btn--ghost btn--icon theme-toggle" data-theme-toggle aria-label="Color theme: System">
+            <svg class="icon theme-toggle__icon theme-toggle__icon--system" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            <svg class="icon theme-toggle__icon theme-toggle__icon--light" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="icon theme-toggle__icon theme-toggle__icon--dark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <div class="nav-auth" data-nav-auth>
+            <a class="btn btn--ghost btn--sm" href="/auth/signin.html">Sign in</a>
+            <a class="btn btn--primary btn--sm" href="/auth/signup.html">Get started</a>
+          </div>
+          <button type="button" class="btn btn--ghost btn--icon nav-toggle" data-open="site-drawer" aria-controls="site-drawer" aria-expanded="false" aria-label="Open menu">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
         </div>
-      </header>
-      <nav class="nav-panel" id="nav-panel" aria-labelledby="nav-panel-label">
-        <div class="nav-panel__header">
-          <span class="nav-panel__title" id="nav-panel-label">Menu</span>
-          <button type="button" class="nav-panel__close" id="nav-close" aria-label="Close menu">
-            <svg class="nav-panel__close-svg" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-        <ul class="nav-list">
-          <li><a href="partners.html">Partners</a></li>
-          <li><a href="customers.html">Customers</a></li>
-          <li><a href="technicians.html">Technicians</a></li>
-          <li><a class="nav-highlight" href="contact.html">Contact</a></li>
+      </div>
+    </header>
+    <dialog class="drawer" id="site-drawer" aria-labelledby="site-drawer-title">
+      <div class="drawer__head">
+        <h2 class="drawer__title" id="site-drawer-title">Menu</h2>
+        <button type="button" class="btn btn--ghost btn--icon" data-close aria-label="Close menu" autofocus>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <nav class="drawer__body" aria-label="Menu">
+        <ul class="drawer__nav">
+          <li><a class="drawer__link" href="/jobs.html" data-nav="jobs"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-search"/></svg>Find work</a></li>
+          <li><a class="drawer__link" href="/launchpad.html" data-nav="launchpad"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-rocket"/></svg>Launchpad</a></li>
+          <li><a class="drawer__link" href="/calculator.html" data-nav="calculator"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-calculator"/></svg>Profit calculator</a></li>
+          <li><a class="drawer__link" href="/clients.html" data-nav="clients"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-briefcase"/></svg>Hire techs</a></li>
+          <li><a class="drawer__link" href="/government.html" data-nav="government"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-landmark"/></svg>Government</a></li>
+          <li><a class="drawer__link" href="/pricing.html" data-nav="pricing"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-receipt"/></svg>Pricing</a></li>
+        </ul>
+        <p class="drawer__section-title">More from Leta</p>
+        <ul class="drawer__nav">
+          <li><a class="drawer__link" href="/technicians.html" data-nav="technicians"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-wrench"/></svg>For technicians</a></li>
+          <li><a class="drawer__link" href="/partners.html" data-nav="partners"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-handshake"/></svg>Partners</a></li>
+          <li><a class="drawer__link" href="/coverage.html" data-nav="coverage"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-pin"/></svg>Coverage</a></li>
+          <li><a class="drawer__link" href="/about.html" data-nav="about"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-flag"/></svg>About</a></li>
+          <li><a class="drawer__link" href="/trust.html" data-nav="trust"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-shield"/></svg>Trust &amp; safety</a></li>
+          <li><a class="drawer__link" href="/get-the-app.html" data-nav="get-the-app"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-smartphone"/></svg>Get the app</a></li>
+          <li><a class="drawer__link" href="/contact.html" data-nav="contact"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-message"/></svg>Contact</a></li>
         </ul>
       </nav>
-    </div>
+      <div class="drawer__foot">
+        <button type="button" class="btn btn--secondary theme-toggle" data-theme-toggle aria-label="Color theme: System">
+          <svg class="icon theme-toggle__icon theme-toggle__icon--system" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <svg class="icon theme-toggle__icon theme-toggle__icon--light" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon theme-toggle__icon theme-toggle__icon--dark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <span data-theme-label>Theme: System</span>
+        </button>
+      </div>
+    </dialog>
+    <!-- @end:header -->
 
-    <div class="nav-backdrop" id="nav-backdrop" hidden aria-hidden="true"></div>
-
-    <main id="top">
-      <nav class="page-breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a></nav>
-
-      <header class="page-hero">
-        <p class="eyebrow eyebrow--section">Reach us</p>
-        <h1>Contact</h1>
-        <p class="section-deck">
-          Partnership pilots, customer questions, or technician onboarding. Send a message below. A small team reads
-          every inquiry and routes it to the right person, typically <span data-leta-response-time>within one to two business days</span>.
-        </p>
-      </header>
-
-      <section class="section-block" aria-label="Contact channels">
-        <div class="contact-channels">
-          <a class="contact-channel" href="#contact-form">
-            <span class="contact-channel__label">Fastest</span>
-            <strong>Message form</strong>
-            <span class="contact-channel__meta">Structured request · goes to our inbox</span>
-          </a>
-          <button type="button" class="contact-channel contact-channel--chat" data-leta-open-ai>
-            <span class="contact-channel__label">AI</span>
-            <strong data-leta-ai-label>Ask Leta</strong>
-            <span class="contact-channel__meta">Instant answers · coverage, techs, partners, how Leta works</span>
-          </button>
-          <button type="button" class="contact-channel contact-channel--chat" data-leta-open-chat>
-            <span class="contact-channel__label">Live</span>
-            <strong data-leta-chat-label>Chat with Leta</strong>
-            <span class="contact-channel__meta">Real-time when we’re online · talk to our team</span>
-          </button>
-          <a class="contact-channel" data-leta-mailto-support href="mailto:support@leta.repair">
-            <span class="contact-channel__label">Support</span>
-            <strong data-leta-email-support>support@leta.repair</strong>
-            <span class="contact-channel__meta">Customer help · tickets &amp; visits</span>
-          </a>
-          <a class="contact-channel" data-leta-mailto-partners href="mailto:partners@leta.repair">
-            <span class="contact-channel__label">Partners</span>
-            <strong data-leta-email-partners>partners@leta.repair</strong>
-            <span class="contact-channel__meta">MSPs, dispatch, OEM fulfillment</span>
-          </a>
-          <a class="contact-channel" href="tech-onboarding.html">
-            <span class="contact-channel__label">Technicians</span>
-            <strong>Apply to join</strong>
-            <span class="contact-channel__meta">Onboarding form · or <span data-leta-email-techs>techs@leta.repair</span></span>
-          </a>
-          <a class="contact-channel" data-leta-contact-sms href="#">
-            <span class="contact-channel__label">Text</span>
-            <strong>Text Leta</strong>
-            <span class="contact-channel__meta"><span data-leta-phone-display>(470) 252-6681</span> · Georgia</span>
-          </a>
-          <a class="contact-channel" data-leta-recruit-call href="#">
-            <span class="contact-channel__label">Call</span>
-            <strong data-leta-phone-display>(470) 252-6681</strong>
-            <span class="contact-channel__meta">Voicemail · business hours</span>
-          </a>
-          <a class="contact-channel contact-channel--booking" data-leta-booking data-leta-calendly hidden>
-            <span class="contact-channel__label">Schedule</span>
-            <strong>Book a call</strong>
-            <span class="contact-channel__meta">Pick a time · Cal.com / calendar</span>
-          </a>
+    <main id="main">
+      <section class="page-hero" aria-labelledby="page-title">
+        <div class="container">
+          <div class="page-hero__inner">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+              <ol>
+                <li><a href="/">Home</a></li>
+                <li><span aria-current="page">Contact</span></li>
+              </ol>
+            </nav>
+            <p class="eyebrow">Contact</p>
+            <h1 class="page-hero__title" id="page-title">Talk to a person at Leta</h1>
+            <p class="lede">
+              Partnerships, dispatch quotes, technician questions, government work or press. A small team in Lynchburg, Virginia reads
+              every message and replies <span data-leta-response-time>within 1–2 business days</span>.
+            </p>
+            <div class="cluster">
+              <a class="btn btn--primary btn--lg" href="#contact-form">Send a message</a>
+              <button class="btn btn--secondary btn--lg" type="button" data-leta-open-ai>
+                <svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-sparkles" /></svg><span data-leta-ai-label>Ask Leta</span>
+              </button>
+              <a class="btn btn--ghost btn--lg" data-leta-booking data-leta-calendly hidden>
+                <svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-calendar" /></svg>Book a call
+              </a>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section class="section-block contact-form-section" id="contact-form" aria-labelledby="form-heading">
-        <header class="section-head">
-          <p class="eyebrow eyebrow--section">Message us</p>
-          <h2 id="form-heading">Send an inquiry</h2>
-          <p class="section-deck">
-            Tell us who you are and what you need. For pilot programs, include your typical ticket types and Georgia
-            metros you care about. We’ll follow up with concrete next steps.
-          </p>
-        </header>
-
-        <p id="form-status" class="form-status" hidden role="status"></p>
-
-        <form
-          id="leta-contact-form"
-          class="leta-form"
-          name="contact"
-          method="POST"
-          action="/"
-          data-netlify="true"
-          netlify-honeypot="bot-field"
-        >
-          <input type="hidden" name="form-name" value="contact" />
-          <p class="leta-form__honeypot" hidden>
-            <label>Don’t fill this out: <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
-          </p>
-
-          <div class="leta-form__grid">
-            <div class="leta-form__field">
-              <label for="inquiry_type">I am reaching out as</label>
-              <select id="inquiry_type" name="inquiry_type" required>
-                <option value="">Select…</option>
-                <option value="Partner / fulfillment">Partner / fulfillment</option>
-                <option value="Customer">Customer</option>
-                <option value="Field technician">Field technician</option>
-                <option value="General inquiry">General inquiry</option>
-                <option value="Live chat follow-up">Live chat follow-up</option>
-              </select>
-            </div>
-            <div class="leta-form__field">
-              <label for="name">Name</label>
-              <input id="name" name="name" type="text" autocomplete="name" required maxlength="120" />
-            </div>
-            <div class="leta-form__field">
-              <label for="email">Work email</label>
-              <input id="email" name="email" type="email" autocomplete="email" required maxlength="160" />
-            </div>
-            <div class="leta-form__field">
-              <label for="company">Company <span class="leta-form__optional">(optional)</span></label>
-              <input id="company" name="company" type="text" autocomplete="organization" maxlength="160" />
-            </div>
-            <div class="leta-form__field leta-form__field--full">
-              <label for="message">How can we help?</label>
-              <textarea id="message" name="message" rows="5" required maxlength="4000" placeholder="Scope, locations, timeline, or questions…"></textarea>
-            </div>
+      <!-- Channels -->
+      <section class="section section--alt section--tight" aria-labelledby="channels-title">
+        <div class="container">
+          <h2 class="visually-hidden" id="channels-title">Ways to reach us</h2>
+          <div class="grid" style="--grid-min: 16rem; --grid-gap: var(--space-4)">
+            <article class="card">
+              <div class="cluster cluster--sm">
+                <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-sparkles" /></svg></span>
+                <h3 class="card__title" data-leta-ai-label>Ask Leta</h3>
+              </div>
+              <p class="card__text">Instant AI answers about the feed, the launchpad, coverage and how Leta works.</p>
+              <div class="card__footer">
+                <button class="btn btn--secondary btn--sm" type="button" data-leta-open-ai>Open assistant</button>
+              </div>
+            </article>
+            <article class="card">
+              <div class="cluster cluster--sm">
+                <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-message" /></svg></span>
+                <h3 class="card__title" data-leta-chat-label>Chat with Leta</h3>
+              </div>
+              <p class="card__text">Real-time chat with the Leta team when we're online.</p>
+              <div class="card__footer">
+                <button class="btn btn--secondary btn--sm" type="button" data-leta-open-chat>Start chat</button>
+              </div>
+            </article>
+            <article class="card">
+              <div class="cluster cluster--sm">
+                <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-headset" /></svg></span>
+                <h3 class="card__title">Support</h3>
+              </div>
+              <p class="card__text">Help with an open ticket, a visit or your account.</p>
+              <div class="card__footer">
+                <a class="btn btn--secondary btn--sm" data-leta-mailto-support href="mailto:support@leta.repair"><span data-leta-email-support>support@leta.repair</span></a>
+              </div>
+            </article>
+            <article class="card">
+              <div class="cluster cluster--sm">
+                <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-handshake" /></svg></span>
+                <h3 class="card__title">Partners</h3>
+              </div>
+              <p class="card__text">MSPs, dispatch desks and national field networks.</p>
+              <div class="card__footer">
+                <a class="btn btn--secondary btn--sm" data-leta-mailto-partners href="mailto:partners@leta.repair"><span data-leta-email-partners>partners@leta.repair</span></a>
+              </div>
+            </article>
+            <article class="card">
+              <div class="cluster cluster--sm">
+                <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-wrench" /></svg></span>
+                <h3 class="card__title">Technicians</h3>
+              </div>
+              <p class="card__text">
+                Apply to the Leta network, or write to <a data-leta-mailto-techs href="mailto:techs@leta.repair"><span data-leta-email-techs>techs@leta.repair</span></a>.
+              </p>
+              <div class="card__footer">
+                <a class="btn btn--secondary btn--sm" href="/tech-onboarding.html">Apply to join</a>
+              </div>
+            </article>
+            <article class="card">
+              <div class="cluster cluster--sm">
+                <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-phone" /></svg></span>
+                <h3 class="card__title">Text or call</h3>
+              </div>
+              <p class="card__text"><span data-leta-phone-display>(470) 252-6681</span>. Leave a voicemail if we miss you.</p>
+              <div class="card__footer">
+                <div class="cluster cluster--sm">
+                  <a class="btn btn--secondary btn--sm" data-leta-contact-sms href="#">Text Leta</a>
+                  <a class="btn btn--secondary btn--sm" data-leta-tel href="tel:+14702526681">Call</a>
+                </div>
+              </div>
+            </article>
           </div>
-
-          <div class="leta-form__actions">
-            <button type="submit" class="btn btn-primary">Send message</button>
-            <p class="leta-form__fine">
-              By submitting, you agree we may reply to your email about Leta. We don’t sell your information.
-            </p>
-          </div>
-        </form>
+        </div>
       </section>
 
-      <section class="section-block" aria-labelledby="contact-more-heading">
-        <header class="section-head">
-          <p class="eyebrow eyebrow--section">Context</p>
-          <h2 id="contact-more-heading">Before you write</h2>
-          <p class="section-deck">
-            Skim <a href="partners.html">Partners</a>, <a href="customers.html">Customers</a>, and
-            <a href="coverage.html">Coverage</a> so we share vocabulary in the first message. Field techs should read
-            <a href="technicians.html">Technicians</a> for how offers and close-out work at a high level. Ready to apply?
-            Use the <a href="tech-onboarding.html">technician onboarding form</a>.
-          </p>
-        </header>
+      <!-- Form -->
+      <section class="section" id="contact-form" aria-labelledby="form-title">
+        <div class="container split split--wide-left split--top">
+          <div class="card card--pad-lg">
+            <div class="stack stack--sm">
+              <p class="eyebrow">Message us</p>
+              <h2 class="h3" id="form-title">Send an inquiry</h2>
+              <p class="text-soft text-sm">
+                Tell us who you are and what you need. For dispatch or partner work, include ticket types, sites and timing.
+              </p>
+            </div>
+
+            <nav class="mt-6" aria-label="Choose a topic">
+              <ul class="chip-list">
+                <li><a class="chip chip--sm" href="?intent=partner#contact-form" data-intent-link="partner">Partner</a></li>
+                <li><a class="chip chip--sm" href="?intent=customer#contact-form" data-intent-link="customer">Client / dispatch quote</a></li>
+                <li><a class="chip chip--sm" href="?intent=tech#contact-form" data-intent-link="tech">Technician</a></li>
+                <li><a class="chip chip--sm" href="?intent=government#contact-form" data-intent-link="government">Government</a></li>
+                <li><a class="chip chip--sm" href="?intent=press#contact-form" data-intent-link="press">Press</a></li>
+              </ul>
+            </nav>
+
+            <p id="form-status" class="form-status mt-6" hidden role="status"></p>
+
+            <form
+              id="leta-contact-form"
+              class="form mt-6"
+              name="contact"
+              method="POST"
+              action="/"
+              data-netlify="true"
+              netlify-honeypot="bot-field"
+            >
+              <input type="hidden" name="form-name" value="contact" />
+              <p class="honeypot" aria-hidden="true">
+                <label>Don't fill this out: <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
+              </p>
+
+              <div class="form-grid">
+                <div class="field field--full">
+                  <label class="field__label" for="inquiry_type">I'm reaching out as</label>
+                  <select class="select" id="inquiry_type" name="inquiry_type" required>
+                    <option value="">Select…</option>
+                    <option value="Partner / fulfillment">Partner / fulfillment</option>
+                    <option value="Customer">Customer</option>
+                    <option value="Field technician">Field technician</option>
+                    <option value="Government / public sector">Government / public sector</option>
+                    <option value="Press / media">Press / media</option>
+                    <option value="General inquiry">General inquiry</option>
+                    <option value="Live chat follow-up">Live chat follow-up</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="name">Name</label>
+                  <input class="input" id="name" name="name" type="text" autocomplete="name" required maxlength="120" />
+                </div>
+                <div class="field">
+                  <label class="field__label" for="email">Work email</label>
+                  <input class="input" id="email" name="email" type="email" autocomplete="email" required maxlength="160" />
+                </div>
+                <div class="field field--full">
+                  <label class="field__label" for="company">Company <span class="field__optional">(optional)</span></label>
+                  <input class="input" id="company" name="company" type="text" autocomplete="organization" maxlength="160" />
+                </div>
+                <div class="field field--full">
+                  <label class="field__label" for="message">How can we help?</label>
+                  <textarea
+                    class="textarea"
+                    id="message"
+                    name="message"
+                    rows="6"
+                    required
+                    maxlength="4000"
+                    placeholder="Scope, locations, timeline or questions…"
+                  ></textarea>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn--primary btn--lg">Send message</button>
+                  <p class="text-xs text-muted">
+                    By submitting, you agree we may reply by email about your inquiry. We don't sell your information.
+                    <a href="/privacy.html">Privacy</a>.
+                  </p>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <aside class="stack" aria-label="Company details">
+            <div class="card card--accent">
+              <div class="cluster cluster--sm">
+                <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-pin" /></svg></span>
+                <div>
+                  <p class="fw-700">Leta headquarters</p>
+                  <p class="text-sm text-soft">Lynchburg, Virginia</p>
+                </div>
+              </div>
+              <p class="card__text">
+                Leta Technologies LLC. Managed dispatch for Virginia, Maryland, DC and our Georgia bench; the job feed is nationwide.
+              </p>
+              <dl class="kv">
+                <dt>General</dt>
+                <dd><a data-leta-mailto-general href="mailto:hello@leta.repair"><span data-leta-email-general>hello@leta.repair</span></a></dd>
+                <dt>Phone</dt>
+                <dd><a data-leta-tel href="tel:+14702526681"><span data-leta-phone-display>(470) 252-6681</span></a></dd>
+                <dt>Replies</dt>
+                <dd><span data-leta-response-time>within 1–2 business days</span></dd>
+              </dl>
+            </div>
+
+            <div class="card">
+              <h3 class="card__title">Prefer to talk it through?</h3>
+              <p class="card__text">Pick a time that works for you and we'll call.</p>
+              <div class="card__footer">
+                <a class="btn btn--secondary btn--sm" data-leta-booking data-leta-calendly hidden>
+                  <svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-calendar" /></svg>Book a call
+                </a>
+                <a class="btn btn--ghost btn--sm" data-leta-tel href="tel:+14702526681">Or call us</a>
+              </div>
+            </div>
+
+            <div class="callout">
+              <svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-flag" /></svg>
+              <div class="callout__body">
+                <p class="callout__title">Listing or takedown request?</p>
+                <p>
+                  If you run a platform and want a listing corrected or removed, email
+                  <a data-leta-mailto-general href="mailto:hello@leta.repair"><span data-leta-email-general>hello@leta.repair</span></a>.
+                  See our <a href="/sources.html">data sources policy</a>.
+                </p>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Before you write -->
+      <section class="section section--alt" aria-labelledby="context-title">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow">Before you write</p>
+            <h2 id="context-title">Quick answers might already be here</h2>
+          </div>
+          <div class="grid grid--4">
+            <a class="card card--interactive" href="/clients.html" style="text-decoration: none; color: inherit">
+              <h3 class="card__title">Hiring techs</h3>
+              <p class="card__text">Post a job, import jobs, or get a managed dispatch quote.</p>
+            </a>
+            <a class="card card--interactive" href="/technicians.html" style="text-decoration: none; color: inherit">
+              <h3 class="card__title">For technicians</h3>
+              <p class="card__text">The feed, launchpad, calculator and joining the network.</p>
+            </a>
+            <a class="card card--interactive" href="/partners.html" style="text-decoration: none; color: inherit">
+              <h3 class="card__title">Partners</h3>
+              <p class="card__text">How MSPs and field networks route work to Leta.</p>
+            </a>
+            <a class="card card--interactive" href="/government.html" style="text-decoration: none; color: inherit">
+              <h3 class="card__title">Government</h3>
+              <p class="card__text">State and federal opportunities and how to get registered.</p>
+            </a>
+          </div>
+        </div>
       </section>
     </main>
 
+    <!-- @partial:footer -->
     <footer class="site-footer">
-      <p><strong>Leta</strong>. IT field service on demand · Georgia first · © 2026</p>
-      <p class="footer-contact">
-        <a data-leta-mailto-general href="mailto:hello@leta.repair" data-leta-email-general>hello@leta.repair</a>
-        · <a data-leta-mailto-support href="mailto:support@leta.repair" data-leta-email-support>support@leta.repair</a>
-        · <a data-leta-tel href="tel:+14702526681"><span data-leta-phone-display>(470) 252-6681</span></a>
-      </p>
-      <p class="footer-nav">
-        <a href="index.html">Home</a> · <a href="partners.html">Partners</a> · <a href="customers.html">Customers</a> ·
-        <a href="technicians.html">Technicians</a> · <a href="model.html">Model</a> · <a href="coverage.html">Coverage</a> ·
-        <a href="platform.html">Platform</a> · <a href="trust.html">Trust</a> · <a href="contact.html">Contact</a>
-      </p>
+      <div class="container">
+        <div class="site-footer__top">
+          <div class="site-footer__brand">
+            <a class="brand" href="/" aria-label="Leta home">
+              <span class="brand__mark" aria-hidden="true"></span>
+              <span class="brand__word" aria-hidden="true">Leta<span class="brand__dot">.</span></span>
+            </a>
+            <p class="site-footer__tagline">
+              The launchpad for IT field technician work: one feed of opportunities, guided onboarding for every platform,
+              and honest math on every ticket. Plus on-demand field service when you just need it done.
+            </p>
+            <ul class="site-footer__contact">
+              <li>
+                <span class="cluster cluster--sm"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-pin"/></svg>HQ: Lynchburg, Virginia</span>
+              </li>
+              <li>
+                <a data-leta-mailto-general href="mailto:hello@leta.repair"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-mail"/></svg><span data-leta-email-general>hello@leta.repair</span></a>
+              </li>
+              <li>
+                <a data-leta-mailto-support href="mailto:support@leta.repair"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-headset"/></svg><span data-leta-email-support>support@leta.repair</span></a>
+              </li>
+              <li>
+                <a data-leta-tel href="tel:+14702526681"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-phone"/></svg><span data-leta-phone-display>(470) 252-6681</span></a>
+              </li>
+            </ul>
+          </div>
+          <nav class="site-footer__nav" aria-label="Footer">
+            <div class="footer-col">
+              <h2 class="footer-col__title">Company</h2>
+              <ul>
+                <li><a href="/about.html">About</a></li>
+                <li><a href="/coverage.html">Coverage</a></li>
+                <li><a href="/partners.html">Partners</a></li>
+                <li><a href="/trust.html">Trust &amp; safety</a></li>
+                <li><a href="/contact.html">Contact</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Technicians</h2>
+              <ul>
+                <li><a href="/technicians.html">For technicians</a></li>
+                <li><a href="/jobs.html">Find work</a></li>
+                <li><a href="/launchpad.html">Launchpad</a></li>
+                <li><a href="/calculator.html">Profit calculator</a></li>
+                <li><a href="/tech-onboarding.html">Join the Leta network</a></li>
+                <li><a href="/get-the-app.html">Get the app</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Clients</h2>
+              <ul>
+                <li><a href="/app/client/">Post a job</a></li>
+                <li><a href="/app/client/#import">Import jobs</a></li>
+                <li><a href="/clients.html#managed">Managed dispatch</a></li>
+                <li><a href="/pricing.html">Pricing</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Government</h2>
+              <ul>
+                <li><a href="/government.html">Opportunities hub</a></li>
+                <li><a href="/government.html#federal">SAM.gov guide</a></li>
+                <li><a href="/government.html#state">Virginia eVA</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Legal</h2>
+              <ul>
+                <li><a href="/terms.html">Terms</a></li>
+                <li><a href="/privacy.html">Privacy</a></li>
+                <li><a href="/sources.html">Data sources policy</a></li>
+              </ul>
+            </div>
+          </nav>
+        </div>
+        <div class="site-footer__bottom">
+          <p>&copy; <span data-year>2026</span> Leta Technologies LLC &middot; Lynchburg, Virginia</p>
+          <p>Platform names are trademarks of their owners. Leta is independent and not affiliated with or endorsed by them.</p>
+        </div>
+      </div>
     </footer>
-
-    <script src="contact-config.js" defer></script>
-    <script src="leta-tawk-theme.js" defer></script>
-    <script src="leta-ai-chat.js" defer></script>
-    <script src="leta-live-chat.js" defer></script>
-    <script src="contact-form.js" defer></script>
-    <script src="site.js" defer></script>
+    <script src="/contact-config.js" defer></script>
+    <script src="/assets/js/site.js" defer></script>
+    <script type="module" src="/assets/js/auth-nav.js"></script>
+    <script src="/leta-ai-chat.js" defer></script>
+    <script src="/leta-chat-hub.js" defer></script>
+    <!-- @end:footer -->
+    <script src="/contact-form.js" defer></script>
   </body>
 </html>

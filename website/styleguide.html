@@ -1,0 +1,1071 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- @partial:head -->
+    <script>(function(){var d=document.documentElement;d.classList.add("js");try{var t=localStorage.getItem("leta-theme");if(t==="light"||t==="dark")d.setAttribute("data-theme",t)}catch(e){}})();</script>
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=IBM+Plex+Mono:wght@500;600&display=swap" />
+    <link rel="stylesheet" href="/assets/css/leta.css" />
+    <meta property="og:site_name" content="Leta" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- @end:head -->
+    <title>Styleguide · Leta design system</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="Internal reference for the Leta design system: tokens, layout utilities and every component in leta.css." />
+    <link rel="canonical" href="https://leta.repair/styleguide.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Leta design system" />
+    <meta property="og:description" content="Internal reference for the Leta design system." />
+    <meta property="og:url" content="https://leta.repair/styleguide.html" />
+    <meta property="og:image" content="https://leta.repair/assets/img/og-default.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:title" content="Leta design system" />
+    <meta name="twitter:description" content="Internal reference for the Leta design system." />
+    <meta name="twitter:image" content="https://leta.repair/assets/img/og-default.jpg" />
+  </head>
+  <body class="site" data-page="styleguide">
+    <!-- @partial:header -->
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header" data-site-header>
+      <div class="container site-header__inner">
+        <a class="brand" href="/" aria-label="Leta home">
+          <span class="brand__mark" aria-hidden="true"></span>
+          <span class="brand__word" aria-hidden="true">Leta<span class="brand__dot">.</span></span>
+        </a>
+        <nav class="site-nav" aria-label="Primary">
+          <ul class="site-nav__list">
+            <li><a class="site-nav__link" href="/jobs.html" data-nav="jobs">Find work</a></li>
+            <li><a class="site-nav__link" href="/launchpad.html" data-nav="launchpad">Launchpad</a></li>
+            <li><a class="site-nav__link" href="/calculator.html" data-nav="calculator">Profit calculator</a></li>
+            <li><a class="site-nav__link" href="/clients.html" data-nav="clients">Hire techs</a></li>
+            <li><a class="site-nav__link" href="/government.html" data-nav="government">Government</a></li>
+            <li><a class="site-nav__link" href="/pricing.html" data-nav="pricing">Pricing</a></li>
+          </ul>
+        </nav>
+        <div class="site-header__actions">
+          <button type="button" class="btn btn--ghost btn--icon theme-toggle" data-theme-toggle aria-label="Color theme: System">
+            <svg class="icon theme-toggle__icon theme-toggle__icon--system" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            <svg class="icon theme-toggle__icon theme-toggle__icon--light" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="icon theme-toggle__icon theme-toggle__icon--dark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <div class="nav-auth" data-nav-auth>
+            <a class="btn btn--ghost btn--sm" href="/auth/signin.html">Sign in</a>
+            <a class="btn btn--primary btn--sm" href="/auth/signup.html">Get started</a>
+          </div>
+          <button type="button" class="btn btn--ghost btn--icon nav-toggle" data-open="site-drawer" aria-controls="site-drawer" aria-expanded="false" aria-label="Open menu">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <dialog class="drawer" id="site-drawer" aria-labelledby="site-drawer-title">
+      <div class="drawer__head">
+        <h2 class="drawer__title" id="site-drawer-title">Menu</h2>
+        <button type="button" class="btn btn--ghost btn--icon" data-close aria-label="Close menu" autofocus>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <nav class="drawer__body" aria-label="Menu">
+        <ul class="drawer__nav">
+          <li><a class="drawer__link" href="/jobs.html" data-nav="jobs"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-search"/></svg>Find work</a></li>
+          <li><a class="drawer__link" href="/launchpad.html" data-nav="launchpad"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-rocket"/></svg>Launchpad</a></li>
+          <li><a class="drawer__link" href="/calculator.html" data-nav="calculator"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-calculator"/></svg>Profit calculator</a></li>
+          <li><a class="drawer__link" href="/clients.html" data-nav="clients"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-briefcase"/></svg>Hire techs</a></li>
+          <li><a class="drawer__link" href="/government.html" data-nav="government"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-landmark"/></svg>Government</a></li>
+          <li><a class="drawer__link" href="/pricing.html" data-nav="pricing"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-receipt"/></svg>Pricing</a></li>
+        </ul>
+        <p class="drawer__section-title">More from Leta</p>
+        <ul class="drawer__nav">
+          <li><a class="drawer__link" href="/technicians.html" data-nav="technicians"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-wrench"/></svg>For technicians</a></li>
+          <li><a class="drawer__link" href="/partners.html" data-nav="partners"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-handshake"/></svg>Partners</a></li>
+          <li><a class="drawer__link" href="/coverage.html" data-nav="coverage"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-pin"/></svg>Coverage</a></li>
+          <li><a class="drawer__link" href="/about.html" data-nav="about"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-flag"/></svg>About</a></li>
+          <li><a class="drawer__link" href="/trust.html" data-nav="trust"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-shield"/></svg>Trust &amp; safety</a></li>
+          <li><a class="drawer__link" href="/get-the-app.html" data-nav="get-the-app"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-smartphone"/></svg>Get the app</a></li>
+          <li><a class="drawer__link" href="/contact.html" data-nav="contact"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-message"/></svg>Contact</a></li>
+        </ul>
+      </nav>
+      <div class="drawer__foot">
+        <button type="button" class="btn btn--secondary theme-toggle" data-theme-toggle aria-label="Color theme: System">
+          <svg class="icon theme-toggle__icon theme-toggle__icon--system" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <svg class="icon theme-toggle__icon theme-toggle__icon--light" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon theme-toggle__icon theme-toggle__icon--dark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <span data-theme-label>Theme: System</span>
+        </button>
+      </div>
+    </dialog>
+    <!-- @end:header -->
+
+    <main id="main">
+      <header class="page-hero">
+        <div class="container page-hero__inner">
+          <p class="eyebrow eyebrow--pill">Internal · noindex</p>
+          <h1 class="page-hero__title">Leta design system</h1>
+          <p class="lede">
+            Every component in <code>/assets/css/leta.css</code>, rendered with the markup you should copy. The class reference lives in
+            <a href="/STYLEGUIDE.md">STYLEGUIDE.md</a>. All numbers, names and listings on this page are illustrative examples.
+          </p>
+          <div class="cluster">
+            <button class="btn btn--secondary btn--sm" type="button" data-theme-toggle aria-label="Color theme: System">
+              <svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-monitor" /></svg><span data-theme-label>Theme: System</span>
+            </button>
+            <span class="text-sm text-muted">Toggle the theme to check both palettes.</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="container section section--flush-top">
+        <div class="with-toc">
+          <nav class="toc" aria-label="Styleguide sections">
+            <p class="toc__title">On this page</p>
+            <ol>
+              <li><a href="#sg-tokens">Color tokens</a></li>
+              <li><a href="#sg-type">Typography</a></li>
+              <li><a href="#sg-layout">Layout</a></li>
+              <li><a href="#sg-buttons">Buttons</a></li>
+              <li><a href="#sg-forms">Forms</a></li>
+              <li><a href="#sg-chips">Chips &amp; badges</a></li>
+              <li><a href="#sg-cards">Cards &amp; job cards</a></li>
+              <li><a href="#sg-stats">Stats &amp; bento</a></li>
+              <li><a href="#sg-tabs">Tabs &amp; accordion</a></li>
+              <li><a href="#sg-stepper">Stepper &amp; progress</a></li>
+              <li><a href="#sg-overlays">Modal, sheet, toast</a></li>
+              <li><a href="#sg-table">Table</a></li>
+              <li><a href="#sg-feedback">Feedback &amp; misc</a></li>
+              <li><a href="#sg-pricing">Pricing</a></li>
+              <li><a href="#sg-marketing">Marketing blocks</a></li>
+              <li><a href="#sg-app">App shell</a></li>
+            </ol>
+          </nav>
+
+          <div style="min-width: 0">
+            <!-- Tokens -->
+            <section class="stack" aria-labelledby="sg-tokens">
+              <h2 id="sg-tokens" class="h3">Color tokens</h2>
+              <p class="text-soft text-sm">Swatches read the live custom properties, so they switch with the theme.</p>
+              <div class="grid" style="--grid-min: 9rem; --grid-gap: var(--space-3)">
+                <div class="card card--pad-sm"><span class="skeleton--block" style="--h: 3rem; display: block; border-radius: var(--radius-sm); background: var(--bg); border: 1px solid var(--border)"></span><code>--bg</code></div>
+                <div class="card card--pad-sm"><span class="skeleton--block" style="--h: 3rem; display: block; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--border)"></span><code>--surface</code></div>
+                <div class="card card--pad-sm"><span class="skeleton--block" style="--h: 3rem; display: block; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border)"></span><code>--surface-2</code></div>
+                <div class="card card--pad-sm"><span class="skeleton--block" style="--h: 3rem; display: block; border-radius: var(--radius-sm); background: var(--surface-3); border: 1px solid var(--border)"></span><code>--surface-3</code></div>
+                <div class="card card--pad-sm"><span class="skeleton--block" style="--h: 3rem; display: block; border-radius: var(--radius-sm); background: var(--text)"></span><code>--text</code></div>
+                <div class="card card--pad-sm"><span class="skeleton--block" style="--h: 3rem; display: block; border-radius: var(--radius-sm); background: var(--text-soft)"></span><code>--text-soft</code></div>
+                <div class="card card--pad-sm"><span class="skeleton--block" style="--h: 3rem; display: block; border-radius: var(--radius-sm); background: var(--text-muted)"></span><code>--text-muted</code></div>
+                <div class="card card--pad-sm"><span class="skeleton--block" style="--h: 3rem; display: block; border-radius: var(--radius-sm); background: var(--border-input)"></span><code>--border-input</code></div>
+                <div class="card card--pad-sm"><span class="skeleton--block" style="--h: 3rem; display: block; border-radius: var(--radius-sm); background: var(--accent)"></span><code>--accent</code></div>
+                <div class="card card--pad-sm"><span class="skeleton--block" style="--h: 3rem; display: block; border-radius: var(--radius-sm); background: var(--primary)"></span><code>--primary</code></div>
+                <div class="card card--pad-sm"><span class="skeleton--block" style="--h: 3rem; display: block; border-radius: var(--radius-sm); background: var(--accent-surface); border: 1px solid var(--accent-border)"></span><code>--accent-surface</code></div>
+                <div class="card card--pad-sm"><span class="skeleton--block" style="--h: 3rem; display: block; border-radius: var(--radius-sm); background: var(--success)"></span><code>--success</code></div>
+                <div class="card card--pad-sm"><span class="skeleton--block" style="--h: 3rem; display: block; border-radius: var(--radius-sm); background: var(--warning)"></span><code>--warning</code></div>
+                <div class="card card--pad-sm"><span class="skeleton--block" style="--h: 3rem; display: block; border-radius: var(--radius-sm); background: var(--danger)"></span><code>--danger</code></div>
+                <div class="card card--pad-sm"><span class="skeleton--block" style="--h: 3rem; display: block; border-radius: var(--radius-sm); background: var(--info)"></span><code>--info</code></div>
+              </div>
+            </section>
+
+            <!-- Typography -->
+            <section class="stack mt-12" aria-labelledby="sg-type">
+              <h2 id="sg-type" class="h3">Typography</h2>
+              <div class="card stack">
+                <p class="display">Display · step-6</p>
+                <p class="h1">Heading 1 · step-5</p>
+                <p class="h2">Heading 2 · step-4</p>
+                <p class="h3">Heading 3 · step-2</p>
+                <p class="h4">Heading 4 · step-1</p>
+                <p class="eyebrow">Eyebrow · mono uppercase</p>
+                <p><span class="eyebrow eyebrow--pill">Eyebrow pill</span></p>
+                <p class="lede">Lede paragraph for section intros. Keeps to about 62 characters per line.</p>
+                <p>Body text at step-0 with an <a href="#sg-type">inline link</a>, <strong>strong text</strong> and <code>inline code</code>.</p>
+                <p class="gradient-text h3">Gradient text accent</p>
+                <p><a class="link-arrow" href="#sg-type">Link with arrow</a></p>
+                <p class="mono numeric">IBM Plex Mono · $1,234.56 · tabular nums</p>
+                <p class="text-sm">Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to search (kbd).</p>
+                <div class="grid grid--2">
+                  <ul class="list-check">
+                    <li>.list-check item</li>
+                    <li>Second item</li>
+                  </ul>
+                  <ul class="list-check list-x">
+                    <li>.list-x item</li>
+                    <li>Not included</li>
+                  </ul>
+                </div>
+              </div>
+            </section>
+
+            <!-- Layout -->
+            <section class="stack mt-12" aria-labelledby="sg-layout">
+              <h2 id="sg-layout" class="h3">Layout utilities</h2>
+              <p class="text-soft text-sm"><code>.grid</code> with <code>--grid-min</code>, <code>.cluster</code>, <code>.stack</code>, <code>.split</code>.</p>
+              <div class="grid" style="--grid-min: 10rem; --grid-gap: var(--space-3)">
+                <div class="card card--sunken card--pad-sm text-sm">grid cell</div>
+                <div class="card card--sunken card--pad-sm text-sm">grid cell</div>
+                <div class="card card--sunken card--pad-sm text-sm">grid cell</div>
+                <div class="card card--sunken card--pad-sm text-sm">grid cell</div>
+              </div>
+              <div class="card card--flat card--pad-sm">
+                <div class="cluster cluster--between">
+                  <span class="text-sm">.cluster--between</span>
+                  <span class="cluster cluster--sm"><span class="badge">one</span><span class="badge">two</span></span>
+                </div>
+              </div>
+              <div class="split">
+                <div class="card card--flat card--pad-sm text-sm">.split column A</div>
+                <div class="card card--flat card--pad-sm text-sm">.split column B</div>
+              </div>
+            </section>
+
+            <!-- Buttons -->
+            <section class="stack mt-12" aria-labelledby="sg-buttons">
+              <h2 id="sg-buttons" class="h3">Buttons</h2>
+              <div class="card stack">
+                <div class="cluster">
+                  <button class="btn btn--primary" type="button">Primary</button>
+                  <button class="btn btn--secondary" type="button">Secondary</button>
+                  <button class="btn btn--ghost" type="button">Ghost</button>
+                  <button class="btn btn--danger" type="button">Danger</button>
+                  <button class="btn btn--link" type="button">Link button</button>
+                </div>
+                <div class="cluster">
+                  <button class="btn btn--primary btn--sm" type="button">Small</button>
+                  <button class="btn btn--primary" type="button">Medium</button>
+                  <button class="btn btn--primary btn--lg" type="button">Large</button>
+                </div>
+                <div class="cluster">
+                  <button class="btn btn--primary" type="button"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-search" /></svg>With icon</button>
+                  <button class="btn btn--secondary btn--icon" type="button" aria-label="Save job"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-bookmark" /></svg></button>
+                  <button class="btn btn--ghost btn--icon" type="button" aria-label="More actions"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-more" /></svg></button>
+                  <button class="btn btn--secondary btn--icon btn--square btn--sm" type="button" aria-label="Filters"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-filter" /></svg></button>
+                </div>
+                <div class="cluster">
+                  <button class="btn btn--primary" type="button" aria-busy="true"><span>Saving</span></button>
+                  <button class="btn btn--secondary is-loading" type="button"><span>Loading</span></button>
+                  <button class="btn btn--primary" type="button" disabled>Disabled</button>
+                  <a class="btn btn--secondary" href="#sg-buttons" aria-disabled="true">Disabled link</a>
+                </div>
+                <button class="btn btn--primary btn--block" type="button">Block button</button>
+                <button class="btn btn--secondary btn--block-mobile" type="button">Block on mobile only</button>
+              </div>
+              <div class="cta-band">
+                <div class="cluster">
+                  <button class="btn btn--inverse" type="button">Inverse</button>
+                  <button class="btn btn--outline-inverse" type="button">Outline inverse</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- Forms -->
+            <section class="stack mt-12" aria-labelledby="sg-forms">
+              <h2 id="sg-forms" class="h3">Forms</h2>
+              <form class="card form" action="#" aria-label="Form controls demo" data-sg-demo-form>
+                <div class="form-grid">
+                  <div class="field">
+                    <label class="field__label" for="sg-title">Job title</label>
+                    <input class="input" id="sg-title" name="title" placeholder="e.g. POS terminal swap" aria-describedby="sg-title-help" />
+                    <p class="field__help" id="sg-title-help">Shown on the job card.</p>
+                  </div>
+                  <div class="field is-invalid">
+                    <label class="field__label" for="sg-email">Email <span class="field__required" aria-hidden="true">*</span></label>
+                    <input class="input" id="sg-email" type="email" value="not-an-email" aria-invalid="true" aria-describedby="sg-email-err" />
+                    <p class="field__error" id="sg-email-err">Enter a valid email address.</p>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="sg-kind">Job kind</label>
+                    <select class="select" id="sg-kind">
+                      <option>Work order</option>
+                      <option>Contract</option>
+                      <option>Bid / RFP</option>
+                      <option>Staffing role</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="sg-disabled">Disabled <span class="field__optional">(optional)</span></label>
+                    <input class="input" id="sg-disabled" value="Read only value" disabled />
+                  </div>
+                  <div class="field field--full">
+                    <label class="field__label" for="sg-details">Details</label>
+                    <textarea class="textarea" id="sg-details" placeholder="Scope, site access, tools required…"></textarea>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="sg-search">Input group with icon</label>
+                    <div class="input-group">
+                      <span class="input-group__icon"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-search" /></svg></span>
+                      <input class="input" id="sg-search" type="search" placeholder="Search skills" />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="sg-rate">Input group with addons</label>
+                    <div class="input-group">
+                      <span class="input-group__addon">$</span>
+                      <input class="input" id="sg-rate" inputmode="decimal" value="65" />
+                      <span class="input-group__addon">/hr</span>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="sg-link">Input group with button</label>
+                    <div class="input-group">
+                      <input class="input" id="sg-link" type="url" placeholder="https://…" />
+                      <button class="btn btn--primary" type="button">Import</button>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="sg-mono">Small mono input</label>
+                    <input class="input input--sm input--mono" id="sg-mono" value="541519" />
+                  </div>
+                  <fieldset class="fieldset">
+                    <legend>Checkboxes</legend>
+                    <div class="check-group">
+                      <label class="check"><input type="checkbox" checked /><span>Cabling</span></label>
+                      <label class="check"><input type="checkbox" /><span class="check__text"><span>Networking</span><span class="check__hint">Switches, APs, firewalls</span></span></label>
+                    </div>
+                  </fieldset>
+                  <fieldset class="fieldset">
+                    <legend>Radios</legend>
+                    <div class="check-group">
+                      <label class="check"><input type="radio" name="sg-radio" checked /><span>Onsite</span></label>
+                      <label class="check"><input type="radio" name="sg-radio" /><span>Remote</span></label>
+                    </div>
+                  </fieldset>
+                  <div class="field field--full">
+                    <span class="field__label" id="sg-cards-label">Card checkboxes</span>
+                    <div class="check-group check-group--grid" role="group" aria-labelledby="sg-cards-label">
+                      <label class="check check--card"><input type="checkbox" checked /><span class="check__text"><strong>Work orders</strong><span class="check__hint">Short dispatches</span></span></label>
+                      <label class="check check--card"><input type="checkbox" /><span class="check__text"><strong>Bids / RFPs</strong><span class="check__hint">Public solicitations</span></span></label>
+                      <label class="check check--card"><input type="checkbox" /><span class="check__text"><strong>Staffing roles</strong><span class="check__hint">W-2 and contract</span></span></label>
+                    </div>
+                  </div>
+                  <div class="stack stack--sm">
+                    <label class="switch"><input class="switch__input" type="checkbox" role="switch" checked /><span class="switch__track" aria-hidden="true"></span>Instant alerts</label>
+                    <label class="switch"><input class="switch__input" type="checkbox" role="switch" /><span class="switch__track" aria-hidden="true"></span>Weekly digest</label>
+                  </div>
+                  <div class="range-field">
+                    <div class="range-field__row">
+                      <label class="field__label" for="sg-range">Travel radius</label>
+                      <output class="range-field__value" for="sg-range" id="sg-range-out">50 mi</output>
+                    </div>
+                    <input class="range" id="sg-range" type="range" min="5" max="200" step="5" value="50" />
+                  </div>
+                  <div class="field field--full">
+                    <span class="field__label">File drop zone</span>
+                    <label class="dropzone" data-dropzone>
+                      <input class="dropzone__input" type="file" accept=".csv,.json" />
+                      <svg class="icon icon--xl dropzone__icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-upload" /></svg>
+                      <span class="dropzone__title">Drop a CSV or JSON file</span>
+                      <span class="dropzone__hint">or click to browse · up to 5 MB (example)</span>
+                      <span class="dropzone__files" data-dropzone-files></span>
+                    </label>
+                  </div>
+                  <div class="form-actions">
+                    <button class="btn btn--primary" type="submit">Submit</button>
+                    <button class="btn btn--ghost" type="reset">Reset</button>
+                  </div>
+                </div>
+              </form>
+            </section>
+
+            <!-- Chips & badges -->
+            <section class="stack mt-12" aria-labelledby="sg-chips">
+              <h2 id="sg-chips" class="h3">Chips &amp; badges</h2>
+              <div class="card stack">
+                <div class="chip-group" role="group" aria-label="Job kind (demo)">
+                  <button class="chip" type="button" aria-pressed="true" data-toggle-pressed>Work orders</button>
+                  <button class="chip" type="button" aria-pressed="false" data-toggle-pressed>Contracts</button>
+                  <button class="chip" type="button" aria-pressed="false" data-toggle-pressed>Bids / RFPs <span class="chip__count">12</span></button>
+                  <button class="chip chip--sm" type="button" aria-pressed="false" data-toggle-pressed>Small chip</button>
+                </div>
+                <ul class="chip-list">
+                  <li class="chip chip--static">Static tag</li>
+                  <li class="chip chip--sm chip--static">Cabling</li>
+                  <li class="chip">Removable <button class="chip__remove" type="button" aria-label="Remove filter"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-x" /></svg></button></li>
+                </ul>
+                <div class="chip-scroller" role="group" aria-label="Scrolling chips (demo)">
+                  <a class="chip" href="#sg-chips">Lynchburg</a><a class="chip" href="#sg-chips">Roanoke</a><a class="chip" href="#sg-chips">Charlottesville</a><a class="chip" href="#sg-chips">Richmond</a><a class="chip" href="#sg-chips">Norfolk</a><a class="chip" href="#sg-chips">Arlington</a><a class="chip" href="#sg-chips">Baltimore</a><a class="chip" href="#sg-chips">Atlanta</a>
+                </div>
+                <div class="cluster cluster--sm">
+                  <span class="badge">Default</span>
+                  <span class="badge badge--neutral">Neutral</span>
+                  <span class="badge badge--accent">Accent</span>
+                  <span class="badge badge--success">Success</span>
+                  <span class="badge badge--warning">Warning</span>
+                  <span class="badge badge--danger">Danger</span>
+                  <span class="badge badge--info">Info</span>
+                  <span class="badge badge--solid">Solid</span>
+                  <span class="badge badge--success badge--dot">With dot</span>
+                  <span class="badge badge--accent badge--lg">Large</span>
+                </div>
+                <h3 class="h4">Source categories (<code>data-category</code>)</h3>
+                <div class="cluster cluster--sm">
+                  <span class="badge" data-category="leta">leta</span>
+                  <span class="badge" data-category="b2b_marketplace">b2b_marketplace</span>
+                  <span class="badge" data-category="staffing_board">staffing_board</span>
+                  <span class="badge" data-category="freelance_marketplace">freelance_marketplace</span>
+                  <span class="badge" data-category="home_services">home_services</span>
+                  <span class="badge" data-category="job_aggregator_api">job_aggregator_api</span>
+                  <span class="badge" data-category="ats_public_board">ats_public_board</span>
+                  <span class="badge" data-category="rfp_aggregator">rfp_aggregator</span>
+                  <span class="badge" data-category="state_procurement">state_procurement</span>
+                  <span class="badge" data-category="local_procurement">local_procurement</span>
+                  <span class="badge" data-category="federal_procurement">federal_procurement</span>
+                  <span class="badge" data-category="defense_prime">defense_prime</span>
+                  <span class="badge" data-category="small_business_support">small_business_support</span>
+                </div>
+                <p class="text-sm text-soft">
+                  Category dot alone: <span class="cat-dot" data-category="state_procurement"></span> (always pair with text).
+                </p>
+                <h3 class="h4">Apply modes</h3>
+                <div class="cluster cluster--lg">
+                  <span class="apply-mode" data-apply-mode="leta">Apply in Leta</span>
+                  <span class="apply-mode" data-apply-mode="external_guided">Launchpad · guided</span>
+                  <span class="apply-mode" data-apply-mode="external_direct">Apply on source</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Cards -->
+            <section class="stack mt-12" aria-labelledby="sg-cards">
+              <h2 id="sg-cards" class="h3">Cards &amp; job cards</h2>
+              <div class="grid" style="--grid-min: 15rem">
+                <article class="card">
+                  <div class="card__header"><h3 class="card__title">Base card</h3><span class="badge badge--neutral">.card</span></div>
+                  <p class="card__text">Surface, border, radius and a small shadow.</p>
+                  <div class="card__footer card__footer--divided"><span class="text-xs text-muted">Footer</span><button class="btn btn--ghost btn--sm" type="button">Action</button></div>
+                </article>
+                <article class="card card--interactive">
+                  <h3 class="card__title"><a class="card__link" href="#sg-cards">Interactive card</a></h3>
+                  <p class="card__text">The whole card is clickable via the stretched <code>.card__link</code>; buttons stay on top.</p>
+                  <div class="card__footer"><button class="btn btn--secondary btn--sm" type="button">Nested button</button></div>
+                </article>
+                <article class="card card--accent">
+                  <h3 class="card__title">Accent card</h3>
+                  <p class="card__text">Tinted gradient with an accent border.</p>
+                </article>
+                <article class="card card--sunken">
+                  <h3 class="card__title">Sunken card</h3>
+                  <p class="card__text">No shadow, alt surface.</p>
+                </article>
+                <div class="card feature">
+                  <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-rocket" /></svg></span>
+                  <h3 class="feature__title">Feature block</h3>
+                  <p class="feature__text">Icon tile, title and supporting copy.</p>
+                </div>
+                <div class="card feature">
+                  <span class="cluster cluster--sm">
+                    <span class="icon-tile icon-tile--lg"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-shield" /></svg></span>
+                    <span class="icon-tile icon-tile--neutral"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-lock" /></svg></span>
+                  </span>
+                  <h3 class="feature__title">Icon tile variants</h3>
+                  <p class="feature__text"><code>.icon-tile--lg</code> and <code>.icon-tile--neutral</code>.</p>
+                </div>
+              </div>
+
+              <ul class="job-list">
+                <li>
+                  <article class="card card--interactive job-card" data-category="leta">
+                    <header class="job-card__head">
+                      <div class="job-card__source"><span class="badge" data-category="leta">Leta</span><span class="badge badge--neutral">Work order</span></div>
+                      <time class="job-card__time" datetime="2026-12-04T09:00:00Z">2h ago</time>
+                    </header>
+                    <h3 class="job-card__title"><a class="card__link" href="#sg-cards">Example: smart hands for a switch swap</a></h3>
+                    <p class="job-card__org">Example client · posted on Leta</p>
+                    <ul class="job-card__meta">
+                      <li><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-pin" /></svg>Lynchburg, VA</li>
+                      <li><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-dollar" /></svg><span class="job-card__pay">$65/hr</span></li>
+                      <li><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-briefcase" /></svg>Work order</li>
+                    </ul>
+                    <ul class="job-card__skills"><li class="chip chip--sm chip--static">Networking</li><li class="chip chip--sm chip--static">Cabling</li></ul>
+                    <footer class="job-card__foot">
+                      <span class="apply-mode" data-apply-mode="leta">Apply in Leta</span>
+                      <div class="job-card__actions">
+                        <button class="btn btn--ghost btn--icon btn--sm" type="button" aria-label="Save job"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-bookmark" /></svg></button>
+                        <a class="btn btn--primary btn--sm" href="#sg-cards">Apply</a>
+                      </div>
+                    </footer>
+                  </article>
+                </li>
+                <li>
+                  <article class="card card--interactive job-card" data-category="b2b_marketplace">
+                    <header class="job-card__head">
+                      <div class="job-card__source"><span class="badge" data-category="b2b_marketplace">Example marketplace</span><span class="badge badge--neutral">Launchpad</span></div>
+                      <time class="job-card__time" datetime="2026-12-03T12:00:00Z">Yesterday</time>
+                    </header>
+                    <h3 class="job-card__title"><a class="card__link" href="#sg-cards">Example: get approved for POS work orders</a></h3>
+                    <ul class="job-card__meta">
+                      <li><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-check-circle" /></svg>Step 2 of 5</li>
+                      <li><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-clock" /></svg>~15 min</li>
+                    </ul>
+                    <footer class="job-card__foot">
+                      <span class="apply-mode" data-apply-mode="external_guided">Launchpad · guided</span>
+                      <div class="job-card__actions"><a class="btn btn--secondary btn--sm" href="#sg-cards">View steps</a></div>
+                    </footer>
+                  </article>
+                </li>
+                <li>
+                  <article class="card card--interactive job-card job-card--compact" data-category="state_procurement">
+                    <header class="job-card__head">
+                      <div class="job-card__source"><span class="badge" data-category="state_procurement">Example state portal</span><span class="badge badge--neutral">Bid / RFP</span></div>
+                      <time class="job-card__time" datetime="2026-12-01T12:00:00Z">3d ago</time>
+                    </header>
+                    <h3 class="job-card__title"><a class="card__link" href="#sg-cards">Example: compact card for dense lists</a></h3>
+                    <ul class="job-card__meta">
+                      <li><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-pin" /></svg>Richmond, VA</li>
+                      <li><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-calendar" /></svg>Due in 14 days</li>
+                    </ul>
+                    <footer class="job-card__foot">
+                      <span class="apply-mode" data-apply-mode="external_direct">Apply on source</span>
+                    </footer>
+                  </article>
+                </li>
+              </ul>
+            </section>
+
+            <!-- Stats & bento -->
+            <section class="stack mt-12" aria-labelledby="sg-stats">
+              <h2 id="sg-stats" class="h3">Stat tiles &amp; bento</h2>
+              <div class="stat-row">
+                <div class="stat"><p class="stat__label">Net profit (example)</p><p class="stat__value">$116.40</p><p class="stat__meta stat__meta--up">+$12 vs. last ticket</p></div>
+                <div class="stat stat--accent"><p class="stat__label">Effective hourly</p><p class="stat__value">$38.80</p><p class="stat__meta">3.0 h incl. drive</p></div>
+                <div class="stat"><p class="stat__label">Tracker items</p><p class="stat__value">7 / 10</p><p class="stat__meta stat__meta--down">3 left on Free</p></div>
+              </div>
+              <div class="bento">
+                <div class="bento__tile bento__tile--wide bento__tile--tinted"><h3 class="bento__title">Wide tinted tile</h3><p class="bento__text">.bento__tile--wide spans 4 of 6 columns on desktop.</p></div>
+                <div class="bento__tile bento__tile--tall"><h3 class="bento__title">Tall tile</h3><p class="bento__text">.bento__tile--tall spans two rows.</p></div>
+                <div class="bento__tile"><h3 class="bento__title">Default</h3><p class="bento__text">Spans 2 columns.</p></div>
+                <div class="bento__tile"><h3 class="bento__title">Default</h3><p class="bento__text">Spans 2 columns.</p></div>
+                <div class="bento__tile bento__tile--half bento__tile--accent"><h3 class="bento__title">Accent half</h3><p class="bento__text">Blue tile with inverted tokens.</p></div>
+                <div class="bento__tile bento__tile--half"><h3 class="bento__title">Half</h3><p class="bento__text">.bento__tile--half spans 3 columns.</p></div>
+              </div>
+            </section>
+
+            <!-- Tabs & accordion -->
+            <section class="stack mt-12" aria-labelledby="sg-tabs">
+              <h2 id="sg-tabs" class="h3">Tabs &amp; accordion</h2>
+              <div class="card">
+                <div class="tabs" data-tabs>
+                  <div class="tabs__list" role="tablist" aria-label="Demo tabs">
+                    <button class="tabs__tab" type="button" role="tab" id="sg-tab-1" aria-controls="sg-panel-1" aria-selected="true">Technicians</button>
+                    <button class="tabs__tab" type="button" role="tab" id="sg-tab-2" aria-controls="sg-panel-2" aria-selected="false" tabindex="-1">Clients</button>
+                    <button class="tabs__tab" type="button" role="tab" id="sg-tab-3" aria-controls="sg-panel-3" aria-selected="false" tabindex="-1">Government</button>
+                  </div>
+                  <div class="tabs__panel" role="tabpanel" id="sg-panel-1" aria-labelledby="sg-tab-1" tabindex="0"><p class="text-soft">Panel one. Use arrow keys, Home and End to move between tabs.</p></div>
+                  <div class="tabs__panel" role="tabpanel" id="sg-panel-2" aria-labelledby="sg-tab-2" tabindex="0" hidden><p class="text-soft">Panel two.</p></div>
+                  <div class="tabs__panel" role="tabpanel" id="sg-panel-3" aria-labelledby="sg-tab-3" tabindex="0" hidden><p class="text-soft">Panel three.</p></div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="tabs tabs--underline" data-tabs>
+                  <div class="tabs__list" role="tablist" aria-label="Underline tabs demo">
+                    <button class="tabs__tab" type="button" role="tab" id="sg-utab-1" aria-controls="sg-upanel-1" aria-selected="true">Open</button>
+                    <button class="tabs__tab" type="button" role="tab" id="sg-utab-2" aria-controls="sg-upanel-2" aria-selected="false" tabindex="-1">Saved</button>
+                    <button class="tabs__tab" type="button" role="tab" id="sg-utab-3" aria-controls="sg-upanel-3" aria-selected="false" tabindex="-1">Applied</button>
+                  </div>
+                  <div class="tabs__panel" role="tabpanel" id="sg-upanel-1" aria-labelledby="sg-utab-1" tabindex="0"><p class="text-soft">.tabs--underline variant.</p></div>
+                  <div class="tabs__panel" role="tabpanel" id="sg-upanel-2" aria-labelledby="sg-utab-2" tabindex="0" hidden><p class="text-soft">Saved jobs.</p></div>
+                  <div class="tabs__panel" role="tabpanel" id="sg-upanel-3" aria-labelledby="sg-utab-3" tabindex="0" hidden><p class="text-soft">Applications.</p></div>
+                </div>
+              </div>
+              <div class="accordion">
+                <details class="accordion__item" name="sg-faq" open>
+                  <summary class="accordion__summary">Accordion item (open)</summary>
+                  <div class="accordion__body"><p>Native details/summary. The <code>name</code> attribute makes items exclusive where supported.</p></div>
+                </details>
+                <details class="accordion__item" name="sg-faq">
+                  <summary class="accordion__summary">Second item</summary>
+                  <div class="accordion__body"><p>Body copy.</p></div>
+                </details>
+              </div>
+            </section>
+
+            <!-- Stepper & progress -->
+            <section class="stack mt-12" aria-labelledby="sg-stepper">
+              <h2 id="sg-stepper" class="h3">Stepper &amp; progress</h2>
+              <div class="split split--top">
+                <div class="card">
+                  <ol class="stepper">
+                    <li class="stepper__step" data-state="done">
+                      <span class="stepper__marker" aria-hidden="true"></span>
+                      <div class="stepper__content"><p class="stepper__title"><span class="visually-hidden">Completed: </span>Create your account</p><p class="stepper__desc">Done state shows a check.</p></div>
+                    </li>
+                    <li class="stepper__step" data-state="active" aria-current="step">
+                      <span class="stepper__marker" aria-hidden="true"></span>
+                      <div class="stepper__content">
+                        <p class="stepper__title">Upload certificate of insurance</p>
+                        <p class="stepper__desc">Active step with actions.</p>
+                        <div class="stepper__actions"><a class="btn btn--primary btn--sm" href="#sg-stepper">Open platform</a><button class="btn btn--secondary btn--sm" type="button">Mark done</button></div>
+                      </div>
+                    </li>
+                    <li class="stepper__step" data-state="todo">
+                      <span class="stepper__marker" aria-hidden="true"></span>
+                      <div class="stepper__content"><p class="stepper__title">Skills assessment</p><p class="stepper__desc">To-do state.</p></div>
+                    </li>
+                  </ol>
+                </div>
+                <div class="card stack">
+                  <div>
+                    <div class="progress-label"><span>Native progress</span><span>3 of 7</span></div>
+                    <progress class="progress" value="3" max="7">3 of 7</progress>
+                  </div>
+                  <div>
+                    <div class="progress-label"><span id="sg-prog-label">Div progress (large)</span><span>40%</span></div>
+                    <div class="progress progress--lg" role="progressbar" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100" aria-labelledby="sg-prog-label"><span class="progress__bar" style="--value: 40%"></span></div>
+                  </div>
+                  <div>
+                    <div class="progress-label"><span id="sg-prog-label-2">Success variant</span><span>100%</span></div>
+                    <div class="progress progress--success" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" aria-labelledby="sg-prog-label-2"><span class="progress__bar" style="--value: 100%"></span></div>
+                  </div>
+                  <div class="cluster"><span class="spinner" role="status" aria-label="Loading"></span><span class="text-sm text-muted">.spinner</span></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Overlays -->
+            <section class="stack mt-12" aria-labelledby="sg-overlays">
+              <h2 id="sg-overlays" class="h3">Modal, sheet &amp; toast</h2>
+              <div class="card">
+                <div class="cluster">
+                  <button class="btn btn--primary" type="button" data-open="sg-modal" aria-controls="sg-modal" aria-expanded="false">Open modal</button>
+                  <button class="btn btn--secondary" type="button" data-open="sg-sheet" aria-controls="sg-sheet" aria-expanded="false">Open sheet</button>
+                  <button class="btn btn--ghost" type="button" data-sg-toast="info">Info toast</button>
+                  <button class="btn btn--ghost" type="button" data-sg-toast="success">Success toast</button>
+                  <button class="btn btn--ghost" type="button" data-sg-toast="warning">Warning toast</button>
+                  <button class="btn btn--ghost" type="button" data-sg-toast="danger">Danger toast</button>
+                </div>
+              </div>
+
+              <dialog class="modal" id="sg-modal" aria-labelledby="sg-modal-title">
+                <div class="modal__head">
+                  <h2 class="modal__title" id="sg-modal-title">Import jobs</h2>
+                  <button class="btn btn--ghost btn--icon" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-x" /></svg></button>
+                </div>
+                <div class="modal__body">
+                  <p>Modal body. Esc, backdrop click and the close buttons all dismiss it; focus returns to the trigger.</p>
+                  <div class="field">
+                    <label class="field__label" for="sg-modal-url">Posting link</label>
+                    <input class="input" id="sg-modal-url" type="url" placeholder="https://…" />
+                  </div>
+                </div>
+                <div class="modal__foot">
+                  <button class="btn btn--secondary" type="button" data-close>Cancel</button>
+                  <button class="btn btn--primary" type="button" data-close>Import</button>
+                </div>
+              </dialog>
+
+              <dialog class="sheet" id="sg-sheet" aria-labelledby="sg-sheet-title">
+                <div class="sheet__head">
+                  <h2 class="sheet__title" id="sg-sheet-title">Filters</h2>
+                  <button class="btn btn--ghost btn--icon" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-x" /></svg></button>
+                </div>
+                <div class="sheet__body">
+                  <p>Bottom sheet on phones, right-side panel from 768px.</p>
+                  <fieldset class="fieldset">
+                    <legend>Job kind</legend>
+                    <div class="check-group">
+                      <label class="check"><input type="checkbox" checked /><span>Work orders</span></label>
+                      <label class="check"><input type="checkbox" /><span>Bids / RFPs</span></label>
+                    </div>
+                  </fieldset>
+                </div>
+                <div class="sheet__foot">
+                  <button class="btn btn--ghost" type="button" data-close>Reset</button>
+                  <button class="btn btn--primary" type="button" data-close>Show results</button>
+                </div>
+              </dialog>
+            </section>
+
+            <!-- Table -->
+            <section class="stack mt-12" aria-labelledby="sg-table">
+              <h2 id="sg-table" class="h3">Responsive table</h2>
+              <p class="text-soft text-sm">Below 768px, <code>.table--stack</code> rows become cards using each cell's <code>data-label</code>.</p>
+              <div class="table-wrap">
+                <table class="table table--stack">
+                  <caption class="visually-hidden">Example onboarding tracker</caption>
+                  <thead>
+                    <tr><th scope="col">Platform</th><th scope="col">Category</th><th scope="col">Status</th><th scope="col" class="num">Net (example)</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><th scope="row" data-label="Platform">Example marketplace A</th><td data-label="Category"><span class="badge" data-category="b2b_marketplace">Marketplace</span></td><td data-label="Status"><span class="badge badge--warning">In review</span></td><td data-label="Net" class="num">$182.40</td></tr>
+                    <tr><th scope="row" data-label="Platform">Example state portal</th><td data-label="Category"><span class="badge" data-category="state_procurement">State</span></td><td data-label="Status"><span class="badge badge--success">Registered</span></td><td data-label="Net" class="num">—</td></tr>
+                    <tr><th scope="row" data-label="Platform">Example staffing board</th><td data-label="Category"><span class="badge" data-category="staffing_board">Staffing</span></td><td data-label="Status"><span class="badge badge--neutral">Not started</span></td><td data-label="Net" class="num">—</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- Feedback & misc -->
+            <section class="stack mt-12" aria-labelledby="sg-feedback">
+              <h2 id="sg-feedback" class="h3">Feedback &amp; misc</h2>
+              <div class="empty">
+                <span class="empty__icon"><svg class="icon icon--lg" aria-hidden="true"><use href="/assets/img/icons.svg#i-inbox" /></svg></span>
+                <p class="empty__title">No saved jobs yet</p>
+                <p class="empty__text">Tap the bookmark on any job card and it shows up here.</p>
+                <div class="empty__actions"><a class="btn btn--primary" href="#sg-feedback">Browse jobs</a></div>
+              </div>
+
+              <div class="grid" style="--grid-min: 16rem">
+                <div class="skeleton-card" aria-busy="true" aria-label="Loading example">
+                  <div class="cluster"><span class="skeleton skeleton--avatar"></span><span class="skeleton skeleton--pill"></span></div>
+                  <span class="skeleton skeleton--title"></span>
+                  <span class="skeleton skeleton--text"></span>
+                  <span class="skeleton skeleton--text" style="--w: 70%"></span>
+                </div>
+                <div class="skeleton-card" aria-busy="true" aria-label="Loading example">
+                  <span class="skeleton skeleton--block" style="--h: 6rem"></span>
+                  <span class="skeleton skeleton--text" style="--w: 50%"></span>
+                </div>
+              </div>
+
+              <div class="cluster cluster--lg">
+                <span class="avatar avatar--sm" aria-label="Example user AB" role="img">AB</span>
+                <span class="avatar" aria-label="Example user ML" role="img">ML</span>
+                <span class="avatar avatar--lg" aria-label="Example user JT" role="img">JT</span>
+                <span class="avatar avatar--xl avatar--square" aria-label="Example org" role="img">LT</span>
+                <span class="avatar-group" role="img" aria-label="Three example applicants">
+                  <span class="avatar avatar--sm">RS</span><span class="avatar avatar--sm">KP</span><span class="avatar avatar--sm">+3</span>
+                </span>
+              </div>
+
+              <div class="stack stack--sm">
+                <div class="callout"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-info" /></svg><div class="callout__body"><p class="callout__title">Default callout</p><p>Neutral information.</p></div></div>
+                <div class="callout callout--info"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-info" /></svg><div class="callout__body"><p class="callout__title">Info</p><p>Listings refresh on the source's schedule.</p></div></div>
+                <div class="callout callout--success"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-check-circle" /></svg><div class="callout__body"><p class="callout__title">Success</p><p>Your step was marked done.</p></div></div>
+                <div class="callout callout--warning"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-alert" /></svg><div class="callout__body"><p class="callout__title">Warning</p><p>SAM.gov registration is free. Avoid paid "registration services".</p></div></div>
+                <div class="callout callout--danger"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-alert" /></svg><div class="callout__body"><p class="callout__title">Danger</p><p>This action can't be undone.</p></div></div>
+                <div class="callout callout--accent"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-sparkles" /></svg><div class="callout__body"><p class="callout__title">Accent</p><p>Highlight a tip or feature.</p></div></div>
+              </div>
+
+              <div class="cluster cluster--lg">
+                <span class="tooltip">
+                  <button class="btn btn--secondary btn--icon btn--sm" type="button" aria-label="Fee info" aria-describedby="sg-tip-1"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-info" /></svg></button>
+                  <span class="tooltip__bubble" role="tooltip" id="sg-tip-1">Platform fee is deducted before payout.</span>
+                </span>
+                <span class="tooltip tooltip--bottom">
+                  <button class="btn btn--secondary btn--sm" type="button" aria-describedby="sg-tip-2">Tooltip below</button>
+                  <span class="tooltip__bubble" role="tooltip" id="sg-tip-2">Esc dismisses me.</span>
+                </span>
+                <span class="text-sm">Shortcut: <kbd>?</kbd> · <span class="kbd">Esc</span></span>
+              </div>
+
+              <dl class="kv">
+                <dt>Source</dt><dd>Example marketplace</dd>
+                <dt>Integration</dt><dd>Launchpad only</dd>
+                <dt>Last verified</dt><dd>Dec 4, 2026 (example)</dd>
+              </dl>
+
+              <nav class="breadcrumb" aria-label="Breadcrumb example">
+                <ol><li><a href="/">Home</a></li><li><a href="#sg-feedback">Government</a></li><li aria-current="page">SAM.gov</li></ol>
+              </nav>
+
+              <p id="sg-form-status" class="form-status form-status--success" role="status">Legacy hook: .form-status--success (written by contact-form.js).</p>
+              <hr class="divider" />
+            </section>
+
+            <!-- Pricing -->
+            <section class="stack mt-12" aria-labelledby="sg-pricing">
+              <h2 id="sg-pricing" class="h3">Pricing</h2>
+              <div class="stack" data-billing-scope data-billing="monthly">
+                <div>
+                  <fieldset class="billing-toggle">
+                    <legend class="visually-hidden">Billing period</legend>
+                    <label class="billing-toggle__option"><input type="radio" name="sg-billing" value="monthly" checked /><span>Monthly</span></label>
+                    <label class="billing-toggle__option"><input type="radio" name="sg-billing" value="yearly" /><span>Yearly <span class="billing-toggle__save">save 31%</span></span></label>
+                  </fieldset>
+                </div>
+                <div class="pricing">
+                  <article class="price-card">
+                    <h3 class="price-card__name">Free</h3>
+                    <p class="price-card__desc">Example plan description.</p>
+                    <p class="price-card__price"><span class="price-card__amount">$0</span><span class="price-card__period">forever</span></p>
+                    <p class="price-card__note">&nbsp;</p>
+                    <ul class="price-card__features"><li>Feature one</li><li>Feature two</li></ul>
+                    <div class="price-card__cta"><a class="btn btn--secondary" href="/auth/signup.html">Start free</a></div>
+                  </article>
+                  <article class="price-card price-card--featured">
+                    <span class="price-card__ribbon">Example ribbon</span>
+                    <h3 class="price-card__name">Pro</h3>
+                    <p class="price-card__desc">Toggle the billing period to swap price, period and plan id.</p>
+                    <p class="price-card__price">
+                      <span class="price-card__amount when-monthly">$12</span><span class="price-card__amount when-yearly">$99</span>
+                      <span class="price-card__period when-monthly">/month</span><span class="price-card__period when-yearly">/year</span>
+                    </p>
+                    <p class="price-card__note"><span class="when-monthly">Billed monthly</span><span class="when-yearly">Billed once a year</span></p>
+                    <ul class="price-card__features"><li>Feature one</li><li>Feature two</li><li>Feature three</li></ul>
+                    <div class="price-card__cta">
+                      <a class="btn btn--primary" href="/auth/signup.html?plan=tech_pro_monthly" data-checkout-plan="tech_pro_monthly" data-plan-monthly="tech_pro_monthly" data-plan-yearly="tech_pro_yearly">Go Pro</a>
+                    </div>
+                  </article>
+                </div>
+              </div>
+            </section>
+
+            <!-- Marketing blocks -->
+            <section class="stack mt-12" aria-labelledby="sg-marketing">
+              <h2 id="sg-marketing" class="h3">Marketing blocks</h2>
+
+              <form class="searchbar" action="/jobs.html" method="get" role="search" aria-label="Search jobs (demo)" data-clean-get>
+                <div class="searchbar__field">
+                  <svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-search" /></svg>
+                  <label class="visually-hidden" for="sg-q">Keyword</label>
+                  <input class="searchbar__input" id="sg-q" name="q" type="search" placeholder="Keyword" />
+                </div>
+                <div class="searchbar__field">
+                  <svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-pin" /></svg>
+                  <label class="visually-hidden" for="sg-loc">Location</label>
+                  <input class="searchbar__input" id="sg-loc" name="loc" type="text" placeholder="Location" />
+                </div>
+                <button class="btn btn--primary" type="submit">Search</button>
+              </form>
+
+              <div class="source-strip">
+                <div class="source-strip__group">
+                  <h3 class="source-strip__label">Source strip group</h3>
+                  <ul class="source-strip__items">
+                    <li class="source-chip" data-category="b2b_marketplace">Marketplace A</li>
+                    <li class="source-chip" data-category="state_procurement">State portal</li>
+                    <li class="source-chip" data-category="federal_procurement">Federal portal</li>
+                  </ul>
+                </div>
+                <div class="source-strip__group">
+                  <h3 class="source-strip__label">Another group</h3>
+                  <ul class="source-strip__items">
+                    <li class="source-chip" data-category="staffing_board">Staffing board</li>
+                    <li class="source-chip" data-category="rfp_aggregator">RFP aggregator</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="marquee" aria-label="Marquee demo">
+                <ul class="marquee__track" role="list" style="list-style: none; margin: 0; padding: 0">
+                  <li class="source-chip" data-category="b2b_marketplace">Marketplace A</li>
+                  <li class="source-chip" data-category="staffing_board">Staffing board</li>
+                  <li class="source-chip" data-category="state_procurement">State portal</li>
+                  <li class="source-chip" data-category="federal_procurement">Federal portal</li>
+                  <li class="source-chip" data-category="defense_prime">Prime supplier</li>
+                  <li class="source-chip" data-category="rfp_aggregator">RFP aggregator</li>
+                  <li class="source-chip" data-category="b2b_marketplace" aria-hidden="true">Marketplace A</li>
+                  <li class="source-chip" data-category="staffing_board" aria-hidden="true">Staffing board</li>
+                  <li class="source-chip" data-category="state_procurement" aria-hidden="true">State portal</li>
+                  <li class="source-chip" data-category="federal_procurement" aria-hidden="true">Federal portal</li>
+                  <li class="source-chip" data-category="defense_prime" aria-hidden="true">Prime supplier</li>
+                  <li class="source-chip" data-category="rfp_aggregator" aria-hidden="true">RFP aggregator</li>
+                </ul>
+              </div>
+
+              <ol class="steps">
+                <li class="steps__item"><h3 class="steps__title">Step title</h3><p class="steps__text">Auto-numbered with a leading zero.</p></li>
+                <li class="steps__item"><h3 class="steps__title">Second step</h3><p class="steps__text">Grid wraps on small screens.</p></li>
+                <li class="steps__item"><h3 class="steps__title">Third step</h3><p class="steps__text">Keep copy short.</p></li>
+              </ol>
+
+              <div class="calc-preview" role="img" aria-label="Example calculation: $180 ticket nets $116.40">
+                <div class="calc-preview__row"><span>Ticket pay (example)</span><span>$180.00</span></div>
+                <div class="calc-preview__row"><span>Platform fee (example)</span><span>−$18.00</span></div>
+                <div class="calc-preview__row"><span>Mileage (example)</span><span>−$45.60</span></div>
+                <div class="calc-preview__row calc-preview__row--total"><span>Net</span><span>$116.40</span></div>
+              </div>
+
+              <p class="trust-note"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-info" /></svg><span>.trust-note for small disclaimers.</span></p>
+
+              <div class="cta-band">
+                <div class="stack">
+                  <h3 class="h2">CTA band headline</h3>
+                  <p class="lede">Blue gradient band for the end of a page.</p>
+                </div>
+                <div class="cluster">
+                  <a class="btn btn--inverse btn--lg" href="#sg-marketing">Primary</a>
+                  <a class="btn btn--outline-inverse btn--lg" href="#sg-marketing">Secondary</a>
+                </div>
+              </div>
+            </section>
+
+            <!-- App shell -->
+            <section class="stack mt-12" aria-labelledby="sg-app">
+              <h2 id="sg-app" class="h3">App shell</h2>
+              <p class="text-soft text-sm">
+                Contained demo. In a real portal <code>.app-shell</code> fills the viewport: full sidebar from 1024px, icon rail from 768px, bottom
+                tab bar below 768px (breakpoints follow the viewport, not this box).
+              </p>
+              <div style="height: 34rem; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-xl); position: relative; isolation: isolate">
+                <div class="app-shell" style="min-height: 100%">
+                  <aside class="app-shell__sidebar" aria-label="Demo workspace" style="height: 34rem">
+                    <a class="brand app-shell__brand" href="/" aria-label="Leta home"><span class="brand__mark" aria-hidden="true"></span><span class="brand__word" aria-hidden="true">Leta<span class="brand__dot">.</span></span></a>
+                    <nav aria-label="Demo workspace navigation">
+                      <ul class="app-nav">
+                        <li><a class="app-nav__link" href="#sg-app" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-home" /></svg><span class="app-nav__label">Home</span></a></li>
+                        <li><a class="app-nav__link" href="#sg-app"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-search" /></svg><span class="app-nav__label">Find work</span></a></li>
+                        <li><a class="app-nav__link" href="#sg-app"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-bookmark" /></svg><span class="app-nav__label">Saved</span><span class="badge badge--accent app-nav__badge">3</span></a></li>
+                        <li><a class="app-nav__link" href="#sg-app"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-rocket" /></svg><span class="app-nav__label">Launchpad</span></a></li>
+                      </ul>
+                      <p class="app-nav__section">Account</p>
+                      <ul class="app-nav">
+                        <li><a class="app-nav__link" href="#sg-app"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-settings" /></svg><span class="app-nav__label">Settings</span></a></li>
+                      </ul>
+                    </nav>
+                    <div class="app-shell__sidebar-foot"><span class="avatar avatar--sm" role="img" aria-label="Example user">EX</span></div>
+                  </aside>
+                  <header class="app-shell__topbar" style="position: sticky">
+                    <p class="app-shell__title">Dashboard</p>
+                    <div class="app-shell__topbar-actions">
+                      <button class="btn btn--ghost btn--icon btn--sm" type="button" aria-label="Notifications"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-bell" /></svg></button>
+                    </div>
+                  </header>
+                  <div class="app-shell__main">
+                    <div class="app-shell__content">
+                      <div class="page-header">
+                        <div><p class="page-header__title">Welcome back</p><p class="page-header__desc">Example content area.</p></div>
+                        <div class="cluster"><button class="btn btn--primary btn--sm" type="button">New</button></div>
+                      </div>
+                      <div class="toolbar">
+                        <button class="chip chip--sm" type="button" aria-pressed="true" data-toggle-pressed>Open</button>
+                        <button class="chip chip--sm" type="button" aria-pressed="false" data-toggle-pressed>Closed</button>
+                        <span class="toolbar__spacer"></span>
+                        <button class="btn btn--ghost btn--sm" type="button">Sort</button>
+                      </div>
+                      <div class="stat-row mt-6">
+                        <div class="stat"><p class="stat__label">Saved</p><p class="stat__value">3</p></div>
+                        <div class="stat"><p class="stat__label">In review</p><p class="stat__value">1</p></div>
+                      </div>
+                    </div>
+                  </div>
+                  <nav class="app-shell__tabbar" aria-label="Demo tab bar">
+                    <a class="app-tab" href="#sg-app" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-home" /></svg>Home</a>
+                    <a class="app-tab" href="#sg-app"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-search" /></svg>Find</a>
+                    <a class="app-tab" href="#sg-app"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-bookmark" /></svg>Saved</a>
+                    <a class="app-tab" href="#sg-app"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-user" /></svg>Me</a>
+                  </nav>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- @partial:footer -->
+    <footer class="site-footer">
+      <div class="container">
+        <div class="site-footer__top">
+          <div class="site-footer__brand">
+            <a class="brand" href="/" aria-label="Leta home">
+              <span class="brand__mark" aria-hidden="true"></span>
+              <span class="brand__word" aria-hidden="true">Leta<span class="brand__dot">.</span></span>
+            </a>
+            <p class="site-footer__tagline">
+              The launchpad for IT field technician work: one feed of opportunities, guided onboarding for every platform,
+              and honest math on every ticket. Plus on-demand field service when you just need it done.
+            </p>
+            <ul class="site-footer__contact">
+              <li>
+                <span class="cluster cluster--sm"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-pin"/></svg>HQ: Lynchburg, Virginia</span>
+              </li>
+              <li>
+                <a data-leta-mailto-general href="mailto:hello@leta.repair"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-mail"/></svg><span data-leta-email-general>hello@leta.repair</span></a>
+              </li>
+              <li>
+                <a data-leta-mailto-support href="mailto:support@leta.repair"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-headset"/></svg><span data-leta-email-support>support@leta.repair</span></a>
+              </li>
+              <li>
+                <a data-leta-tel href="tel:+14702526681"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-phone"/></svg><span data-leta-phone-display>(470) 252-6681</span></a>
+              </li>
+            </ul>
+          </div>
+          <nav class="site-footer__nav" aria-label="Footer">
+            <div class="footer-col">
+              <h2 class="footer-col__title">Company</h2>
+              <ul>
+                <li><a href="/about.html">About</a></li>
+                <li><a href="/coverage.html">Coverage</a></li>
+                <li><a href="/partners.html">Partners</a></li>
+                <li><a href="/trust.html">Trust &amp; safety</a></li>
+                <li><a href="/contact.html">Contact</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Technicians</h2>
+              <ul>
+                <li><a href="/technicians.html">For technicians</a></li>
+                <li><a href="/jobs.html">Find work</a></li>
+                <li><a href="/launchpad.html">Launchpad</a></li>
+                <li><a href="/calculator.html">Profit calculator</a></li>
+                <li><a href="/tech-onboarding.html">Join the Leta network</a></li>
+                <li><a href="/get-the-app.html">Get the app</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Clients</h2>
+              <ul>
+                <li><a href="/app/client/">Post a job</a></li>
+                <li><a href="/app/client/#import">Import jobs</a></li>
+                <li><a href="/clients.html#managed">Managed dispatch</a></li>
+                <li><a href="/pricing.html">Pricing</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Government</h2>
+              <ul>
+                <li><a href="/government.html">Opportunities hub</a></li>
+                <li><a href="/government.html#federal">SAM.gov guide</a></li>
+                <li><a href="/government.html#state">Virginia eVA</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Legal</h2>
+              <ul>
+                <li><a href="/terms.html">Terms</a></li>
+                <li><a href="/privacy.html">Privacy</a></li>
+                <li><a href="/sources.html">Data sources policy</a></li>
+              </ul>
+            </div>
+          </nav>
+        </div>
+        <div class="site-footer__bottom">
+          <p>&copy; <span data-year>2026</span> Leta Technologies LLC &middot; Lynchburg, Virginia</p>
+          <p>Platform names are trademarks of their owners. Leta is independent and not affiliated with or endorsed by them.</p>
+        </div>
+      </div>
+    </footer>
+    <script src="/contact-config.js" defer></script>
+    <script src="/assets/js/site.js" defer></script>
+    <script type="module" src="/assets/js/auth-nav.js"></script>
+    <script src="/leta-ai-chat.js" defer></script>
+    <script src="/leta-chat-hub.js" defer></script>
+    <!-- @end:footer -->
+    <script>
+      (function () {
+        var messages = {
+          info: "Listings refreshed (demo).",
+          success: "Job saved (demo).",
+          warning: "Your tracker is almost full (demo).",
+          danger: "Couldn't reach the server (demo).",
+        };
+        document.querySelectorAll("[data-sg-toast]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var tone = btn.getAttribute("data-sg-toast");
+            if (typeof window.letaToast === "function") window.letaToast(messages[tone], { tone: tone });
+          });
+        });
+        document.querySelectorAll("[data-sg-demo-form]").forEach(function (form) {
+          form.addEventListener("submit", function (event) {
+            event.preventDefault();
+            if (typeof window.letaToast === "function") window.letaToast("Demo form: nothing was sent.");
+          });
+        });
+        var range = document.getElementById("sg-range");
+        var out = document.getElementById("sg-range-out");
+        if (range && out) {
+          range.addEventListener("input", function () {
+            out.textContent = range.value + " mi";
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

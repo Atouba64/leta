@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title type="text">Example Jobs</title>
+  <link href="https://jobs.example.org/" rel="alternate"/>
+  <link href="https://jobs.example.org/feed.atom" rel="self"/>
+  <entry>
+    <title type="html">Smart Hands Technician &amp;ndash; Data Center</title>
+    <link rel="alternate" type="text/html" href="https://jobs.example.org/jobs/77"/>
+    <id>tag:jobs.example.org,2026:77</id>
+    <updated>2026-12-03T08:00:00Z</updated>
+    <published>2026-12-02T08:00:00Z</published>
+    <summary type="html">&lt;p&gt;Rack &amp;amp; stack in Ashburn, VA. $40/hr.&lt;/p&gt;</summary>
+    <author><name>Example DC</name></author>
+    <category term="datacenter"/>
+  </entry>
+</feed>

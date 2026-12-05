@@ -1,0 +1,19 @@
+{
+  "name": "@leta/aggregator",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Leta aggregator: ingests IT field-work listings from sanctioned APIs/feeds into Firestore, plus the URL-import API. Zero runtime dependencies.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "start": "node src/server.js",
+    "ingest": "node src/ingest.js --once",
+    "ingest:dry": "node src/ingest.js --once --dry-run --json",
+    "sources": "node src/cli.js sources",
+    "check": "node --check src/server.js && node --check src/ingest.js && node --check src/cli.js"
+  },
+  "license": "UNLICENSED"
+}

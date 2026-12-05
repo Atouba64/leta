@@ -1,185 +1,522 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- @partial:head -->
+    <script>(function(){var d=document.documentElement;d.classList.add("js");try{var t=localStorage.getItem("leta-theme");if(t==="light"||t==="dark")d.setAttribute("data-theme",t)}catch(e){}})();</script>
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#1d4ed8" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0c1222" media="(prefers-color-scheme: dark)" />
-    <title>Coverage | Leta | Georgia-first field IT</title>
-    <meta
-      name="description"
-      content="Leta covers Georgia with 18 anchor markets — Macon at the center, coastal and border hubs, and I-75 / I-85 / I-16 corridors. Metro Atlanta density plus statewide bench."
-    />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800&family=IBM+Plex+Mono:wght@500;600&display=swap"
-      rel="stylesheet"
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=IBM+Plex+Mono:wght@500;600&display=swap" />
+    <link rel="stylesheet" href="/assets/css/leta.css" />
+    <meta property="og:site_name" content="Leta" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- @end:head -->
+    <title>Coverage · Managed dispatch from Lynchburg, VA · Leta</title>
+    <meta
+      name="description"
+      content="Leta is headquartered in Lynchburg, Virginia. Managed dispatch covers Central and Southwest Virginia, Richmond and Hampton Roads, Northern Virginia, DC and Maryland, plus our Georgia bench. The job feed is nationwide."
     />
-    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="canonical" href="https://leta.repair/coverage.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Coverage · Leta" />
+    <meta property="og:description" content="Managed dispatch from Lynchburg, Virginia across VA, MD, DC and our Georgia bench. Nationwide job feed." />
+    <meta property="og:url" content="https://leta.repair/coverage.html" />
+    <meta property="og:image" content="https://leta.repair/assets/img/og-default.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:title" content="Coverage · Leta" />
+    <meta name="twitter:description" content="Managed dispatch from Lynchburg, Virginia across VA, MD, DC and our Georgia bench. Nationwide job feed." />
+    <meta name="twitter:image" content="https://leta.repair/assets/img/og-default.jpg" />
   </head>
-  <body>
-    <div class="site-top">
-      <header class="site-header">
-        <div class="nav-inner">
-          <a class="logo" href="index.html#top"
-            ><span class="logo-row"
-              ><span class="logo-icon" aria-hidden="true"></span
-              ><span class="logo-mark">Leta<span class="dot">.</span></span></span
-            ><span class="sub">field IT · geo-aware · GA-first</span></a
-          >
-          <button
-            type="button"
-            class="nav-toggle"
-            id="nav-toggle"
-            aria-expanded="false"
-            aria-controls="nav-panel"
-            aria-label="Open menu"
-          >
-            <span class="nav-toggle-box" aria-hidden="true">
-              <span class="nav-toggle-bar"></span>
-              <span class="nav-toggle-bar"></span>
-              <span class="nav-toggle-bar"></span>
-            </span>
+  <body class="site" data-page="coverage">
+    <!-- @partial:header -->
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header" data-site-header>
+      <div class="container site-header__inner">
+        <a class="brand" href="/" aria-label="Leta home">
+          <span class="brand__mark" aria-hidden="true"></span>
+          <span class="brand__word" aria-hidden="true">Leta<span class="brand__dot">.</span></span>
+        </a>
+        <nav class="site-nav" aria-label="Primary">
+          <ul class="site-nav__list">
+            <li><a class="site-nav__link" href="/jobs.html" data-nav="jobs">Find work</a></li>
+            <li><a class="site-nav__link" href="/launchpad.html" data-nav="launchpad">Launchpad</a></li>
+            <li><a class="site-nav__link" href="/calculator.html" data-nav="calculator">Profit calculator</a></li>
+            <li><a class="site-nav__link" href="/clients.html" data-nav="clients">Hire techs</a></li>
+            <li><a class="site-nav__link" href="/government.html" data-nav="government">Government</a></li>
+            <li><a class="site-nav__link" href="/pricing.html" data-nav="pricing">Pricing</a></li>
+          </ul>
+        </nav>
+        <div class="site-header__actions">
+          <button type="button" class="btn btn--ghost btn--icon theme-toggle" data-theme-toggle aria-label="Color theme: System">
+            <svg class="icon theme-toggle__icon theme-toggle__icon--system" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            <svg class="icon theme-toggle__icon theme-toggle__icon--light" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="icon theme-toggle__icon theme-toggle__icon--dark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <div class="nav-auth" data-nav-auth>
+            <a class="btn btn--ghost btn--sm" href="/auth/signin.html">Sign in</a>
+            <a class="btn btn--primary btn--sm" href="/auth/signup.html">Get started</a>
+          </div>
+          <button type="button" class="btn btn--ghost btn--icon nav-toggle" data-open="site-drawer" aria-controls="site-drawer" aria-expanded="false" aria-label="Open menu">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
         </div>
-      </header>
-      <nav class="nav-panel" id="nav-panel" aria-labelledby="nav-panel-label">
-        <div class="nav-panel__header">
-          <span class="nav-panel__title" id="nav-panel-label">Menu</span>
-          <button type="button" class="nav-panel__close" id="nav-close" aria-label="Close menu">
-            <svg class="nav-panel__close-svg" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-        <ul class="nav-list">
-          <li><a href="partners.html">Partners</a></li>
-          <li><a href="customers.html">Customers</a></li>
-          <li><a href="technicians.html">Technicians</a></li>
-          <li><a href="contact.html">Contact</a></li>
+      </div>
+    </header>
+    <dialog class="drawer" id="site-drawer" aria-labelledby="site-drawer-title">
+      <div class="drawer__head">
+        <h2 class="drawer__title" id="site-drawer-title">Menu</h2>
+        <button type="button" class="btn btn--ghost btn--icon" data-close aria-label="Close menu" autofocus>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <nav class="drawer__body" aria-label="Menu">
+        <ul class="drawer__nav">
+          <li><a class="drawer__link" href="/jobs.html" data-nav="jobs"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-search"/></svg>Find work</a></li>
+          <li><a class="drawer__link" href="/launchpad.html" data-nav="launchpad"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-rocket"/></svg>Launchpad</a></li>
+          <li><a class="drawer__link" href="/calculator.html" data-nav="calculator"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-calculator"/></svg>Profit calculator</a></li>
+          <li><a class="drawer__link" href="/clients.html" data-nav="clients"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-briefcase"/></svg>Hire techs</a></li>
+          <li><a class="drawer__link" href="/government.html" data-nav="government"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-landmark"/></svg>Government</a></li>
+          <li><a class="drawer__link" href="/pricing.html" data-nav="pricing"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-receipt"/></svg>Pricing</a></li>
+        </ul>
+        <p class="drawer__section-title">More from Leta</p>
+        <ul class="drawer__nav">
+          <li><a class="drawer__link" href="/technicians.html" data-nav="technicians"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-wrench"/></svg>For technicians</a></li>
+          <li><a class="drawer__link" href="/partners.html" data-nav="partners"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-handshake"/></svg>Partners</a></li>
+          <li><a class="drawer__link" href="/coverage.html" data-nav="coverage"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-pin"/></svg>Coverage</a></li>
+          <li><a class="drawer__link" href="/about.html" data-nav="about"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-flag"/></svg>About</a></li>
+          <li><a class="drawer__link" href="/trust.html" data-nav="trust"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-shield"/></svg>Trust &amp; safety</a></li>
+          <li><a class="drawer__link" href="/get-the-app.html" data-nav="get-the-app"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-smartphone"/></svg>Get the app</a></li>
+          <li><a class="drawer__link" href="/contact.html" data-nav="contact"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-message"/></svg>Contact</a></li>
         </ul>
       </nav>
-    </div>
+      <div class="drawer__foot">
+        <button type="button" class="btn btn--secondary theme-toggle" data-theme-toggle aria-label="Color theme: System">
+          <svg class="icon theme-toggle__icon theme-toggle__icon--system" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <svg class="icon theme-toggle__icon theme-toggle__icon--light" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon theme-toggle__icon theme-toggle__icon--dark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <span data-theme-label>Theme: System</span>
+        </button>
+      </div>
+    </dialog>
+    <!-- @end:header -->
 
-    <div class="nav-backdrop" id="nav-backdrop" hidden aria-hidden="true"></div>
-
-    <main id="top">
-      <nav class="page-breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a></nav>
-
-      <header class="page-hero">
-        <p class="eyebrow eyebrow--section">Georgia first</p>
-        <h1>Coverage</h1>
-        <p class="section-deck" data-leta-coverage-tagline>
-          We cover the entire state of Georgia with intentional depth: eighteen anchor markets, interstate corridors, and Metro
-          Atlanta density where SLAs are tightest.
-        </p>
-        <div class="page-cta">
-          <a class="btn btn-primary" href="partners.html">Partner view</a>
-          <a class="btn btn-secondary" href="model.html#routing">Routing philosophy</a>
-        </div>
-      </header>
-
-      <section class="section-block" aria-labelledby="coverage-modes-heading">
-        <header class="section-head">
-          <p class="eyebrow eyebrow--section">How we think about the map</p>
-          <h2 id="coverage-modes-heading">Depth over spray</h2>
-        </header>
-        <div class="bento bento--trio">
-          <div class="tile tile--feature">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-map" /></svg></span>
-            <h3 class="tile-title">Metros &amp; corridors</h3>
-            <p>Higher density means faster iteration on matching, SLAs, and technician quality signals. Without pretending every county behaves the same.</p>
-          </div>
-          <div class="tile tile--feature">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-clock" /></svg></span>
-            <h3 class="tile-title">Edge &amp; rural realism</h3>
-            <p>Radius and drive time matter more outside the Perimeter. Offers and windows respect real roads, not ruler distance.</p>
-          </div>
-          <div class="tile tile--feature">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-layers" /></svg></span>
-            <h3 class="tile-title">One statewide pool</h3>
-            <p>Partners and customers feed the same liquidity. So a quiet Tuesday in one region does not starve technicians who are willing to travel smartly.</p>
+    <main id="main">
+      <section class="page-hero" aria-labelledby="page-title">
+        <div class="container">
+          <div class="page-hero__inner">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+              <ol>
+                <li><a href="/">Home</a></li>
+                <li><span aria-current="page">Coverage</span></li>
+              </ol>
+            </nav>
+            <p class="eyebrow">Coverage · HQ Lynchburg, Virginia</p>
+            <h1 class="page-hero__title" id="page-title">Dispatched from the Blue Ridge. A feed that covers the country.</h1>
+            <p class="lede">
+              Leta moved its headquarters from Georgia to Lynchburg, Virginia, in the Blue Ridge foothills on the James River. Managed
+              dispatch runs from here across Virginia, Maryland and DC, with our original Georgia bench still on call. The job feed,
+              launchpad and calculator work anywhere in the US.
+            </p>
+            <div class="cluster">
+              <a class="btn btn--primary btn--lg" href="/contact.html?intent=customer">Request a dispatch quote</a>
+              <a class="btn btn--secondary btn--lg" href="/jobs.html">Search the nationwide feed</a>
+            </div>
           </div>
         </div>
       </section>
 
-      <section class="section-block" aria-labelledby="coverage-corridors-heading">
-        <header class="section-head">
-          <p class="eyebrow eyebrow--section">Interstate logic</p>
-          <h2 id="coverage-corridors-heading">How techs actually move</h2>
-          <p class="section-deck">
-            Matching respects real corridors — not ruler distance from a single pin in downtown Atlanta.
-          </p>
-        </header>
-        <ul class="coverage-corridors" id="coverage-corridors"></ul>
-      </section>
+      <!-- Map + regions -->
+      <section class="section section--alt" aria-labelledby="regions-title">
+        <div class="container split">
+          <figure class="region-map">
+            <svg viewBox="0 0 640 470" role="img" aria-labelledby="map-title map-desc" class="text-accent">
+              <title id="map-title">Schematic of Leta's managed-dispatch area</title>
+              <desc id="map-desc">
+                A simplified diagram, not to scale, showing Lynchburg, Virginia as headquarters, with Central and Southwest Virginia,
+                Richmond and Hampton Roads, and Northern Virginia, Washington DC and Maryland around it.
+              </desc>
+              <!-- Region halos -->
+              <g fill="currentColor">
+                <ellipse cx="215" cy="330" rx="185" ry="135" fill-opacity="0.1" />
+                <ellipse cx="520" cy="345" rx="115" ry="90" fill-opacity="0.08" />
+                <ellipse cx="490" cy="110" rx="125" ry="95" fill-opacity="0.08" />
+              </g>
+              <!-- Corridors (I-81, US-29, I-64, I-95, US-460) -->
+              <g fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round">
+                <path d="M91 344 L147 339 L276 186" />
+                <path d="M212 427 L243 321 L322 240 L444 147 L495 127 L547 76" />
+                <path d="M322 240 L447 304 L585 394" />
+                <path d="M447 304 L444 147" />
+                <path d="M147 339 L243 321 L447 304" />
+              </g>
+              <!-- City nodes -->
+              <g fill="currentColor">
+                <circle cx="147" cy="339" r="7" />
+                <circle cx="91" cy="344" r="7" />
+                <circle cx="322" cy="240" r="7" />
+                <circle cx="276" cy="186" r="7" />
+                <circle cx="212" cy="427" r="7" />
+                <circle cx="447" cy="304" r="8" />
+                <circle cx="585" cy="394" r="8" />
+                <circle cx="444" cy="147" r="7" />
+                <circle cx="495" cy="127" r="8" />
+                <circle cx="547" cy="76" r="8" />
+              </g>
+              <!-- HQ -->
+              <g fill="currentColor">
+                <circle cx="243" cy="321" r="26" fill-opacity="0.18" />
+                <circle cx="243" cy="321" r="12" />
+                <circle cx="243" cy="321" r="5" fill="#ffffff" />
+              </g>
+              <!-- Labels -->
+              <g class="text-soft" fill="currentColor" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="17" font-weight="600">
+                <text x="128" y="372" text-anchor="middle">Roanoke</text>
+                <text x="78" y="318" text-anchor="middle">Blacksburg</text>
+                <text x="336" y="230">Charlottesville</text>
+                <text x="290" y="180">Harrisonburg</text>
+                <text x="228" y="455" text-anchor="middle">Danville</text>
+                <text x="460" y="298">Richmond</text>
+                <text x="566" y="428" text-anchor="middle">Hampton Roads</text>
+                <text x="418" y="127" text-anchor="middle">N. Virginia</text>
+                <text x="510" y="135">DC</text>
+                <text x="533" y="70" text-anchor="end">Baltimore</text>
+              </g>
+              <g fill="currentColor" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="19" font-weight="800">
+                <text x="243" y="284" text-anchor="middle">Lynchburg · HQ</text>
+              </g>
+            </svg>
+            <figcaption class="hero-visual__caption">Simplified diagram, not to scale. Dashed lines show the main corridors techs travel.</figcaption>
+          </figure>
 
-      <section class="section-block" aria-labelledby="coverage-anchors-heading">
-        <header class="section-head">
-          <p class="eyebrow eyebrow--section">Anchor markets</p>
-          <h2 id="coverage-anchors-heading">Minimum statewide footprint</h2>
-          <p class="section-deck">
-            Partners and techs see the same map: corner anchors, central Macon hub, corridor cities, and rural realism between
-            them.
-          </p>
-        </header>
-        <div id="coverage-anchor-grid"></div>
-      </section>
-
-      <section class="section-block" aria-labelledby="coverage-rollout-heading">
-        <header class="section-head">
-          <p class="eyebrow eyebrow--section">Rollout honesty</p>
-          <h2 id="coverage-rollout-heading">We grow the bench in phases</h2>
-        </header>
-        <div class="bento bento--quad">
-          <div class="tile tile--soft">
-            <h3 class="tile-title">Phase 0 — Atlanta</h3>
-            <p>Prove dispatch, payouts, and partner KPIs where density is highest.</p>
-          </div>
-          <div class="tile tile--soft">
-            <h3 class="tile-title">Phase 1 — Regional hubs</h3>
-            <p>Macon, Savannah, Augusta, Columbus, Athens, Gainesville — honest “statewide” coordination.</p>
-          </div>
-          <div class="tile tile--soft">
-            <h3 class="tile-title">Phase 2 — Corridors</h3>
-            <p>Valdosta, Tifton, Dalton, Rome, LaGrange/Newnan, Statesboro — close the gaps between hubs.</p>
-          </div>
-          <div class="tile tile--soft">
-            <h3 class="tile-title">Phase 3 — Deep SW</h3>
-            <p>Bainbridge / Albany and long-radius rural with drive-time-aware offers.</p>
+          <div class="stack">
+            <p class="eyebrow">Managed dispatch regions</p>
+            <h2 id="regions-title">Where the Leta team dispatches</h2>
+            <p class="lede">
+              Depth varies by area and by skill, so every quote confirms availability for your site and window before anyone rolls a
+              truck.
+            </p>
+            <div class="accordion">
+              <details class="accordion__item" name="regions" open id="central-sw-virginia">
+                <summary class="accordion__summary">
+                  <span class="cluster cluster--sm"><span>Central &amp; Southwest Virginia</span><span class="badge badge--accent">Home base</span></span>
+                </summary>
+                <div class="accordion__body">
+                  <p>Our home region, dispatched directly from Lynchburg.</p>
+                  <ul class="chip-list" aria-label="Central and Southwest Virginia metros">
+                    <li class="chip chip--sm chip--static">Lynchburg</li>
+                    <li class="chip chip--sm chip--static">Roanoke</li>
+                    <li class="chip chip--sm chip--static">Charlottesville</li>
+                    <li class="chip chip--sm chip--static">Danville</li>
+                    <li class="chip chip--sm chip--static">Blacksburg</li>
+                    <li class="chip chip--sm chip--static">Harrisonburg</li>
+                  </ul>
+                </div>
+              </details>
+              <details class="accordion__item" name="regions" id="richmond-hampton-roads">
+                <summary class="accordion__summary">Richmond &amp; Hampton Roads</summary>
+                <div class="accordion__body">
+                  <p>The I-64 and I-95 corridors east of Lynchburg, from the capital region to the coast.</p>
+                  <ul class="chip-list" aria-label="Richmond and Hampton Roads metros">
+                    <li class="chip chip--sm chip--static">Richmond</li>
+                    <li class="chip chip--sm chip--static">Petersburg</li>
+                    <li class="chip chip--sm chip--static">Williamsburg</li>
+                    <li class="chip chip--sm chip--static">Newport News</li>
+                    <li class="chip chip--sm chip--static">Norfolk</li>
+                    <li class="chip chip--sm chip--static">Virginia Beach</li>
+                  </ul>
+                </div>
+              </details>
+              <details class="accordion__item" name="regions" id="nova-dc-maryland">
+                <summary class="accordion__summary">Northern Virginia, DC &amp; Maryland</summary>
+                <div class="accordion__body">
+                  <p>The capital region, where commercial, federal and contractor sites sit close together.</p>
+                  <ul class="chip-list" aria-label="Northern Virginia, DC and Maryland metros">
+                    <li class="chip chip--sm chip--static">Northern Virginia</li>
+                    <li class="chip chip--sm chip--static">Washington, DC</li>
+                    <li class="chip chip--sm chip--static">Suburban Maryland</li>
+                    <li class="chip chip--sm chip--static">Baltimore</li>
+                    <li class="chip chip--sm chip--static">Annapolis</li>
+                  </ul>
+                </div>
+              </details>
+              <details class="accordion__item" name="regions">
+                <summary class="accordion__summary">
+                  <span class="cluster cluster--sm"><span>Georgia</span><span class="badge badge--neutral">Legacy bench</span></span>
+                </summary>
+                <div class="accordion__body">
+                  <p>Where Leta started. <a href="#georgia">See the Georgia anchor markets</a> below.</p>
+                </div>
+              </details>
+            </div>
           </div>
         </div>
-        <p class="section-deck">
-          Recruiting in your anchor?
-          <a href="technicians.html#join">Join the Leta Tech crew</a>
-          · Partners:
-          <a href="partners.html">statewide bench pitch</a>
-        </p>
+      </section>
+
+      <!-- Region table -->
+      <section class="section" aria-labelledby="table-title">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow">At a glance</p>
+            <h2 id="table-title">What we dispatch, and where</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="table table--stack">
+              <caption class="visually-hidden">Managed dispatch regions, example metros and status</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Region</th>
+                  <th scope="col">Example metros</th>
+                  <th scope="col">Typical work</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row" data-label="Region">Central &amp; Southwest Virginia</th>
+                  <td data-label="Metros">Lynchburg, Roanoke, Charlottesville, Danville, Blacksburg, Harrisonburg</td>
+                  <td data-label="Typical work">Break/fix, POS, network and Wi-Fi, cabling, smart hands</td>
+                  <td data-label="Status"><span><span class="badge badge--accent">Home base</span></span></td>
+                </tr>
+                <tr>
+                  <th scope="row" data-label="Region">Richmond &amp; Hampton Roads</th>
+                  <td data-label="Metros">Richmond, Williamsburg, Newport News, Norfolk, Virginia Beach</td>
+                  <td data-label="Typical work">Break/fix, rollouts, retail and office IT</td>
+                  <td data-label="Status"><span><span class="badge badge--success">Quoted per ticket</span></span></td>
+                </tr>
+                <tr>
+                  <th scope="row" data-label="Region">Northern Virginia, DC &amp; Maryland</th>
+                  <td data-label="Metros">Northern Virginia, Washington DC, suburban Maryland, Baltimore</td>
+                  <td data-label="Typical work">Smart hands, rollouts, office and contractor sites</td>
+                  <td data-label="Status"><span><span class="badge badge--success">Quoted per ticket</span></span></td>
+                </tr>
+                <tr>
+                  <th scope="row" data-label="Region">Georgia</th>
+                  <td data-label="Metros">Metro Atlanta plus 13 anchor markets (below)</td>
+                  <td data-label="Typical work">Partner overflow and break/fix</td>
+                  <td data-label="Status"><span><span class="badge badge--neutral">Legacy bench</span></span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Georgia -->
+      <section class="section section--alt" id="georgia" aria-labelledby="georgia-title">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow">Georgia · legacy bench</p>
+            <h2 id="georgia-title">Where Leta started</h2>
+            <p class="lede">
+              Leta was founded in Georgia and built its first technician bench around Metro Atlanta and a set of anchor markets across
+              the state. We still take Georgia tickets; availability depends on the anchor and the skill, so we confirm it with every
+              quote.
+            </p>
+          </div>
+
+          <div class="grid" style="--grid-min: 17rem; --grid-gap: var(--space-4)">
+            <article class="card" id="ga-metro-atlanta">
+              <h3 class="card__title">Metro Atlanta</h3>
+              <p class="card__text">Core density along I-75, I-85 and I-20.</p>
+              <ul class="chip-list">
+                <li class="chip chip--sm chip--static">Atlanta</li>
+                <li class="chip chip--sm chip--static">Marietta</li>
+                <li class="chip chip--sm chip--static">Alpharetta</li>
+                <li class="chip chip--sm chip--static">Douglasville</li>
+                <li class="chip chip--sm chip--static">McDonough</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3 class="card__title">State corners</h3>
+              <p class="card__text">Anchors that box in the state, so far-off sites aren't "too far from Atlanta".</p>
+              <ul class="chip-list">
+                <li class="chip chip--sm chip--static" id="ga-dalton">Dalton</li>
+                <li class="chip chip--sm chip--static" id="ga-bainbridge-albany">Bainbridge / Albany</li>
+                <li class="chip chip--sm chip--static" id="ga-savannah-brunswick">Savannah / Brunswick</li>
+                <li class="chip chip--sm chip--static" id="ga-augusta">Augusta</li>
+                <li class="chip chip--sm chip--static" id="ga-columbus">Columbus</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3 class="card__title">Central Georgia</h3>
+              <p class="card__text">The geographic center, where I-75 meets I-16.</p>
+              <ul class="chip-list">
+                <li class="chip chip--sm chip--static" id="ga-macon-warner-robins">Macon / Warner Robins</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3 class="card__title">Deep South (I-75)</h3>
+              <p class="card__text">South-central corridor between Macon and Florida.</p>
+              <ul class="chip-list">
+                <li class="chip chip--sm chip--static" id="ga-valdosta">Valdosta</li>
+                <li class="chip chip--sm chip--static" id="ga-tifton">Tifton</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3 class="card__title">North &amp; Northeast</h3>
+              <p class="card__text">Mountains, I-985 and university towns.</p>
+              <ul class="chip-list">
+                <li class="chip chip--sm chip--static" id="ga-gainesville">Gainesville</li>
+                <li class="chip chip--sm chip--static" id="ga-athens">Athens</li>
+                <li class="chip chip--sm chip--static" id="ga-rome">Rome</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3 class="card__title">West &amp; East</h3>
+              <p class="card__text">The I-85 corridor toward Alabama, and the inland east toward the coast.</p>
+              <ul class="chip-list">
+                <li class="chip chip--sm chip--static" id="ga-lagrange-newnan">LaGrange / Newnan</li>
+                <li class="chip chip--sm chip--static" id="ga-statesboro">Statesboro</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Nationwide feed -->
+      <section class="section" aria-labelledby="feed-title">
+        <div class="container split">
+          <div class="stack">
+            <p class="eyebrow">Nationwide</p>
+            <h2 id="feed-title">The job feed isn't limited to our dispatch area</h2>
+            <p class="lede">
+              Managed dispatch is regional. The aggregated feed is not. Technicians anywhere in the US can search work orders,
+              contracts, staffing roles and public bids, use the launchpad for any platform, and run any ticket through the profit
+              calculator.
+            </p>
+            <div class="cluster">
+              <a class="btn btn--primary" href="/jobs.html">Search the feed</a>
+              <a class="btn btn--secondary" href="/technicians.html">For technicians</a>
+            </div>
+          </div>
+          <div class="grid" style="--grid-min: 13rem; --grid-gap: var(--space-4)">
+            <div class="stat">
+              <p class="stat__label">Job feed</p>
+              <p class="stat__value">Nationwide</p>
+              <p class="stat__meta">Filter by city, state or ZIP</p>
+            </div>
+            <div class="stat stat--accent">
+              <p class="stat__label">Managed dispatch</p>
+              <p class="stat__value">VA · MD · DC</p>
+              <p class="stat__meta">Plus our Georgia bench</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--flush-top" aria-labelledby="final-cta-title">
+        <div class="container">
+          <div class="cta-band">
+            <div class="stack">
+              <h2 id="final-cta-title">Have a site in our area? Or work in it?</h2>
+              <p class="lede">Clients get a per-ticket quote. Technicians nearby can join the Leta network for dispatched work.</p>
+            </div>
+            <div class="cluster">
+              <a class="btn btn--inverse btn--lg" href="/contact.html?intent=customer">Get a quote</a>
+              <a class="btn btn--outline-inverse btn--lg" href="/tech-onboarding.html">Join the network</a>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
 
+    <!-- @partial:footer -->
     <footer class="site-footer">
-      <p><strong>Leta</strong>. IT field service on demand · Georgia first · © 2026</p>
-      <p class="footer-nav">
-        <a href="index.html">Home</a> · <a href="partners.html">Partners</a> · <a href="customers.html">Customers</a> ·
-        <a href="technicians.html">Technicians</a> · <a href="model.html">Model</a> · <a href="coverage.html">Coverage</a> ·
-        <a href="platform.html">Platform</a> · <a href="trust.html">Trust</a> · <a href="contact.html">Contact</a>
-      </p>
-      <p class="footer-contact">
-        <a data-leta-mailto-general href="mailto:hello@leta.repair" data-leta-email-general>hello@leta.repair</a>
-        · <a data-leta-mailto-support href="mailto:support@leta.repair" data-leta-email-support>support@leta.repair</a>
-        · <a data-leta-tel href="tel:+14702526681"><span data-leta-phone-display>(470) 252-6681</span></a>
-      </p>
+      <div class="container">
+        <div class="site-footer__top">
+          <div class="site-footer__brand">
+            <a class="brand" href="/" aria-label="Leta home">
+              <span class="brand__mark" aria-hidden="true"></span>
+              <span class="brand__word" aria-hidden="true">Leta<span class="brand__dot">.</span></span>
+            </a>
+            <p class="site-footer__tagline">
+              The launchpad for IT field technician work: one feed of opportunities, guided onboarding for every platform,
+              and honest math on every ticket. Plus on-demand field service when you just need it done.
+            </p>
+            <ul class="site-footer__contact">
+              <li>
+                <span class="cluster cluster--sm"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-pin"/></svg>HQ: Lynchburg, Virginia</span>
+              </li>
+              <li>
+                <a data-leta-mailto-general href="mailto:hello@leta.repair"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-mail"/></svg><span data-leta-email-general>hello@leta.repair</span></a>
+              </li>
+              <li>
+                <a data-leta-mailto-support href="mailto:support@leta.repair"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-headset"/></svg><span data-leta-email-support>support@leta.repair</span></a>
+              </li>
+              <li>
+                <a data-leta-tel href="tel:+14702526681"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-phone"/></svg><span data-leta-phone-display>(470) 252-6681</span></a>
+              </li>
+            </ul>
+          </div>
+          <nav class="site-footer__nav" aria-label="Footer">
+            <div class="footer-col">
+              <h2 class="footer-col__title">Company</h2>
+              <ul>
+                <li><a href="/about.html">About</a></li>
+                <li><a href="/coverage.html">Coverage</a></li>
+                <li><a href="/partners.html">Partners</a></li>
+                <li><a href="/trust.html">Trust &amp; safety</a></li>
+                <li><a href="/contact.html">Contact</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Technicians</h2>
+              <ul>
+                <li><a href="/technicians.html">For technicians</a></li>
+                <li><a href="/jobs.html">Find work</a></li>
+                <li><a href="/launchpad.html">Launchpad</a></li>
+                <li><a href="/calculator.html">Profit calculator</a></li>
+                <li><a href="/tech-onboarding.html">Join the Leta network</a></li>
+                <li><a href="/get-the-app.html">Get the app</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Clients</h2>
+              <ul>
+                <li><a href="/app/client/">Post a job</a></li>
+                <li><a href="/app/client/#import">Import jobs</a></li>
+                <li><a href="/clients.html#managed">Managed dispatch</a></li>
+                <li><a href="/pricing.html">Pricing</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Government</h2>
+              <ul>
+                <li><a href="/government.html">Opportunities hub</a></li>
+                <li><a href="/government.html#federal">SAM.gov guide</a></li>
+                <li><a href="/government.html#state">Virginia eVA</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Legal</h2>
+              <ul>
+                <li><a href="/terms.html">Terms</a></li>
+                <li><a href="/privacy.html">Privacy</a></li>
+                <li><a href="/sources.html">Data sources policy</a></li>
+              </ul>
+            </div>
+          </nav>
+        </div>
+        <div class="site-footer__bottom">
+          <p>&copy; <span data-year>2026</span> Leta Technologies LLC &middot; Lynchburg, Virginia</p>
+          <p>Platform names are trademarks of their owners. Leta is independent and not affiliated with or endorsed by them.</p>
+        </div>
+      </div>
     </footer>
-    <script src="georgia-coverage-data.js" defer></script>
-    <script src="georgia-coverage-render.js" defer></script>
-    <script src="contact-config.js" defer></script>
-    <script src="leta-tawk-theme.js" defer></script>
-    <script src="leta-ai-chat.js" defer></script>
-    <script src="leta-live-chat.js" defer></script>
-    <script src="site.js" defer></script>
+    <script src="/contact-config.js" defer></script>
+    <script src="/assets/js/site.js" defer></script>
+    <script type="module" src="/assets/js/auth-nav.js"></script>
+    <script src="/leta-ai-chat.js" defer></script>
+    <script src="/leta-chat-hub.js" defer></script>
+    <!-- @end:footer -->
   </body>
 </html>

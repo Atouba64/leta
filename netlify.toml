@@ -7,7 +7,7 @@
 #   Base directory:  (must be empty — do NOT set to "website")
 [build]
   publish = "website"
-  command = "node scripts/sync-partner-tracker.js"
+  command = "node scripts/sync-partner-tracker.js && node scripts/site/build.mjs"
 
 [[headers]]
   for = "/*"

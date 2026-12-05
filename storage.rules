@@ -6,6 +6,14 @@ service firebase.storage {
       return request.auth != null;
     }
 
+    // Leta staff: permission claim + active staff record (cross-service read of Firestore).
+    function staffCan(perm) {
+      return signedIn()
+        && request.auth.token.get('role', '') == 'staff'
+        && perm in request.auth.token.get('perms', [])
+        && firestore.get(/databases/(default)/documents/staff/$(request.auth.uid)).data.active == true;
+    }
+
     match /tickets/{ticketId}/{allPaths=**} {
       allow read: if signedIn();
       allow write: if signedIn()
@@ -13,10 +21,22 @@ service firebase.storage {
         && request.resource.contentType.matches('image/.*|application/pdf');
     }
 
-    match /users/{userId}/{allPaths=**} {
+    // Profile media other signed-in users may see (avatar, portfolio photos).
+    match /users/{userId}/public/{allPaths=**} {
       allow read: if signedIn();
       allow write: if signedIn() && request.auth.uid == userId
-        && request.resource.size < 5 * 1024 * 1024;
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Everything else under a user — including Leta Verified documents (users/{uid}/vetting/…:
+    // ID, W-9, certificate of insurance, certifications) — is private to the owner and vetting staff.
+    match /users/{userId}/{folder}/{allPaths=**} {
+      allow read: if signedIn() && (request.auth.uid == userId || staffCan('techs.vet'));
+      allow write: if signedIn() && request.auth.uid == userId && folder != 'public'
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*|application/pdf');
+      allow delete: if signedIn() && (request.auth.uid == userId || staffCan('techs.vet'));
     }
 
     match /signatures/{ticketId}/{fileName} {

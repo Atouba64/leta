@@ -453,7 +453,12 @@ function commitFilesViaContentsApi_(cfg, message, files, priorError) {
   let lastUrl = '';
   files.forEach(function (file, i) {
     const sha = getFileSha_(cfg, file.path);
-    const fileMessage = files.length > 1 ? message + ' (' + (i + 1) + '/' + files.length + ')' : message;
+    // One commit per file here, and each push would trigger a Netlify production deploy (15 credits
+    // each on the credit-based Free plan). Skip all but the last so a sync costs one deploy.
+    const isLast = i === files.length - 1;
+    const fileMessage =
+      (files.length > 1 ? message + ' (' + (i + 1) + '/' + files.length + ')' : message) +
+      (isLast ? '' : ' [skip netlify]');
     lastUrl =
       putFileViaContents_(cfg, file.path, file.content, fileMessage, sha) || lastUrl;
   });

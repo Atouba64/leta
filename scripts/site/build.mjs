@@ -1,0 +1,118 @@
+#!/usr/bin/env node
+/**
+ * Leta static-site build (zero dependencies).
+ *
+ *   node scripts/site/build.mjs          # sync partials + vendor core into website/
+ *   node scripts/site/build.mjs --check  # CI: fail if any page's header/footer drifted from the partials
+ *
+ * 1. Partials: every HTML page under website/ may contain marker pairs
+ *      <!-- @partial:header --> ... <!-- @end:header -->
+ *    The content between the markers is replaced with scripts/site/partials/<name>.html.
+ *    Pages without markers (legacy/internal pages) are left untouched.
+ *
+ * 2. Core: packages/core/src/** is copied to website/assets/js/core/ so the browser can
+ *    import the exact same (tested) modules the backend uses. That folder is generated
+ *    and git-ignored — never edit it by hand.
+ */
+import { readFile, writeFile, readdir, mkdir, rm, cp, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const websiteDir = path.join(root, 'website');
+const partialsDir = path.join(root, 'scripts/site/partials');
+const coreSrc = path.join(root, 'packages/core/src');
+const coreDest = path.join(websiteDir, 'assets/js/core');
+const checkOnly = process.argv.includes('--check');
+
+const SKIP_DIRS = new Set(['node_modules', 'core', '.netlify']);
+
+async function walkHtml(dir, out = []) {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || SKIP_DIRS.has(entry.name)) continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) await walkHtml(full, out);
+    else if (entry.name.endsWith('.html')) out.push(full);
+  }
+  return out;
+}
+
+async function loadPartials() {
+  const partials = {};
+  let names = [];
+  try {
+    names = await readdir(partialsDir);
+  } catch {
+    return partials;
+  }
+  for (const name of names) {
+    if (!name.endsWith('.html')) continue;
+    partials[name.replace(/\.html$/, '')] = (await readFile(path.join(partialsDir, name), 'utf8')).trim();
+  }
+  return partials;
+}
+
+function applyPartials(html, partials) {
+  return html.replace(
+    /([ \t]*)<!-- @partial:([a-z0-9-]+) -->[\s\S]*?<!-- @end:\2 -->/g,
+    (match, indent, name) => {
+      const body = partials[name];
+      if (body === undefined) {
+        throw new Error(`Unknown partial "${name}" (expected scripts/site/partials/${name}.html)`);
+      }
+      const indented = body
+        .split('\n')
+        .map((line) => (line ? indent + line : line))
+        .join('\n');
+      return `${indent}<!-- @partial:${name} -->\n${indented}\n${indent}<!-- @end:${name} -->`;
+    },
+  );
+}
+
+async function syncPartials() {
+  const partials = await loadPartials();
+  const files = await walkHtml(websiteDir);
+  const drifted = [];
+  let updated = 0;
+  for (const file of files) {
+    const html = await readFile(file, 'utf8');
+    if (!html.includes('<!-- @partial:')) continue;
+    const next = applyPartials(html, partials);
+    if (next !== html) {
+      drifted.push(path.relative(root, file));
+      if (!checkOnly) {
+        await writeFile(file, next);
+        updated += 1;
+      }
+    }
+  }
+  return { drifted, updated, scanned: files.length };
+}
+
+async function vendorCore() {
+  try {
+    await stat(coreSrc);
+  } catch {
+    return 0;
+  }
+  await rm(coreDest, { recursive: true, force: true });
+  await mkdir(coreDest, { recursive: true });
+  await cp(coreSrc, coreDest, { recursive: true });
+  await writeFile(
+    path.join(coreDest, 'README.md'),
+    '# Generated — do not edit\n\nCopied from `packages/core/src` by `scripts/site/build.mjs`.\n',
+  );
+  return 1;
+}
+
+const { drifted, updated, scanned } = await syncPartials();
+if (checkOnly) {
+  if (drifted.length) {
+    console.error('Header/footer drift detected — run `npm run site:build` and commit:\n  ' + drifted.join('\n  '));
+    process.exit(1);
+  }
+  console.log(`partials: ${scanned} pages scanned, all in sync`);
+} else {
+  await vendorCore();
+  console.log(`partials: ${scanned} pages scanned, ${updated} updated · core vendored → website/assets/js/core/`);
+}

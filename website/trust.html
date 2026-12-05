@@ -1,129 +1,461 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- @partial:head -->
+    <script>(function(){var d=document.documentElement;d.classList.add("js");try{var t=localStorage.getItem("leta-theme");if(t==="light"||t==="dark")d.setAttribute("data-theme",t)}catch(e){}})();</script>
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#1d4ed8" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0c1222" media="(prefers-color-scheme: dark)" />
-    <title>Trust | Leta | Evidence &amp; vetting</title>
-    <meta
-      name="description"
-      content="Evidence-minded workflows, onboarding vetting, and insurance guardrails. Trust as an operator problem, not a marketing slogan."
-    />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800&family=IBM+Plex+Mono:wght@500;600&display=swap"
-      rel="stylesheet"
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=IBM+Plex+Mono:wght@500;600&display=swap" />
+    <link rel="stylesheet" href="/assets/css/leta.css" />
+    <meta property="og:site_name" content="Leta" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- @end:head -->
+    <title>Trust &amp; safety · Leta</title>
+    <meta
+      name="description"
+      content="How Leta vets technicians, handles insurance and payments, protects your data, sources listings only from official APIs, feeds and public pages, and secures the platform."
     />
-    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="canonical" href="https://leta.repair/trust.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Trust &amp; safety at Leta" />
+    <meta property="og:description" content="Vetting, insurance-aware onboarding, payments, data handling, compliance-first sourcing and security, explained plainly." />
+    <meta property="og:url" content="https://leta.repair/trust.html" />
+    <meta property="og:image" content="https://leta.repair/assets/img/og-default.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:title" content="Trust &amp; safety at Leta" />
+    <meta name="twitter:description" content="Vetting, insurance-aware onboarding, payments, data handling, compliance-first sourcing and security, explained plainly." />
+    <meta name="twitter:image" content="https://leta.repair/assets/img/og-default.jpg" />
   </head>
-  <body>
-    <div class="site-top">
-      <header class="site-header">
-        <div class="nav-inner">
-          <a class="logo" href="index.html#top"
-            ><span class="logo-row"
-              ><span class="logo-icon" aria-hidden="true"></span
-              ><span class="logo-mark">Leta<span class="dot">.</span></span></span
-            ><span class="sub">field IT · geo-aware · GA-first</span></a
-          >
-          <button
-            type="button"
-            class="nav-toggle"
-            id="nav-toggle"
-            aria-expanded="false"
-            aria-controls="nav-panel"
-            aria-label="Open menu"
-          >
-            <span class="nav-toggle-box" aria-hidden="true">
-              <span class="nav-toggle-bar"></span>
-              <span class="nav-toggle-bar"></span>
-              <span class="nav-toggle-bar"></span>
-            </span>
+  <body class="site" data-page="trust">
+    <!-- @partial:header -->
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header" data-site-header>
+      <div class="container site-header__inner">
+        <a class="brand" href="/" aria-label="Leta home">
+          <span class="brand__mark" aria-hidden="true"></span>
+          <span class="brand__word" aria-hidden="true">Leta<span class="brand__dot">.</span></span>
+        </a>
+        <nav class="site-nav" aria-label="Primary">
+          <ul class="site-nav__list">
+            <li><a class="site-nav__link" href="/jobs.html" data-nav="jobs">Find work</a></li>
+            <li><a class="site-nav__link" href="/launchpad.html" data-nav="launchpad">Launchpad</a></li>
+            <li><a class="site-nav__link" href="/calculator.html" data-nav="calculator">Profit calculator</a></li>
+            <li><a class="site-nav__link" href="/clients.html" data-nav="clients">Hire techs</a></li>
+            <li><a class="site-nav__link" href="/government.html" data-nav="government">Government</a></li>
+            <li><a class="site-nav__link" href="/pricing.html" data-nav="pricing">Pricing</a></li>
+          </ul>
+        </nav>
+        <div class="site-header__actions">
+          <button type="button" class="btn btn--ghost btn--icon theme-toggle" data-theme-toggle aria-label="Color theme: System">
+            <svg class="icon theme-toggle__icon theme-toggle__icon--system" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            <svg class="icon theme-toggle__icon theme-toggle__icon--light" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="icon theme-toggle__icon theme-toggle__icon--dark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <div class="nav-auth" data-nav-auth>
+            <a class="btn btn--ghost btn--sm" href="/auth/signin.html">Sign in</a>
+            <a class="btn btn--primary btn--sm" href="/auth/signup.html">Get started</a>
+          </div>
+          <button type="button" class="btn btn--ghost btn--icon nav-toggle" data-open="site-drawer" aria-controls="site-drawer" aria-expanded="false" aria-label="Open menu">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
         </div>
-      </header>
-      <nav class="nav-panel" id="nav-panel" aria-labelledby="nav-panel-label">
-        <div class="nav-panel__header">
-          <span class="nav-panel__title" id="nav-panel-label">Menu</span>
-          <button type="button" class="nav-panel__close" id="nav-close" aria-label="Close menu">
-            <svg class="nav-panel__close-svg" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-        <ul class="nav-list">
-          <li><a href="partners.html">Partners</a></li>
-          <li><a href="customers.html">Customers</a></li>
-          <li><a href="technicians.html">Technicians</a></li>
-          <li><a href="contact.html">Contact</a></li>
+      </div>
+    </header>
+    <dialog class="drawer" id="site-drawer" aria-labelledby="site-drawer-title">
+      <div class="drawer__head">
+        <h2 class="drawer__title" id="site-drawer-title">Menu</h2>
+        <button type="button" class="btn btn--ghost btn--icon" data-close aria-label="Close menu" autofocus>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <nav class="drawer__body" aria-label="Menu">
+        <ul class="drawer__nav">
+          <li><a class="drawer__link" href="/jobs.html" data-nav="jobs"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-search"/></svg>Find work</a></li>
+          <li><a class="drawer__link" href="/launchpad.html" data-nav="launchpad"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-rocket"/></svg>Launchpad</a></li>
+          <li><a class="drawer__link" href="/calculator.html" data-nav="calculator"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-calculator"/></svg>Profit calculator</a></li>
+          <li><a class="drawer__link" href="/clients.html" data-nav="clients"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-briefcase"/></svg>Hire techs</a></li>
+          <li><a class="drawer__link" href="/government.html" data-nav="government"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-landmark"/></svg>Government</a></li>
+          <li><a class="drawer__link" href="/pricing.html" data-nav="pricing"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-receipt"/></svg>Pricing</a></li>
+        </ul>
+        <p class="drawer__section-title">More from Leta</p>
+        <ul class="drawer__nav">
+          <li><a class="drawer__link" href="/technicians.html" data-nav="technicians"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-wrench"/></svg>For technicians</a></li>
+          <li><a class="drawer__link" href="/partners.html" data-nav="partners"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-handshake"/></svg>Partners</a></li>
+          <li><a class="drawer__link" href="/coverage.html" data-nav="coverage"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-pin"/></svg>Coverage</a></li>
+          <li><a class="drawer__link" href="/about.html" data-nav="about"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-flag"/></svg>About</a></li>
+          <li><a class="drawer__link" href="/trust.html" data-nav="trust"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-shield"/></svg>Trust &amp; safety</a></li>
+          <li><a class="drawer__link" href="/get-the-app.html" data-nav="get-the-app"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-smartphone"/></svg>Get the app</a></li>
+          <li><a class="drawer__link" href="/contact.html" data-nav="contact"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-message"/></svg>Contact</a></li>
         </ul>
       </nav>
-    </div>
+      <div class="drawer__foot">
+        <button type="button" class="btn btn--secondary theme-toggle" data-theme-toggle aria-label="Color theme: System">
+          <svg class="icon theme-toggle__icon theme-toggle__icon--system" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <svg class="icon theme-toggle__icon theme-toggle__icon--light" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon theme-toggle__icon theme-toggle__icon--dark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <span data-theme-label>Theme: System</span>
+        </button>
+      </div>
+    </dialog>
+    <!-- @end:header -->
 
-    <div class="nav-backdrop" id="nav-backdrop" hidden aria-hidden="true"></div>
-
-    <main id="top">
-      <nav class="page-breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a></nav>
-
-      <header class="page-hero">
-        <p class="eyebrow eyebrow--section">Operations, not slogans</p>
-        <h1>Trust</h1>
-        <p class="section-deck">
-          “Trust” on a field network means receipts: vetting at onboarding, insurance posture you can diligence, artifacts at
-          close-out, and workflows your security and ops teams recognize. We bias toward evidence-minded design. Not vibes.
-        </p>
-        <div class="page-cta">
-          <a class="btn btn-primary" href="contact.html?intent=partner">Diligence questions</a>
-          <a class="btn btn-secondary" href="technicians.html">Technician experience</a>
+    <main id="main">
+      <section class="page-hero" aria-labelledby="trust-hero-title">
+        <div class="container">
+          <div class="page-hero__inner">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+              <ol>
+                <li><a href="/">Home</a></li>
+                <li><span aria-current="page">Trust &amp; safety</span></li>
+              </ol>
+            </nav>
+            <p class="eyebrow">Trust &amp; safety</p>
+            <h1 class="page-hero__title" id="trust-hero-title">Trust you can check</h1>
+            <p class="lede">
+              On a field-service platform, trust comes from specifics: who gets vetted and how, who holds the money, what happens to
+              your data, and where listings come from. Here's how Leta handles each one.
+            </p>
+            <nav class="chip-group" aria-label="On this page">
+              <a class="chip chip--sm" href="#vetting">Vetting</a>
+              <a class="chip chip--sm" href="#insurance">Insurance</a>
+              <a class="chip chip--sm" href="#payments">Payments</a>
+              <a class="chip chip--sm" href="#data">Your data</a>
+              <a class="chip chip--sm" href="#sourcing">Sourcing</a>
+              <a class="chip chip--sm" href="#security">Security</a>
+              <a class="chip chip--sm" href="#report">Report a problem</a>
+            </nav>
+          </div>
         </div>
-      </header>
+      </section>
 
-      <section class="section-block" aria-labelledby="trust-pillars-heading">
-        <header class="section-head">
-          <p class="eyebrow eyebrow--section">What we invest in</p>
-          <h2 id="trust-pillars-heading">Pillars</h2>
-        </header>
-        <div class="bento bento--trio">
-          <div class="tile tile--feature">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-shield" /></svg></span>
-            <h3 class="tile-title">Vetting &amp; posture</h3>
-            <p>Onboarding and ongoing checks are part of the product. Not a PDF appendix. Insurance and compliance details belong in diligence, not hero copy.</p>
+      <!-- Vetting -->
+      <section class="section section--flush-top" id="vetting" aria-labelledby="vetting-title">
+        <div class="container split split--top">
+          <div class="stack">
+            <span class="icon-tile icon-tile--lg"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-users" /></svg></span>
+            <h2 id="vetting-title">Vetting</h2>
+            <p class="lede">
+              Anyone can browse the feed. Doing work through Leta takes more: technicians who join the Leta network are reviewed
+              before they're dispatched.
+            </p>
           </div>
-          <div class="tile tile--feature">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-eye" /></svg></span>
-            <h3 class="tile-title">Artifacts &amp; audit</h3>
-            <p>Photos, signatures, and structured close-out fields so “what happened on site” is defensible when disputes arise.</p>
+          <div class="stack">
+            <div class="card card--flat">
+              <h3 class="card__title">Leta network technicians</h3>
+              <ul class="list-check">
+                <li>Identity confirmed before the first dispatch.</li>
+                <li>Skills, certifications and experience reviewed against the work they want.</li>
+                <li>Background checks when a client or site requires them, with the technician's consent.</li>
+                <li>Close-out quality and client feedback reviewed after jobs.</li>
+              </ul>
+            </div>
+            <div class="card card--flat">
+              <div class="cluster cluster--between">
+                <h3 class="card__title">Leta Verified badge</h3>
+                <span class="badge badge--accent">$39 one-time</span>
+              </div>
+              <p class="card__text">
+                Any technician can request a review of their identity, the credentials they list and their insurance certificate. The
+                badge tells clients what was reviewed.
+                <a href="/pricing.html#verified">About Leta Verified</a>
+              </p>
+            </div>
           </div>
-          <div class="tile tile--feature">
-            <span class="tile-icon" aria-hidden="true"><svg><use href="icons.svg#i-spark" /></svg></span>
-            <h3 class="tile-title">Pilot-backed claims</h3>
-            <p>Marketing follows internal guardrails: partnership language and claims grounded in pilot programs. Contact us before we publish hard metrics.</p>
+        </div>
+      </section>
+
+      <!-- Insurance -->
+      <section class="section section--alt" id="insurance" aria-labelledby="insurance-title">
+        <div class="container split split--top">
+          <div class="stack">
+            <span class="icon-tile icon-tile--lg"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-shield" /></svg></span>
+            <h2 id="insurance-title">Insurance-aware onboarding</h2>
+            <p class="lede">
+              Many clients and platforms require general liability coverage, and some require more. Leta builds that into onboarding
+              instead of discovering it on the morning of the job.
+            </p>
+          </div>
+          <div class="stack">
+            <ul class="list-check">
+              <li>We ask technicians about their coverage during onboarding and keep the certificate on file.</li>
+              <li>We record expiration dates and ask for an updated certificate before one lapses.</li>
+              <li>Jobs that list insurance requirements show them up front, so you can check fit before applying.</li>
+              <li>The Launchpad notes each platform's typical insurance asks.</li>
+            </ul>
+            <div class="callout">
+              <svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-info" /></svg>
+              <div class="callout__body">
+                <p>
+                  Leta doesn't sell insurance. Independent technicians are responsible for their own coverage, taxes and licenses.
+                  Requirements in a client's or platform's agreement always take precedence.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Payments -->
+      <section class="section" id="payments" aria-labelledby="payments-title">
+        <div class="container">
+          <div class="section-head">
+            <span class="icon-tile icon-tile--lg"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-dollar" /></svg></span>
+            <h2 id="payments-title">Payments: who holds the money</h2>
+            <p class="lede">It depends on where the work came from, and we keep that clear on every job.</p>
+          </div>
+          <div class="grid grid--3">
+            <article class="card">
+              <span class="badge" data-category="leta">Leta jobs &amp; managed dispatch</span>
+              <h3 class="card__title">Quoted first, paid on completion</h3>
+              <p class="card__text">
+                Clients receive a quote before work starts. Technicians see the pay before they accept, and are paid under their
+                agreement with Leta once close-out is complete.
+              </p>
+            </article>
+            <article class="card">
+              <span class="badge" data-category="b2b_marketplace">Other platforms</span>
+              <h3 class="card__title">The platform pays you directly</h3>
+              <p class="card__text">
+                Work you take on another platform is paid by that platform under its terms. Leta never touches those funds and takes no
+                cut of them.
+              </p>
+            </article>
+            <article class="card">
+              <span class="badge badge--neutral">Subscriptions</span>
+              <h3 class="card__title">Processed by Stripe</h3>
+              <p class="card__text">
+                Plans and one-time fees are charged through Stripe. Leta never sees or stores your full card number. Cancel anytime from
+                your account.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Data -->
+      <section class="section section--alt" id="data" aria-labelledby="data-title">
+        <div class="container split split--top">
+          <div class="stack">
+            <span class="icon-tile icon-tile--lg"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-lock" /></svg></span>
+            <h2 id="data-title">Your data</h2>
+            <p class="lede">We collect what's needed to run the service, use it for that, and let you take it with you or delete it.</p>
+            <a class="link-arrow" href="/privacy.html">Read the privacy policy</a>
+          </div>
+          <ul class="list-check">
+            <li>We don't sell your personal information.</li>
+            <li>Your profile is shared with a client only when you apply to their job or accept their dispatch.</li>
+            <li>Tickets you paste into the profit calculator stay private to your account and are never published or shared.</li>
+            <li>Documents such as insurance certificates are visible only to you and the Leta staff who review them.</li>
+            <li>You can ask for a copy of your data, or for your account to be deleted, at any time.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Sourcing -->
+      <section class="section" id="sourcing" aria-labelledby="sourcing-title">
+        <div class="container">
+          <div class="card card--accent card--pad-lg">
+            <div class="split">
+              <div class="stack">
+                <span class="icon-tile icon-tile--lg"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-layers" /></svg></span>
+                <h2 id="sourcing-title">Compliance-first sourcing</h2>
+                <p class="lede">
+                  An aggregator is only as trustworthy as its sources. Ours come from official APIs, published feeds and public listings.
+                  Nothing behind a login.
+                </p>
+                <a class="link-arrow" href="/sources.html">Read the data sources policy</a>
+              </div>
+              <ul class="list-check">
+                <li>Official APIs and feeds where the source offers them.</li>
+                <li>Links to a source's public search when there's no sanctioned feed. We don't copy those listings.</li>
+                <li>For login-walled platforms, a Launchpad guide to getting approved, never their listings.</li>
+                <li>We never republish confidential work orders, client names or site details.</li>
+                <li>Every listing names its source and links to the original.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Security -->
+      <section class="section section--alt" id="security" aria-labelledby="security-title">
+        <div class="container">
+          <div class="section-head">
+            <span class="icon-tile icon-tile--lg"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-shield" /></svg></span>
+            <h2 id="security-title">Security practices</h2>
+            <p class="lede">What we do today, stated plainly.</p>
+          </div>
+          <div class="grid grid--2">
+            <div class="feature card card--flat">
+              <h3 class="feature__title">Encrypted in transit and at rest</h3>
+              <p class="feature__text">
+                The site and app are served only over HTTPS. Account data is stored on Google Cloud (Firebase), which encrypts data at
+                rest.
+              </p>
+            </div>
+            <div class="feature card card--flat">
+              <h3 class="feature__title">Managed sign-in</h3>
+              <p class="feature__text">
+                Accounts use Firebase Authentication with email verification. We never ask for your passwords to other platforms.
+              </p>
+            </div>
+            <div class="feature card card--flat">
+              <h3 class="feature__title">Least-privilege access</h3>
+              <p class="feature__text">
+                Data access is limited by role and enforced in database security rules. Leta's internal staff tools are separate from
+                the public site and restricted to staff accounts.
+              </p>
+            </div>
+            <div class="feature card card--flat">
+              <h3 class="feature__title">No card data on our servers</h3>
+              <p class="feature__text">Payment details are collected and stored by Stripe, not by Leta.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Report -->
+      <section class="section" id="report" aria-labelledby="report-title">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow">Report a problem</p>
+            <h2 id="report-title">See something wrong? Tell a human.</h2>
+            <p class="lede">A safety concern on site, a suspicious listing or client, a security issue: it goes to a person on the Leta team.</p>
+          </div>
+          <div class="grid grid--3">
+            <a class="card card--interactive" href="/contact.html?intent=general" style="text-decoration: none; color: inherit">
+              <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-flag" /></svg></span>
+              <h3 class="card__title">Report a listing or user</h3>
+              <p class="card__text">Scam, misleading pay, unsafe conditions or harassment.</p>
+            </a>
+            <a class="card card--interactive" data-leta-mailto-support href="mailto:support@leta.repair" style="text-decoration: none; color: inherit">
+              <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-headset" /></svg></span>
+              <h3 class="card__title">Get support</h3>
+              <p class="card__text"><span data-leta-email-support>support@leta.repair</span></p>
+            </a>
+            <a class="card card--interactive" data-leta-mailto-general href="mailto:hello@leta.repair" style="text-decoration: none; color: inherit">
+              <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-lock" /></svg></span>
+              <h3 class="card__title">Report a security issue</h3>
+              <p class="card__text">Email <span data-leta-email-general>hello@leta.repair</span> with "Security" in the subject. Please don't test against other users' accounts.</p>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--flush-top" aria-labelledby="trust-cta-title">
+        <div class="container">
+          <div class="cta-band">
+            <div class="stack">
+              <h2 id="trust-cta-title">Doing diligence on Leta?</h2>
+              <p class="lede">Partners, clients and agencies: ask us anything about vetting, insurance or data handling.</p>
+            </div>
+            <div class="cluster">
+              <a class="btn btn--inverse btn--lg" href="/contact.html?intent=partner">Ask a diligence question</a>
+              <a class="btn btn--outline-inverse btn--lg" href="/sources.html">Data sources policy</a>
+            </div>
           </div>
         </div>
       </section>
     </main>
 
+    <!-- @partial:footer -->
     <footer class="site-footer">
-      <p><strong>Leta</strong>. IT field service on demand · Georgia first · © 2026</p>
-      <p class="footer-nav">
-        <a href="index.html">Home</a> · <a href="partners.html">Partners</a> · <a href="customers.html">Customers</a> ·
-        <a href="technicians.html">Technicians</a> · <a href="model.html">Model</a> · <a href="coverage.html">Coverage</a> ·
-        <a href="platform.html">Platform</a> · <a href="trust.html">Trust</a> · <a href="contact.html">Contact</a>
-      </p>
-      <p class="footer-contact">
-        <a data-leta-mailto-general href="mailto:hello@leta.repair" data-leta-email-general>hello@leta.repair</a>
-        · <a data-leta-mailto-support href="mailto:support@leta.repair" data-leta-email-support>support@leta.repair</a>
-        · <a data-leta-tel href="tel:+14702526681"><span data-leta-phone-display>(470) 252-6681</span></a>
-      </p>
+      <div class="container">
+        <div class="site-footer__top">
+          <div class="site-footer__brand">
+            <a class="brand" href="/" aria-label="Leta home">
+              <span class="brand__mark" aria-hidden="true"></span>
+              <span class="brand__word" aria-hidden="true">Leta<span class="brand__dot">.</span></span>
+            </a>
+            <p class="site-footer__tagline">
+              The launchpad for IT field technician work: one feed of opportunities, guided onboarding for every platform,
+              and honest math on every ticket. Plus on-demand field service when you just need it done.
+            </p>
+            <ul class="site-footer__contact">
+              <li>
+                <span class="cluster cluster--sm"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-pin"/></svg>HQ: Lynchburg, Virginia</span>
+              </li>
+              <li>
+                <a data-leta-mailto-general href="mailto:hello@leta.repair"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-mail"/></svg><span data-leta-email-general>hello@leta.repair</span></a>
+              </li>
+              <li>
+                <a data-leta-mailto-support href="mailto:support@leta.repair"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-headset"/></svg><span data-leta-email-support>support@leta.repair</span></a>
+              </li>
+              <li>
+                <a data-leta-tel href="tel:+14702526681"><svg class="icon icon--sm" aria-hidden="true"><use href="/assets/img/icons.svg#i-phone"/></svg><span data-leta-phone-display>(470) 252-6681</span></a>
+              </li>
+            </ul>
+          </div>
+          <nav class="site-footer__nav" aria-label="Footer">
+            <div class="footer-col">
+              <h2 class="footer-col__title">Company</h2>
+              <ul>
+                <li><a href="/about.html">About</a></li>
+                <li><a href="/coverage.html">Coverage</a></li>
+                <li><a href="/partners.html">Partners</a></li>
+                <li><a href="/trust.html">Trust &amp; safety</a></li>
+                <li><a href="/contact.html">Contact</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Technicians</h2>
+              <ul>
+                <li><a href="/technicians.html">For technicians</a></li>
+                <li><a href="/jobs.html">Find work</a></li>
+                <li><a href="/launchpad.html">Launchpad</a></li>
+                <li><a href="/calculator.html">Profit calculator</a></li>
+                <li><a href="/tech-onboarding.html">Join the Leta network</a></li>
+                <li><a href="/get-the-app.html">Get the app</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Clients</h2>
+              <ul>
+                <li><a href="/app/client/">Post a job</a></li>
+                <li><a href="/app/client/#import">Import jobs</a></li>
+                <li><a href="/clients.html#managed">Managed dispatch</a></li>
+                <li><a href="/pricing.html">Pricing</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Government</h2>
+              <ul>
+                <li><a href="/government.html">Opportunities hub</a></li>
+                <li><a href="/government.html#federal">SAM.gov guide</a></li>
+                <li><a href="/government.html#state">Virginia eVA</a></li>
+              </ul>
+            </div>
+            <div class="footer-col">
+              <h2 class="footer-col__title">Legal</h2>
+              <ul>
+                <li><a href="/terms.html">Terms</a></li>
+                <li><a href="/privacy.html">Privacy</a></li>
+                <li><a href="/sources.html">Data sources policy</a></li>
+              </ul>
+            </div>
+          </nav>
+        </div>
+        <div class="site-footer__bottom">
+          <p>&copy; <span data-year>2026</span> Leta Technologies LLC &middot; Lynchburg, Virginia</p>
+          <p>Platform names are trademarks of their owners. Leta is independent and not affiliated with or endorsed by them.</p>
+        </div>
+      </div>
     </footer>
-    <script src="contact-config.js" defer></script>
-    <script src="leta-tawk-theme.js" defer></script>
-    <script src="leta-ai-chat.js" defer></script>
-    <script src="leta-live-chat.js" defer></script>
-    <script src="site.js" defer></script>
+    <script src="/contact-config.js" defer></script>
+    <script src="/assets/js/site.js" defer></script>
+    <script type="module" src="/assets/js/auth-nav.js"></script>
+    <script src="/leta-ai-chat.js" defer></script>
+    <script src="/leta-chat-hub.js" defer></script>
+    <!-- @end:footer -->
   </body>
 </html>

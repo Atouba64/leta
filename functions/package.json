@@ -3,13 +3,15 @@
   "version": "1.0.0",
   "private": true,
   "engines": {
-    "node": "20"
+    "node": "22"
   },
   "main": "index.js",
   "scripts": {
-    "lint": "node -e \"console.log('ok')\"",
+    "lint": "node --check index.js && node --check lib/platform/handlers.js && node --check lib/platform/logic.js",
     "serve": "npx firebase emulators:start --only functions,firestore",
-    "deploy": "npx firebase deploy --only functions"
+    "deploy": "npx firebase deploy --only functions",
+    "test": "node --test",
+    "vendor-core": "node ../scripts/functions/vendor-core.mjs"
   },
   "dependencies": {
     "cors": "^2.8.5",

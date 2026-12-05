@@ -1,7 +1,19 @@
 rules_version = '2';
+
+// Leta — Firestore security rules.
+// Contract: docs/platform/data-model.md. Tests: tests/rules (Firestore emulator).
+//
+// Trust model
+//  * App roles (customer, field_tech, remote_tech, partner_dispatcher) are chosen once at signup
+//    and can never be changed by the user afterwards.
+//  * Leta staff are identified ONLY by custom claims { role: 'staff', staffTitle, perms } that
+//    Cloud Functions set (staffInvite / bootstrap script), plus an active staff/{uid} record.
+//    Legacy 'admin' / 'employee' / 'support' roles are not trusted (they were self-assignable).
+//  * Jobs, applications, entitlements, staff and audit records are written only by the backend.
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ---------- helpers ----------
     function signedIn() {
       return request.auth != null;
     }
@@ -10,22 +22,209 @@ service cloud.firestore {
       return request.auth.uid;
     }
 
+    function isOwner(userId) {
+      return signedIn() && uid() == userId;
+    }
+
     function userDoc() {
       return get(/databases/$(database)/documents/users/$(uid()));
     }
 
     function hasRole(role) {
-      return signedIn() && userDoc().data.role == role;
-    }
-
-    function isAdmin() {
-      return signedIn() && userDoc().data.role == 'admin';
+      return signedIn() && userDoc().data.get('role', '') == role;
     }
 
     function partnerTenant() {
-      return userDoc().data.tenantId;
+      return userDoc().data.get('tenantId', '');
     }
 
+    function staffActive() {
+      return get(/databases/$(database)/documents/staff/$(uid())).data.active == true;
+    }
+
+    function staffCan(perm) {
+      return signedIn()
+        && request.auth.token.get('role', '') == 'staff'
+        && perm in request.auth.token.get('perms', [])
+        && staffActive();
+    }
+
+    function isStaff() {
+      return signedIn() && request.auth.token.get('role', '') == 'staff' && staffActive();
+    }
+
+    // Operations staff stand in for the old "admin" role on the mobile-app collections.
+    function isOpsAdmin() {
+      return staffCan('dispatch.manage');
+    }
+
+    function changes() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    function shortString(value, max) {
+      return value is string && value.size() <= max;
+    }
+
+    // ---------- users ----------
+    function protectedUserFields() {
+      return ['role', 'tenantId', 'perms', 'staffTitle', 'plan', 'verified', 'entitlements',
+              'rating', 'vetting', 'stripeCustomerId'];
+    }
+
+    function validNewUser(userId) {
+      let d = request.resource.data;
+      return d.role in ['customer', 'field_tech', 'remote_tech', 'partner_dispatcher']
+        && !d.keys().hasAny(['perms', 'staffTitle', 'plan', 'verified', 'entitlements', 'vetting', 'stripeCustomerId'])
+        && d.get('rating', 5) == 5
+        && ((d.role == 'partner_dispatcher' && d.get('tenantId', null) == 'partner_' + userId)
+            || (d.role != 'partner_dispatcher' && d.get('tenantId', null) == null));
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId)
+        || staffCan('clients.manage') || staffCan('techs.vet')
+        || staffCan('support.handle') || staffCan('dispatch.manage');
+      allow create: if isOwner(userId) && validNewUser(userId);
+      allow update: if isOwner(userId) && !changes().hasAny(protectedUserFields());
+      allow update: if staffCan('techs.vet') && changes().hasOnly(['verified', 'vetting', 'updatedAt']);
+      allow update: if staffCan('clients.manage') && changes().hasOnly(['isActive', 'accountNotes', 'flags', 'updatedAt']);
+      allow delete: if staffCan('staff.manage');
+
+      match /savedJobs/{jobId} {
+        allow read, write: if isOwner(userId);
+      }
+      match /tracker/{itemId} {
+        allow read, write: if isOwner(userId);
+      }
+      match /launchpad/{sourceId} {
+        allow read, write: if isOwner(userId);
+      }
+      match /alerts/{alertId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && shortString(request.resource.data.get('name', ''), 120)
+          && request.resource.data.get('query', {}) is map;
+      }
+      match /notifications/{notificationId} {
+        allow read, delete: if isOwner(userId);
+        allow update: if isOwner(userId) && changes().hasOnly(['read', 'readAt']);
+      }
+    }
+
+    // ---------- jobs board ----------
+    match /jobs/{jobId} {
+      allow read: if (resource.data.status == 'open' && resource.data.visibility == 'public')
+        || (signedIn() && resource.data.get('clientId', '') == uid())
+        || staffCan('jobs.moderate') || staffCan('jobs.publish') || staffCan('dispatch.manage');
+      allow write: if false; // clientSaveJobs / clientJobAction / staff* callables + aggregator
+    }
+
+    match /applications/{applicationId} {
+      allow read: if signedIn() && (
+        resource.data.techId == uid()
+        || resource.data.clientId == uid()
+        || staffCan('applications.manage'));
+      allow write: if false; // applyToJob / updateApplication callables
+    }
+
+    match /entitlements/{userId} {
+      allow read: if isOwner(userId) || staffCan('billing.view');
+      allow write: if false; // Stripe webhook only
+    }
+
+    match /stats/public {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // ---------- support ----------
+    function supportTicket(ticketId) {
+      return get(/databases/$(database)/documents/support_tickets/$(ticketId)).data;
+    }
+
+    match /support_tickets/{ticketId} {
+      allow read: if signedIn() && (
+        resource.data.requesterId == uid()
+        || staffCan('support.handle')
+        || (resource.data.category == 'compliance' && staffCan('compliance.review')));
+      allow create: if signedIn()
+        && request.resource.data.requesterId == uid()
+        && request.resource.data.keys().hasOnly(['requesterId', 'requesterRole', 'requesterEmail', 'subject', 'body',
+                                                 'category', 'jobId', 'status', 'priority', 'createdAt', 'updatedAt'])
+        && request.resource.data.status == 'open'
+        && request.resource.data.get('priority', 'normal') in ['low', 'normal']
+        && request.resource.data.category in ['account', 'billing', 'job', 'technical', 'compliance', 'other']
+        && shortString(request.resource.data.subject, 200)
+        && shortString(request.resource.data.body, 5000)
+        && shortString(request.resource.data.get('requesterRole', ''), 40);
+      // Requesters may only resolve or reopen their own ticket.
+      allow update: if signedIn() && resource.data.requesterId == uid()
+        && changes().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['open', 'resolved'];
+      allow update: if staffCan('support.handle')
+        && changes().hasOnly(['status', 'priority', 'assigneeId', 'assigneeName', 'updatedAt', 'internalNotes']);
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if signedIn() && (
+          supportTicket(ticketId).requesterId == uid() || staffCan('support.handle'));
+        allow create: if signedIn()
+          && request.resource.data.senderId == uid()
+          && shortString(request.resource.data.body, 5000)
+          && ((request.resource.data.senderRole == 'requester' && supportTicket(ticketId).requesterId == uid())
+              || (request.resource.data.senderRole == 'staff' && staffCan('support.handle')));
+        allow update, delete: if false;
+      }
+    }
+
+    // ---------- staff & operations (backend-written) ----------
+    match /staff/{staffId} {
+      allow read: if isStaff();
+      allow write: if false; // staffInvite / staffUpdate
+    }
+
+    match /audit_log/{entryId} {
+      allow read: if staffCan('audit.read');
+      allow write: if false;
+    }
+
+    match /technician_applications/{applicationId} {
+      allow read: if staffCan('techs.vet');
+      allow update: if staffCan('techs.vet') && changes().hasOnly(['review', 'status', 'updatedAt']);
+      allow create, delete: if false; // created by POST /api/tech/onboard
+    }
+
+    match /mailing_list/{email} {
+      allow read: if staffCan('clients.manage');
+      allow write: if false;
+    }
+
+    match /leta_employees/{docId} {
+      allow read: if staffCan('staff.manage'); // legacy records, read-only
+      allow write: if false;
+    }
+
+    match /ingest_runs/{runId} {
+      allow read: if staffCan('sources.manage');
+      allow write: if false;
+    }
+
+    match /sources_health/{sourceId} {
+      allow read: if staffCan('sources.manage');
+      allow write: if false;
+    }
+
+    match /ingest_state/{sourceId} {
+      allow read: if staffCan('sources.manage');
+      allow write: if false;
+    }
+
+    match /config/aggregator {
+      allow read, write: if staffCan('sources.manage');
+    }
+
+    // ---------- on-demand service delivery (mobile app) ----------
     function canReadTicket(ticket) {
       return ticket.customerId == uid()
         || ticket.assignedTechId == uid()
@@ -33,7 +232,7 @@ service cloud.firestore {
         || (hasRole('partner_dispatcher') && ticket.partnerId == partnerTenant())
         || hasRole('field_tech')
         || hasRole('remote_tech')
-        || isAdmin();
+        || isOpsAdmin();
     }
 
     function canWriteTicket(ticket) {
@@ -41,24 +240,18 @@ service cloud.firestore {
         || ticket.assignedTechId == uid()
         || ticket.remoteTechId == uid()
         || (hasRole('partner_dispatcher') && ticket.partnerId == partnerTenant())
-        || isAdmin();
-    }
-
-    match /users/{userId} {
-      allow read: if signedIn() && (userId == uid() || isAdmin());
-      allow create: if signedIn() && userId == uid();
-      allow update: if signedIn() && (userId == uid() || isAdmin());
-      allow delete: if isAdmin();
+        || isOpsAdmin();
     }
 
     match /tickets/{ticketId} {
       allow read: if signedIn() && canReadTicket(resource.data);
       allow create: if signedIn() && (
         (hasRole('customer') && request.resource.data.customerId == uid()) ||
-        (hasRole('partner_dispatcher') && request.resource.data.partnerId == partnerTenant())
+        (hasRole('partner_dispatcher') && request.resource.data.partnerId == partnerTenant()) ||
+        isOpsAdmin()
       );
       allow update: if signedIn() && canWriteTicket(resource.data);
-      allow delete: if isAdmin();
+      allow delete: if isOpsAdmin();
 
       match /events/{eventId} {
         allow read: if signedIn() && canReadTicket(get(/databases/$(database)/documents/tickets/$(ticketId)).data);
@@ -74,11 +267,8 @@ service cloud.firestore {
 
     match /offers/{offerId} {
       allow read: if signedIn();
-      allow create: if signedIn() && hasRole('field_tech');
-      allow update: if signedIn() && (
-        resource.data.techId == uid() ||
-        isAdmin()
-      );
+      allow create: if signedIn() && (hasRole('field_tech') || isOpsAdmin());
+      allow update: if signedIn() && (resource.data.techId == uid() || isOpsAdmin());
     }
 
     match /live_sessions/{sessionId} {
@@ -88,7 +278,7 @@ service cloud.firestore {
         resource.data.fieldTechId == uid() ||
         resource.data.remoteTechId == uid() ||
         resource.data.partnerDispatcherId == uid() ||
-        isAdmin()
+        isOpsAdmin()
       );
 
       match /signals/{signalId} {
@@ -97,17 +287,9 @@ service cloud.firestore {
     }
 
     match /escalations/{escalationId} {
-      allow read: if signedIn() && (hasRole('remote_tech') || hasRole('field_tech') || isAdmin());
+      allow read: if signedIn() && (hasRole('remote_tech') || hasRole('field_tech') || isOpsAdmin());
       allow create: if signedIn() && hasRole('field_tech');
-      allow update: if signedIn() && (hasRole('remote_tech') || isAdmin());
-    }
-
-    match /technician_applications/{applicationId} {
-      allow read, write: if isAdmin();
-    }
-
-    match /mailing_list/{email} {
-      allow read, write: if isAdmin();
+      allow update: if signedIn() && (hasRole('remote_tech') || isOpsAdmin());
     }
   }
 }

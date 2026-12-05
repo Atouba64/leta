@@ -1,0 +1,700 @@
+/**
+ * Callable handlers for the Leta jobs platform, staff console and billing.
+ * Contract: docs/platform/data-model.md. Business rules live in ./logic.js (unit-tested).
+ */
+const { HttpsError } = require('firebase-functions/v2/https');
+const { FieldValue } = require('firebase-admin/firestore');
+const logic = require('./logic');
+
+const SITE_URL = () => (process.env.SITE_URL || 'https://leta.repair').replace(/\/+$/, '');
+const autoApprove = () => process.env.AUTO_APPROVE_CLIENT_JOBS === 'true';
+
+/* ------------------------------------------------------------------ */
+/* Helpers                                                             */
+/* ------------------------------------------------------------------ */
+
+function requireAuth(request) {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Please sign in first.');
+  return request.auth;
+}
+
+function badRequest(message) {
+  return new HttpsError('invalid-argument', message);
+}
+
+async function userProfile(db, uid) {
+  const snap = await db.doc(`users/${uid}`).get();
+  return snap.exists ? snap.data() : {};
+}
+
+/** App role: claims first (fast), the user doc as fallback right after signup. */
+async function appRole(db, auth, profile) {
+  if (auth.token.role) return auth.token.role;
+  return (profile || (await userProfile(db, auth.uid))).role || null;
+}
+
+async function requireStaff(ctx, request, perm) {
+  const auth = requireAuth(request);
+  if (!ctx.core.can(auth.token, perm)) {
+    throw new HttpsError('permission-denied', 'Your Leta staff title does not include this permission.');
+  }
+  const snap = await ctx.db.doc(`staff/${auth.uid}`).get();
+  if (!snap.exists || snap.data().active !== true) throw new HttpsError('permission-denied', 'Your staff account is inactive.');
+  return { auth, staff: snap.data() };
+}
+
+async function audit(db, { actorId, actorTitle = null, action, target = null, details = null }) {
+  await db.collection('audit_log').add({ actorId, actorTitle, action, target, details, at: FieldValue.serverTimestamp() });
+}
+
+async function notify(db, uid, notification) {
+  if (!uid) return;
+  await db.collection(`users/${uid}/notifications`).add({
+    type: notification.type,
+    title: logic.cleanText(notification.title, 160),
+    body: logic.cleanText(notification.body || '', 600),
+    jobId: notification.jobId || null,
+    url: notification.url || null,
+    read: false,
+    createdAt: FieldValue.serverTimestamp(),
+  });
+}
+
+async function getEntitlements(db, uid) {
+  const snap = await db.doc(`entitlements/${uid}`).get();
+  return snap.exists ? snap.data() : null;
+}
+
+async function activeJobCount(db, uid) {
+  const agg = await db.collection('jobs').where('clientId', '==', uid).where('status', 'in', logic.ACTIVE_STATUSES).count().get();
+  return agg.data().count;
+}
+
+function validDocId(id) {
+  return typeof id === 'string' && id.length > 0 && id.length <= 400 && /^[A-Za-z0-9_.:-]+$/.test(id) && !/^\.\.?$/.test(id);
+}
+
+function limitMessage(limit) {
+  return `Your plan allows ${limit} active job${limit === 1 ? '' : 's'}. Close a job or upgrade to Business for unlimited postings.`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Client jobs                                                         */
+/* ------------------------------------------------------------------ */
+
+async function clientSaveJobs(ctx, request) {
+  const { db, core } = ctx;
+  const auth = requireAuth(request);
+  const profile = await userProfile(db, auth.uid);
+  const role = await appRole(db, auth, profile);
+  const staffPoster = core.can(auth.token, 'jobs.publish');
+  if (role !== 'customer' && !staffPoster) {
+    throw new HttpsError('permission-denied', 'Only client accounts can post jobs. Create an account with "I\'m hiring".');
+  }
+
+  const { jobs, publish = false } = request.data || {};
+  if (!Array.isArray(jobs) || jobs.length === 0) throw badRequest('Send at least one job.');
+  const entitlements = await getEntitlements(db, auth.uid);
+  const batchLimit = staffPoster ? 500 : core.limitFor(entitlements, 'importRowsPerBatch');
+  if (jobs.length > batchLimit) {
+    throw new HttpsError('resource-exhausted', `You can save up to ${batchLimit} jobs at a time on your plan. Business allows 500.`);
+  }
+  const activeLimit = staffPoster ? Infinity : core.limitFor(entitlements, 'clientActiveJobs');
+  let activeCount = publish ? await activeJobCount(db, auth.uid) : 0;
+
+  const posterName = profile.companyName || profile.displayName || null;
+  const prepared = [];
+  const errors = [];
+  jobs.forEach((draft, index) => {
+    try {
+      const job = logic.clientDraftToJob(core, draft, { uid: auth.uid, posterName });
+      prepared.push({ index, job, id: logic.clientJobId(core, auth.uid, draft, job) });
+    } catch (err) {
+      errors.push({ index, message: err.message });
+    }
+  });
+  if (!prepared.length) return { saved: [], errors };
+
+  const refs = prepared.map((p) => db.collection('jobs').doc(p.id));
+  const snaps = await db.getAll(...refs);
+  const batch = db.batch();
+  const saved = [];
+  const nowIso = new Date().toISOString();
+
+  prepared.forEach((p, i) => {
+    let ref = refs[i];
+    let existing = snaps[i].exists ? snaps[i].data() : null;
+    if (existing && existing.clientId !== auth.uid) {
+      // Someone else's id — never overwrite; create a fresh one instead.
+      ref = db.collection('jobs').doc(`leta-client__${db.collection('jobs').doc().id}`);
+      existing = null;
+    }
+    if (existing && !logic.CLIENT_EDITABLE_STATUSES.includes(existing.status)) {
+      errors.push({ index: p.index, message: `This job is ${existing.status} and can no longer be edited.` });
+      return;
+    }
+
+    let status = 'draft';
+    if (publish) {
+      const alreadyActive = existing && logic.ACTIVE_STATUSES.includes(existing.status);
+      if (alreadyActive || activeCount < activeLimit) {
+        status = autoApprove() ? 'open' : 'pending_review';
+        if (!alreadyActive) activeCount += 1;
+      } else {
+        errors.push({ index: p.index, message: `Saved as a draft. ${limitMessage(activeLimit)}` });
+      }
+    }
+
+    const job = { ...p.job, id: ref.id, status };
+    job.contentHash = core.contentHash(job);
+    batch.set(ref, {
+      ...job,
+      postedAt: status === 'open' ? nowIso : existing?.postedAt || job.postedAt,
+      featured: existing?.featured || false,
+      featuredUntil: existing?.featuredUntil || null,
+      applicantCount: existing?.applicantCount || 0,
+      submittedAt: status === 'pending_review' ? nowIso : existing?.submittedAt || null,
+      createdAt: existing?.createdAt || FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    saved.push({ index: p.index, id: ref.id, status });
+  });
+
+  if (saved.length) await batch.commit();
+  return { saved, errors };
+}
+
+async function clientJobAction(ctx, request) {
+  const { db, core } = ctx;
+  const auth = requireAuth(request);
+  const { id, action } = request.data || {};
+  if (!validDocId(id)) throw badRequest('A valid job id is required.');
+  const ref = db.doc(`jobs/${id}`);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError('not-found', 'Job not found.');
+  const job = snap.data();
+  if (job.clientId !== auth.uid) throw new HttpsError('permission-denied', 'This is not your job.');
+
+  let status;
+  try {
+    status = logic.clientActionStatus(action, job.status, { autoApprove: autoApprove() });
+  } catch (err) {
+    throw new HttpsError('failed-precondition', err.message);
+  }
+
+  if (status === null) {
+    await ref.delete();
+    return { id, status: 'deleted' };
+  }
+  if (logic.ACTIVE_STATUSES.includes(status) && !logic.ACTIVE_STATUSES.includes(job.status)) {
+    const limit = core.limitFor(await getEntitlements(db, auth.uid), 'clientActiveJobs');
+    if ((await activeJobCount(db, auth.uid)) >= limit) throw new HttpsError('resource-exhausted', limitMessage(limit));
+  }
+  const patch = { status, updatedAt: FieldValue.serverTimestamp() };
+  if (status === 'open') patch.postedAt = new Date().toISOString();
+  if (status === 'pending_review') patch.submittedAt = new Date().toISOString();
+  await ref.update(patch);
+  return { id, status };
+}
+
+/* ------------------------------------------------------------------ */
+/* Applications                                                        */
+/* ------------------------------------------------------------------ */
+
+async function applyToJob(ctx, request) {
+  const { db, core } = ctx;
+  const auth = requireAuth(request);
+  const profile = await userProfile(db, auth.uid);
+  const role = await appRole(db, auth, profile);
+  if (role !== 'field_tech') {
+    throw new HttpsError('permission-denied', 'Sign in with a technician account to apply.');
+  }
+  const { jobId } = request.data || {};
+  if (!validDocId(jobId)) throw badRequest('A valid jobId is required.');
+  let input;
+  try {
+    input = logic.sanitizeApplicationInput(request.data || {});
+  } catch (err) {
+    throw badRequest(err.message);
+  }
+
+  const jobRef = db.doc(`jobs/${jobId}`);
+  const appRef = db.doc(`applications/${jobId}__${auth.uid}`);
+  const entitlements = await getEntitlements(db, auth.uid);
+
+  const result = await db.runTransaction(async (tx) => {
+    const [jobSnap, appSnap] = await Promise.all([tx.get(jobRef), tx.get(appRef)]);
+    if (!jobSnap.exists) throw new HttpsError('not-found', 'This job no longer exists.');
+    const job = jobSnap.data();
+    if (!core.isListable(job)) throw new HttpsError('failed-precondition', 'This job is no longer accepting applications.');
+    if (job.applyMode !== core.APPLY_MODES.LETA) {
+      throw new HttpsError('failed-precondition', `Apply for this job on ${job.sourceName || 'the source platform'}.`);
+    }
+    if (job.clientId && job.clientId === auth.uid) throw new HttpsError('failed-precondition', "You can't apply to your own job.");
+    const previous = appSnap.exists ? appSnap.data() : null;
+    if (previous && previous.status !== 'withdrawn') throw new HttpsError('already-exists', 'You already applied to this job.');
+
+    const now = FieldValue.serverTimestamp();
+    tx.set(appRef, {
+      jobId,
+      jobTitle: job.title,
+      techId: auth.uid,
+      techName: logic.cleanText(profile.displayName || auth.token.name || 'Technician', 120),
+      techSkills: Array.isArray(profile.skills) ? profile.skills.slice(0, 20) : [],
+      techState: profile.state || null,
+      techVerified: profile.verified === true,
+      techPro: core.activePlans(entitlements).includes('pro'),
+      clientId: job.clientId || null,
+      ...input,
+      status: 'submitted',
+      history: [{ status: 'submitted', by: 'tech', at: new Date().toISOString() }],
+      createdAt: previous?.createdAt || now,
+      updatedAt: now,
+    });
+    if (!previous) tx.update(jobRef, { applicantCount: FieldValue.increment(1) });
+    return { job };
+  });
+
+  await notify(db, result.job.clientId, {
+    type: 'application.new',
+    title: `New applicant for “${result.job.title}”`,
+    body: input.note ? input.note.slice(0, 200) : 'Open your client portal to review them.',
+    jobId,
+    url: '/app/client/#applicants',
+  });
+  return { applicationId: appRef.id };
+}
+
+const APPLICATION_MESSAGES = {
+  shortlisted: (t) => [`You're shortlisted for “${t}”`, 'The client may reach out soon.'],
+  hired: (t) => [`You got the job: “${t}”`, 'Check your applications for next steps.'],
+  declined: (t) => [`Update on “${t}”`, 'The client went with someone else this time.'],
+};
+
+async function updateApplication(ctx, request) {
+  const { db, core } = ctx;
+  const auth = requireAuth(request);
+  const { applicationId, status } = request.data || {};
+  if (!validDocId(applicationId)) throw badRequest('A valid applicationId is required.');
+  if (!logic.APPLICATION_STATUSES.includes(status)) throw badRequest('Unknown status.');
+  const ref = db.doc(`applications/${applicationId}`);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError('not-found', 'Application not found.');
+  const app = snap.data();
+
+  let actor = null;
+  let staffRecord = null;
+  if (app.techId === auth.uid) actor = 'tech';
+  else if (app.clientId && app.clientId === auth.uid) actor = 'client';
+  else if (core.can(auth.token, 'applications.manage')) {
+    ({ staff: staffRecord } = await requireStaff(ctx, request, 'applications.manage'));
+    actor = 'staff';
+  }
+  if (!actor) throw new HttpsError('permission-denied', 'You cannot change this application.');
+  if (!logic.canTransitionApplication(actor, app.status, status)) {
+    throw new HttpsError('failed-precondition', `Can't move an application from ${app.status} to ${status}.`);
+  }
+
+  await ref.update({
+    status,
+    updatedAt: FieldValue.serverTimestamp(),
+    history: FieldValue.arrayUnion({ status, by: actor, at: new Date().toISOString() }),
+  });
+
+  if (actor === 'tech') {
+    await notify(db, app.clientId, { type: 'application.withdrawn', title: `${app.techName} withdrew from “${app.jobTitle}”`, jobId: app.jobId, url: '/app/client/#applicants' });
+  } else if (APPLICATION_MESSAGES[status]) {
+    const [title, body] = APPLICATION_MESSAGES[status](app.jobTitle);
+    await notify(db, app.techId, { type: `application.${status}`, title, body, jobId: app.jobId, url: '/app/tech/#applications' });
+  }
+  if (actor === 'staff') {
+    await audit(db, { actorId: auth.uid, actorTitle: staffRecord.title, action: 'application.update', target: applicationId, details: { from: app.status, to: status } });
+  }
+  return { applicationId, status };
+}
+
+/* ------------------------------------------------------------------ */
+/* Staff: moderation & publishing                                      */
+/* ------------------------------------------------------------------ */
+
+async function staffModerateJob(ctx, request) {
+  const { db } = ctx;
+  const { auth, staff } = await requireStaff(ctx, request, 'jobs.moderate');
+  const { id, action, reason } = request.data || {};
+  if (!validDocId(id)) throw badRequest('A valid job id is required.');
+  const ref = db.doc(`jobs/${id}`);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError('not-found', 'Job not found.');
+  const job = snap.data();
+  let patch;
+  try {
+    patch = logic.moderationPatch(action, job, { actorUid: auth.uid, reason });
+  } catch (err) {
+    throw new HttpsError('failed-precondition', err.message);
+  }
+  await ref.update({ ...patch, updatedAt: FieldValue.serverTimestamp() });
+  await audit(db, { actorId: auth.uid, actorTitle: staff.title, action: `job.${action}`, target: id, details: { reason: patch.moderation.reason, from: job.status } });
+
+  if (job.clientId && action === 'approve') {
+    await notify(db, job.clientId, { type: 'job.approved', title: `Your job is live: “${job.title}”`, jobId: id, url: `/jobs.html#job=${encodeURIComponent(id)}` });
+  } else if (job.clientId && action === 'reject') {
+    await notify(db, job.clientId, { type: 'job.rejected', title: `Your job needs changes: “${job.title}”`, body: patch.moderation.reason || 'Contact support for details.', jobId: id, url: '/app/client/#jobs' });
+  }
+  return { id, status: patch.status || job.status, featured: patch.featured ?? job.featured ?? false };
+}
+
+async function staffPublishJob(ctx, request) {
+  const { db, core } = ctx;
+  const { auth, staff } = await requireStaff(ctx, request, 'jobs.publish');
+  const input = request.data?.job;
+  if (!input || typeof input !== 'object') throw badRequest('job is required.');
+  const applyMode = Object.values(core.APPLY_MODES).includes(input.applyMode) ? input.applyMode : core.APPLY_MODES.LETA;
+  const job = core.createJob({
+    ...input,
+    id: undefined,
+    sourceId: 'leta',
+    sourceName: 'Leta',
+    sourceCategory: 'leta',
+    applyMode,
+    status: 'open',
+    visibility: input.visibility === 'private' ? 'private' : 'public',
+    featured: false,
+    featuredUntil: null,
+    postedAt: new Date().toISOString(),
+  });
+  if (applyMode === core.APPLY_MODES.LETA) job.externalUrl = null;
+  const { ok, errors } = core.validateJob(job);
+  if (!ok) throw badRequest(errors.join('; '));
+  const id = core.jobDocId('leta', core.fnv1a64(`${auth.uid}|${job.title}|${Date.now()}`));
+  job.id = id;
+  job.contentHash = core.contentHash(job);
+  await db.doc(`jobs/${id}`).set({
+    ...job,
+    applicantCount: 0,
+    createdBy: auth.uid,
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  await audit(db, { actorId: auth.uid, actorTitle: staff.title, action: 'job.publish', target: id, details: { title: job.title } });
+  return { id };
+}
+
+/* ------------------------------------------------------------------ */
+/* Staff: accounts                                                     */
+/* ------------------------------------------------------------------ */
+
+function staffEmailAllowed(email) {
+  const domains = (process.env.STAFF_EMAIL_DOMAINS || '').split(',').map((d) => d.trim().toLowerCase()).filter(Boolean);
+  return !domains.length || domains.includes(email.split('@')[1].toLowerCase());
+}
+
+function staffClaims(core, title) {
+  return { role: 'staff', staffTitle: title, perms: core.permsForTitle(title) };
+}
+
+async function staffInvite(ctx, request) {
+  const { db, core, admin } = ctx;
+  const { auth, staff: actor } = await requireStaff(ctx, request, 'staff.manage');
+  const email = String(request.data?.email || '').trim().toLowerCase();
+  const name = logic.cleanText(request.data?.name, 120);
+  const title = request.data?.title;
+  if (!logic.isEmail(email)) throw badRequest('A valid email is required.');
+  if (!name) throw badRequest('Name is required.');
+  if (!core.isStaffTitle(title)) throw badRequest('Unknown staff title.');
+  if (!core.canAssignTitle(auth.token, title)) throw new HttpsError('permission-denied', 'You can only grant titles with permissions you already have.');
+  if (!staffEmailAllowed(email)) throw new HttpsError('failed-precondition', `Staff accounts must use a company email (${process.env.STAFF_EMAIL_DOMAINS}).`);
+
+  let user = null;
+  let created = false;
+  try {
+    user = await admin.auth().getUserByEmail(email);
+  } catch (err) {
+    if (err.code !== 'auth/user-not-found') throw err;
+  }
+  if (user) {
+    const profile = await userProfile(db, user.uid);
+    if (APP_ROLES.includes(profile.role)) {
+      throw new HttpsError('failed-precondition', 'That email already has a Leta client or technician account. Staff accounts are kept separate — use a work email.');
+    }
+  } else {
+    user = await admin.auth().createUser({ email, displayName: name, emailVerified: false, disabled: false });
+    created = true;
+  }
+
+  await admin.auth().setCustomUserClaims(user.uid, staffClaims(core, title));
+  const batch = db.batch();
+  batch.set(db.doc(`staff/${user.uid}`), {
+    uid: user.uid, email, name, title, active: true, invitedBy: auth.uid,
+    createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+  }, { merge: true });
+  batch.set(db.doc(`users/${user.uid}`), { role: 'staff', email, displayName: name, createdAt: FieldValue.serverTimestamp() }, { merge: true });
+  await batch.commit();
+  if (!created) await admin.auth().revokeRefreshTokens(user.uid);
+  await audit(db, { actorId: auth.uid, actorTitle: actor.title, action: 'staff.invite', target: user.uid, details: { email, title, created } });
+  return { uid: user.uid, created };
+}
+
+async function staffUpdate(ctx, request) {
+  const { db, core, admin } = ctx;
+  const { auth, staff: actor } = await requireStaff(ctx, request, 'staff.manage');
+  const { uid, title, active } = request.data || {};
+  if (!validDocId(uid)) throw badRequest('uid is required.');
+  if (uid === auth.uid) throw new HttpsError('failed-precondition', 'Ask another founder to change your own access.');
+  const ref = db.doc(`staff/${uid}`);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError('not-found', 'Staff member not found.');
+  const target = snap.data();
+  if (!core.canAssignTitle(auth.token, target.title)) throw new HttpsError('permission-denied', 'You cannot manage someone with more access than you.');
+
+  const nextTitle = title ?? target.title;
+  const nextActive = typeof active === 'boolean' ? active : target.active;
+  if (!core.isStaffTitle(nextTitle)) throw badRequest('Unknown staff title.');
+  if (title && !core.canAssignTitle(auth.token, title)) throw new HttpsError('permission-denied', 'You can only grant titles with permissions you already have.');
+
+  const losesFounder = target.title === 'founder' && target.active && (nextTitle !== 'founder' || !nextActive);
+  if (losesFounder) {
+    const founders = await db.collection('staff').where('title', '==', 'founder').where('active', '==', true).count().get();
+    if (founders.data().count <= 1) throw new HttpsError('failed-precondition', 'Leta must keep at least one active founder.');
+  }
+
+  await admin.auth().setCustomUserClaims(uid, nextActive ? staffClaims(core, nextTitle) : { role: 'staff_inactive' });
+  await admin.auth().revokeRefreshTokens(uid);
+  await ref.update({ title: nextTitle, active: nextActive, updatedAt: FieldValue.serverTimestamp(), updatedBy: auth.uid });
+  await audit(db, { actorId: auth.uid, actorTitle: actor.title, action: 'staff.update', target: uid, details: { from: { title: target.title, active: target.active }, to: { title: nextTitle, active: nextActive } } });
+  return { uid, title: nextTitle, active: nextActive };
+}
+
+/* ------------------------------------------------------------------ */
+/* Billing (Stripe Checkout + Billing portal + webhook)                */
+/* ------------------------------------------------------------------ */
+
+function portalPathFor(plan) {
+  return plan.audience === 'technician' ? '/app/tech/' : '/app/client/';
+}
+
+async function ensureStripeCustomer(ctx, auth) {
+  const { db, stripe } = ctx;
+  const ref = db.doc(`entitlements/${auth.uid}`);
+  const snap = await ref.get();
+  if (snap.exists && snap.data().stripeCustomerId) return snap.data().stripeCustomerId;
+  const customer = await stripe.customers.create({ email: auth.token.email || undefined, metadata: { uid: auth.uid } });
+  await ref.set({ stripeCustomerId: customer.id, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  return customer.id;
+}
+
+async function createCheckoutSession(ctx, request) {
+  const { db, core, stripe } = ctx;
+  const auth = requireAuth(request);
+  const { planId, jobId } = request.data || {};
+  if (!core.CHECKOUT_PLAN_IDS.includes(planId)) throw badRequest('Unknown plan.');
+  const plan = core.PLANS[planId];
+  const price = process.env[plan.stripePriceEnv];
+  if (!stripe || !price) throw new HttpsError('failed-precondition', 'Payments are coming soon — this plan is not available yet.');
+
+  const metadata = { uid: auth.uid, planId };
+  if (planId === 'client_boost') {
+    if (!validDocId(jobId)) throw badRequest('Choose the job to boost.');
+    const job = (await db.doc(`jobs/${jobId}`).get()).data();
+    if (!job || job.clientId !== auth.uid) throw new HttpsError('permission-denied', 'You can only boost your own jobs.');
+    if (!['open', 'pending_review'].includes(job.status)) throw new HttpsError('failed-precondition', 'Only live or in-review jobs can be boosted.');
+    metadata.jobId = jobId;
+  }
+
+  const customer = await ensureStripeCustomer(ctx, auth);
+  const base = `${SITE_URL()}${portalPathFor(plan)}`;
+  const session = await stripe.checkout.sessions.create({
+    mode: plan.mode,
+    customer,
+    client_reference_id: auth.uid,
+    line_items: [{ price, quantity: 1 }],
+    allow_promotion_codes: true,
+    metadata,
+    ...(plan.mode === 'subscription' ? { subscription_data: { metadata } } : { payment_intent_data: { metadata } }),
+    success_url: `${base}?checkout=success&plan=${encodeURIComponent(planId)}#billing`,
+    cancel_url: `${base}?checkout=cancelled#billing`,
+  });
+  return { url: session.url };
+}
+
+async function createBillingPortalSession(ctx, request) {
+  const { db, stripe } = ctx;
+  const auth = requireAuth(request);
+  if (!stripe) throw new HttpsError('failed-precondition', 'Billing is not configured yet.');
+  const ent = await getEntitlements(db, auth.uid);
+  if (!ent?.stripeCustomerId) throw new HttpsError('failed-precondition', 'You have no billing history yet.');
+  const role = auth.token.role === 'field_tech' ? '/app/tech/' : '/app/client/';
+  const session = await stripe.billingPortal.sessions.create({ customer: ent.stripeCustomerId, return_url: `${SITE_URL()}${role}#billing` });
+  return { url: session.url };
+}
+
+async function applySubscription(ctx, subscription) {
+  const { db, core } = ctx;
+  const uid = subscription.metadata?.uid;
+  const planId = subscription.metadata?.planId;
+  const plan = core.PLANS[planId];
+  if (!uid || !plan?.grants) return false;
+  const ref = db.doc(`entitlements/${uid}`);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const existing = snap.exists ? snap.data() : {};
+    const subscriptions = {
+      ...(existing.subscriptions || {}),
+      [subscription.id]: {
+        plan: plan.grants,
+        planId,
+        status: subscription.status,
+        currentPeriodEnd: logic.subscriptionPeriodEnd(subscription),
+        cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
+      },
+    };
+    const next = logic.computeEntitlements(existing, subscriptions);
+    tx.set(ref, {
+      ...next,
+      stripeCustomerId: existing.stripeCustomerId || (typeof subscription.customer === 'string' ? subscription.customer : null),
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+  });
+  return true;
+}
+
+async function applyOneOffPurchase(ctx, session) {
+  const { db, core } = ctx;
+  const { uid, planId, jobId } = session.metadata || {};
+  const plan = core.PLANS[planId];
+  if (!uid || !plan || session.payment_status !== 'paid') return false;
+  const entRef = db.doc(`entitlements/${uid}`);
+
+  if (planId === 'client_boost' && jobId) {
+    const until = new Date(Date.now() + (plan.boostDays || 14) * 864e5).toISOString();
+    const jobRef = db.doc(`jobs/${jobId}`);
+    await db.runTransaction(async (tx) => {
+      const [jobSnap, entSnap] = await Promise.all([tx.get(jobRef), tx.get(entRef)]);
+      if (jobSnap.exists && jobSnap.data().clientId === uid) {
+        tx.update(jobRef, { featured: true, featuredUntil: until, updatedAt: FieldValue.serverTimestamp() });
+      }
+      const addOns = (entSnap.exists ? entSnap.data().addOns || [] : []).concat({ plan: 'boost', until, jobId, sessionId: session.id });
+      tx.set(entRef, { addOns, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    });
+    return true;
+  }
+
+  if (planId === 'verified_badge') {
+    const batch = db.batch();
+    batch.set(entRef, { verifiedReview: { status: 'paid', paidAt: new Date().toISOString(), sessionId: session.id }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    batch.set(db.doc(`users/${uid}`), { vetting: { status: 'requested', requestedAt: new Date().toISOString(), source: 'verified_badge' } }, { merge: true });
+    await batch.commit();
+    await notify(db, uid, { type: 'verified.requested', title: 'Leta Verified review started', body: 'Our team will review your profile and documents within 3 business days.', url: '/app/tech/#profile' });
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Idempotent Stripe event processing. Returns a short string describing what happened.
+ */
+async function handleStripeEvent(ctx, event) {
+  const marker = ctx.db.doc(`stripe_events/${event.id}`);
+  if ((await marker.get()).exists) return 'duplicate';
+  // Mark only after success so Stripe's retries re-run failed events. Handlers are idempotent.
+  const result = await processStripeEvent(ctx, event);
+  await marker.set({ type: event.type, result, processedAt: FieldValue.serverTimestamp() });
+  return result;
+}
+
+async function processStripeEvent(ctx, event) {
+  const { db, stripe } = ctx;
+  const object = event.data.object;
+  switch (event.type) {
+    case 'checkout.session.completed':
+    case 'checkout.session.async_payment_succeeded': {
+      if (object.mode === 'subscription' && object.subscription) {
+        const sub = await stripe.subscriptions.retrieve(typeof object.subscription === 'string' ? object.subscription : object.subscription.id);
+        if (!sub.metadata?.uid && object.metadata?.uid) sub.metadata = { ...sub.metadata, ...object.metadata };
+        return (await applySubscription(ctx, sub)) ? 'subscription' : 'ignored';
+      }
+      return (await applyOneOffPurchase(ctx, object)) ? 'purchase' : 'ignored';
+    }
+    case 'customer.subscription.created':
+    case 'customer.subscription.updated':
+    case 'customer.subscription.deleted':
+      return (await applySubscription(ctx, object)) ? 'subscription' : 'ignored';
+    case 'payment_intent.succeeded': {
+      const ticketId = object.metadata?.ticketId;
+      if (ticketId && validDocId(ticketId)) {
+        await db.doc(`tickets/${ticketId}`).update({
+          'payment.status': 'paid',
+          'payment.paidAt': FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+        return 'ticket-paid';
+      }
+      return 'ignored';
+    }
+    default:
+      return 'ignored';
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Claims sync & housekeeping                                          */
+/* ------------------------------------------------------------------ */
+
+const APP_ROLES = ['customer', 'field_tech', 'remote_tech', 'partner_dispatcher'];
+
+/** Desired custom claims for a user doc, or null to leave claims untouched (staff). */
+function claimsForUserDoc(uid, data, currentClaims = {}) {
+  if (currentClaims.role === 'staff' || currentClaims.role === 'staff_inactive' || data?.role === 'staff') return null;
+  if (!APP_ROLES.includes(data?.role)) return {};
+  return { role: data.role, tenantId: data.role === 'partner_dispatcher' ? `partner_${uid}` : null };
+}
+
+async function syncUserRoleClaims(ctx, event) {
+  const { admin } = ctx;
+  const after = event.data?.after;
+  if (!after?.exists) return 'deleted';
+  const before = event.data?.before;
+  const data = after.data();
+  if (before?.exists && before.data().role === data.role) return 'unchanged';
+  const uid = event.params.userId;
+  const user = await admin.auth().getUser(uid);
+  const desired = claimsForUserDoc(uid, data, user.customClaims || {});
+  if (desired === null) return 'staff';
+  const current = user.customClaims || {};
+  if (current.role === desired.role && (current.tenantId ?? null) === (desired.tenantId ?? null)) return 'same';
+  await admin.auth().setCustomUserClaims(uid, desired);
+  return desired.role || 'cleared';
+}
+
+async function housekeeping(ctx) {
+  const { db } = ctx;
+  const nowIso = new Date().toISOString();
+  let unfeatured = 0;
+  let expired = 0;
+  // Range filters only match string values, so jobs without an expiry are never touched.
+  // 2 × 200 updates stays under the 500-writes-per-batch limit; the next daily run picks up the rest.
+  const featured = await db.collection('jobs').where('featured', '==', true).where('featuredUntil', '<', nowIso).limit(200).get();
+  const expiring = await db.collection('jobs').where('status', '==', 'open').where('expiresAt', '<', nowIso).limit(200).get();
+  const batch = db.batch();
+  featured.forEach((d) => { batch.update(d.ref, { featured: false, updatedAt: FieldValue.serverTimestamp() }); unfeatured += 1; });
+  expiring.forEach((d) => { batch.update(d.ref, { status: 'closed', closedReason: 'expired', updatedAt: FieldValue.serverTimestamp() }); expired += 1; });
+  if (unfeatured || expired) await batch.commit();
+  return { unfeatured, expired };
+}
+
+module.exports = {
+  applyToJob,
+  claimsForUserDoc,
+  clientJobAction,
+  clientSaveJobs,
+  createBillingPortalSession,
+  createCheckoutSession,
+  handleStripeEvent,
+  housekeeping,
+  requireStaff,
+  staffInvite,
+  staffModerateJob,
+  staffPublishJob,
+  staffUpdate,
+  syncUserRoleClaims,
+  updateApplication,
+};

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE rss [ <!ENTITY xxe SYSTEM "file:///etc/passwd"> ]>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>City of Example &#8211; Bids &amp; RFPs</title>
+    <link>https://example.gov/bids</link>
+    <!-- a comment with <tags> inside -->
+    <item>
+      <title><![CDATA[RFP 2026-14: Structured Cabling & Wi-Fi Upgrade]]></title>
+      <link>https://example.gov/bids/2026-14</link>
+      <guid isPermaLink="false">bid-2026-14</guid>
+      <description>&lt;p&gt;Install Cat6 drops &amp;amp; access points in 3 buildings.&lt;/p&gt; &xxe;</description>
+      <content:encoded><![CDATA[<p>Install <b>Cat6</b> drops & 40 access points. Lynchburg, VA 24504.</p>]]></content:encoded>
+      <pubDate>Tue, 01 Dec 2026 15:00:00 GMT</pubDate>
+      <category>Technology</category>
+    </item>
+    <item>
+      <title>IFB 2026-15: Janitorial Services</title>
+      <link>https://example.gov/bids/2026-15</link>
+      <pubDate>Wed, 02 Dec 2026 15:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>No link item</title>
+    </item>
+  </channel>
+</rss>
