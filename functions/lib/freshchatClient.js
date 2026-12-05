@@ -1,4 +1,4 @@
-const fetch = require('node-fetch');
+// Uses the global fetch built into Node 22 (no node-fetch dependency).
 
 const FRESHCHAT_DOMAIN = process.env.FRESHCHAT_DOMAIN || 'letatechnologiesllc-dbd67cf77f0d94417823659.freshchat.com';
 const FRESHCHAT_API_URL = `https://${FRESHCHAT_DOMAIN}/v2`;
