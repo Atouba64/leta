@@ -37,7 +37,20 @@ export {
   updateProfile,
   GoogleAuthProvider,
   signInWithPopup,
+  // delete-account.html: re-authenticate right before deleteMyAccount; emulator-only test mode.
+  reauthenticateWithCredential,
+  EmailAuthProvider,
+  connectAuthEmulator,
+  getAuth,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+
+// delete-account.html reads FunctionsError code/details and runs a separate emulator app locally.
+export { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+export {
+  connectFunctionsEmulator,
+  getFunctions,
+  httpsCallable,
+} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js';
 
 export {
   collection,

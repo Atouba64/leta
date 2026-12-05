@@ -2,13 +2,27 @@
  * Saved-search alerts — runs after ingest, best effort, only for jobs CREATED in this run.
  *
  *   1. collection-group query  alerts  where active == true      (reads = #active alerts)
- *      users/{uid}/alerts/{alertId}: { active, name, query: { q, skills[], kinds[], … }, email?: bool }
+ *      users/{uid}/alerts/{alertId}: { active, name, query: { q, skills[], kinds[], … },
+ *                                      channel: 'in_app'|'email', createdAt }
  *   2. matchJob(job, alert.query) from packages/core/src/filters.js
- *   3. batchGet entitlements/{uid} (plan == 'pro' gets alerts) and users/{uid} (email)
- *   4. write users/{uid}/notifications/{runId}-{alertId}   (one digest per alert per run)
- *      and update the alert's lastNotifiedAt / lastMatchCount
- *   5. if RESEND_API_KEY is set: one digest email per user per run via the Resend API
- *      (Idempotency-Key = runId-uid, so a retried run never double-sends)
+ *   3. batchGet entitlements/{uid} for users with a match, and gate with core activePlans/limitFor:
+ *      - every plan, free included, gets in-app alerts for its first limitFor(ent, 'savedSearches')
+ *        active searches (free 1, Pro / Bid Desk 25), OLDEST first (createdAt asc, missing =
+ *        oldest, then doc id). Matching searches beyond the quota are skipped (result.overQuota).
+ *        past_due / expired plans get nothing beyond free: activePlans already ignores them.
+ *      - at most MAX_NOTIFICATIONS_PER_USER_PER_RUN notifications per user per run and
+ *        config.alerts.maxNotificationsPerRun overall (result.capped).
+ *   4. write users/{uid}/notifications/{runId}-{alertId} (one digest per alert per run):
+ *      { type: 'job_alert', category: 'job_alerts', title, body, jobId, url (web path),
+ *        route (app path), alertId, alertName, count, jobIds, jobs, read: false,
+ *        createdAt: Date → Firestore timestamp (same type as the Cloud Functions' notify()), runId }
+ *      and set the alert's lastNotifiedAt (Date) / lastMatchCount. Push is sent by the
+ *      onNotificationCreated Cloud Function when the notification doc is created.
+ *   5. email digest (Resend) only for alerts with channel 'email' whose owner's activePlans
+ *      include 'pro' or 'bid_desk', and only if RESEND_API_KEY is set. Sent to the Firebase Auth
+ *      email (./auth-emails.js), never users/{uid}.email; if that lookup fails no email is sent.
+ *      One digest per user per run (Idempotency-Key = runId-uid, so a retried run never
+ *      double-sends).
  *
  * Firebase "Trigger Email" (a Firebase Extension) is deliberately NOT used: Extensions shut
  * down on 2027-03-31 (docs/research/infrastructure-costs-2026-12.md §3.4).
@@ -16,11 +30,16 @@
  * Index note: the collection-group equality query needs a COLLECTION_GROUP single-field
  * index on alerts.active (firestore.indexes.json → fieldOverrides).
  */
-import { escapeHtml, formatLocation, formatPay, isListable, matchJob } from '../core.js';
+import { activePlans, escapeHtml, formatLocation, formatPay, isListable, limitFor, matchJob } from '../core.js';
 import { fetchText } from '../util/http.js';
+import { defaultAuthEmailLookup } from './auth-emails.js';
 
 export const RESEND_URL = 'https://api.resend.com/emails';
 const MAX_JOBS_PER_DIGEST = 10;
+/** Notifications one user can get from a single ingest run (oldest saved searches first). */
+export const MAX_NOTIFICATIONS_PER_USER_PER_RUN = 5;
+/** Plans whose alerts may also go out as an email digest (channel 'email'). */
+export const EMAIL_DIGEST_PLANS = ['pro', 'bid_desk'];
 
 function uidFromAlertPath(path) {
   // users/{uid}/alerts/{alertId}
@@ -86,88 +105,121 @@ export async function sendResendEmail({ apiKey, from, to, subject, text, html, i
   }
 }
 
+/** createdAt of an alert doc → epoch ms for "oldest first"; missing or unparseable = 0 (oldest). */
+function createdMillis(value) {
+  if (value instanceof Date) return Number.isFinite(value.getTime()) ? value.getTime() : 0;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+  if (typeof value === 'string') {
+    const t = Date.parse(value);
+    return Number.isFinite(t) ? t : 0;
+  }
+  return 0;
+}
+
+const oldestFirst = (a, b) => a.createdMs - b.createdMs || (a.alertId < b.alertId ? -1 : a.alertId > b.alertId ? 1 : 0);
+
+/** App route for a job_alert notification (validated by the app's isAllowedAppPath). */
+export function alertRoute({ count, jobId, alertId }) {
+  return count === 1 && jobId ? `/jobs/${encodeURIComponent(jobId)}` : `/jobs?alert=${encodeURIComponent(alertId)}`;
+}
+
 /**
  * @param {object} opts
  * @param {import('../firestore/client.js').FirestoreClient} opts.fs
  * @param {object[]} opts.newJobs   jobs created in this run
  * @param {string} opts.runId
  * @param {object} opts.config      loadConfig().alerts + publicSiteUrl
+ * @param {(uids: string[]) => Promise<Map<string, string>>} [opts.lookupAuthEmails]
+ *        uid → Firebase Auth email (enabled accounts only); default: Identity Toolkit via fs
  */
-export async function processAlerts({ fs, newJobs, runId, config, log, now = () => new Date(), fetchImpl = globalThis.fetch, match = matchJob }) {
+export async function processAlerts({ fs, newJobs, runId, config, log, now = () => new Date(), fetchImpl = globalThis.fetch, match = matchJob, lookupAuthEmails = null }) {
   const a = config.alerts;
   if (!a.enabled) return { skipped: 'disabled' };
-  const listable = newJobs.filter((j) => isListable(j, now()));
+  const at = now();
+  const listable = newJobs.filter((j) => isListable(j, at));
   if (!listable.length) return { skipped: 'no_listable_jobs' };
 
   const alertDocs = await fs.runQuery({ collectionId: 'alerts', allDescendants: true, where: [['active', '==', true]], maxDocs: a.maxAlertDocs });
-  const byUid = new Map(); // uid → [{ alertId, path, name, matches[] }]
+  // Every active search of a user counts toward the quota (matched or not), so rank them all.
+  const byUid = new Map(); // uid → [{ alertId, path, name, email, createdMs, matches[] }]
   for (const doc of alertDocs) {
     const uid = uidFromAlertPath(doc.path);
     if (!uid) continue;
     const query = doc.data.query && typeof doc.data.query === 'object' ? doc.data.query : doc.data;
-    let matches;
+    let matches = [];
     try {
       matches = listable.filter((j) => match(j, query));
     } catch (err) {
       log.warn('alert query failed to evaluate', { alertPath: doc.path, error: err.message });
-      continue;
     }
-    if (!matches.length) continue;
     if (!byUid.has(uid)) byUid.set(uid, []);
     // data-model.md: channel 'in_app' (default) | 'email'. In-app notifications are always written.
-    byUid.get(uid).push({ alertId: doc.id, path: doc.path, name: String(doc.data.name || 'Saved search').slice(0, 80), email: doc.data.channel === 'email', matches });
+    byUid.get(uid).push({
+      alertId: doc.id,
+      path: doc.path,
+      name: String(doc.data.name || 'Saved search').slice(0, 80),
+      email: doc.data.channel === 'email',
+      createdMs: createdMillis(doc.data.createdAt),
+      matches,
+    });
   }
-  const result = { alertsScanned: alertDocs.length, usersMatched: byUid.size, notifications: 0, emails: 0, notPro: 0, capped: 0 };
-  if (!byUid.size) return result;
+  const uids = [...byUid.keys()].filter((uid) => byUid.get(uid).some((al) => al.matches.length));
+  const result = { alertsScanned: alertDocs.length, usersMatched: uids.length, notifications: 0, overQuota: 0, capped: 0, emails: 0, emailsCapped: 0 };
+  if (!uids.length) return result;
 
-  const uids = [...byUid.keys()];
-  const [ents, users] = await Promise.all([
-    fs.batchGet(uids.map((u) => `entitlements/${u}`)),
-    fs.batchGet(uids.map((u) => `users/${u}`), { mask: ['email', 'displayName'] }),
-  ]);
-
-  const nowIso = now().toISOString();
+  const ents = await fs.batchGet(uids.map((u) => `entitlements/${u}`));
   const siteUrl = config.publicSiteUrl;
   const manageUrl = a.manageUrl || `${siteUrl}/app/tech/#alerts`;
   const writes = [];
-  const emails = [];
+  const digests = []; // [{ uid, digest }] — email candidates, in user order
   for (const uid of uids) {
-    if (ents.get(`entitlements/${uid}`)?.data?.plan !== 'pro') {
-      result.notPro += 1;
-      continue;
-    }
+    const ent = ents.get(`entitlements/${uid}`)?.data || null;
+    const quota = limitFor(ent, 'savedSearches');
+    const emailPlan = activePlans(ent).some((p) => EMAIL_DIGEST_PLANS.includes(p));
+    const ranked = byUid.get(uid).sort(oldestFirst);
     const digest = [];
-    for (const al of byUid.get(uid)) {
-      if (result.notifications >= a.maxNotificationsPerRun) {
+    let sentToUser = 0;
+    ranked.forEach((al, rank) => {
+      if (!al.matches.length) return;
+      if (rank >= quota) {
+        result.overQuota += 1;
+        return;
+      }
+      if (sentToUser >= MAX_NOTIFICATIONS_PER_USER_PER_RUN || result.notifications >= a.maxNotificationsPerRun) {
         result.capped += 1;
-        continue;
+        return;
       }
       const cards = al.matches.slice(0, MAX_JOBS_PER_DIGEST).map((j) => jobCard(j, siteUrl));
       const n = al.matches.length;
       const first = al.matches[0];
-      // Shape per docs/platform/data-model.md ({ type, title, body, jobId?, url?, read, createdAt })
-      // plus alert-specific extras. `url` is site-relative (the portal only follows local links).
+      const jobId = n === 1 ? first.id : null;
+      // Shape per docs/platform/data-model.md ({ type, category, title, body, jobId?, url?, route?,
+      // read, createdAt }) plus alert-specific extras. `url` is site-relative (the web portal only
+      // follows local links); `route` is the app path. createdAt is a Date so it is stored as a
+      // Firestore timestamp, like every notification the Cloud Functions write.
       writes.push(fs.setWrite(`users/${uid}/notifications/${runId}-${al.alertId}`, {
         type: 'job_alert',
+        category: 'job_alerts',
         title: n === 1 ? `New job for “${al.name}”` : `${n} new jobs for “${al.name}”`,
         body: al.matches.slice(0, 3).map((j) => j.title).join(' · ').slice(0, 300),
-        jobId: n === 1 ? first.id : null,
+        jobId,
         url: n === 1 ? `/jobs.html#job=${encodeURIComponent(first.id)}` : '/jobs.html',
+        route: alertRoute({ count: n, jobId, alertId: al.alertId }),
         alertId: al.alertId,
         alertName: al.name,
         count: n,
         jobIds: al.matches.slice(0, 50).map((j) => j.id),
         jobs: cards,
         read: false,
-        createdAt: nowIso,
+        createdAt: at,
         runId,
       }));
-      writes.push(fs.setWrite(al.path, { lastNotifiedAt: nowIso, lastMatchCount: al.matches.length }, { merge: true }));
+      writes.push(fs.setWrite(al.path, { lastNotifiedAt: at, lastMatchCount: n }, { merge: true }));
       result.notifications += 1;
-      if (al.email) digest.push({ name: al.name, jobs: cards, more: Math.max(0, al.matches.length - cards.length) });
-    }
-    const to = users.get(`users/${uid}`)?.data?.email;
-    if (digest.length && to && a.resendApiKey) emails.push({ uid, to, digest });
+      sentToUser += 1;
+      if (al.email && emailPlan) digest.push({ name: al.name, jobs: cards, more: Math.max(0, n - cards.length) });
+    });
+    if (digest.length) digests.push({ uid, digest });
   }
 
   if (writes.length) {
@@ -175,16 +227,35 @@ export async function processAlerts({ fs, newJobs, runId, config, log, now = () 
     if (errors.length) log.warn('some alert notifications failed to write', { error: errors[0].message });
   }
 
-  for (const e of emails.slice(0, a.maxEmailsPerRun)) {
+  if (!a.resendApiKey) {
+    result.email = 'disabled (RESEND_API_KEY not set)';
+    return result;
+  }
+  if (!digests.length) return result;
+  const batch = digests.slice(0, a.maxEmailsPerRun);
+  result.emailsCapped = digests.length - batch.length;
+  let emailsByUid;
+  try {
+    emailsByUid = await (lookupAuthEmails || defaultAuthEmailLookup(fs))(batch.map((d) => d.uid));
+  } catch (err) {
+    // Fail closed: never fall back to users/{uid}.email (owner-editable).
+    log.warn('alert emails skipped: Firebase Auth email lookup failed', { error: err.message });
+    result.email = 'auth lookup failed';
+    return result;
+  }
+  for (const d of batch) {
+    const to = emailsByUid.get(d.uid);
+    if (!to) {
+      result.noAuthEmail = (result.noAuthEmail || 0) + 1;
+      continue;
+    }
     try {
-      const { subject, text, html } = renderDigestEmail({ alerts: e.digest, siteUrl, manageUrl });
-      await sendResendEmail({ apiKey: a.resendApiKey, from: a.emailFrom, to: e.to, subject, text, html, idempotencyKey: `${runId}-${e.uid}`, fetchImpl });
+      const { subject, text, html } = renderDigestEmail({ alerts: d.digest, siteUrl, manageUrl });
+      await sendResendEmail({ apiKey: a.resendApiKey, from: a.emailFrom, to, subject, text, html, idempotencyKey: `${runId}-${d.uid}`, fetchImpl });
       result.emails += 1;
     } catch (err) {
       log.warn('alert email failed', { error: err.message });
     }
   }
-  if (emails.length > a.maxEmailsPerRun) result.capped += emails.length - a.maxEmailsPerRun;
-  if (!a.resendApiKey) result.email = 'disabled (RESEND_API_KEY not set)';
   return result;
 }

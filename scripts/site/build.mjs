@@ -3,7 +3,8 @@
  * Leta static-site build (zero dependencies).
  *
  *   node scripts/site/build.mjs          # sync partials + vendor core into website/
- *   node scripts/site/build.mjs --check  # CI: fail if any page's header/footer drifted from the partials
+ *   node scripts/site/build.mjs --check  # CI: fail if any page's header/footer drifted from the partials,
+ *                                        # or an app-legal page drifted from its source
  *
  * 1. Partials: every HTML page under website/ may contain marker pairs
  *      <!-- @partial:header --> ... <!-- @end:header -->
@@ -19,11 +20,16 @@
  *    precaches (e.g. /offline.html, which embeds the header/footer partials), so returning visitors
  *    never get stale cached CSS/JS or a stale offline page after a release. Local builds leave sw.js
  *    untouched.
+ *
+ * 4. App-legal pages: website/app-legal/{privacy,terms,help}.html — nav-free copies of the legal pages
+ *    for the mobile apps — are regenerated after the partials sync (scripts/site/build-app-legal.mjs);
+ *    --check fails if they drifted from website/privacy.html / terms.html or the help template.
  */
 import { readFile, writeFile, readdir, mkdir, rm, cp, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { buildAppLegal } from './build-app-legal.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const websiteDir = path.join(root, 'website');
@@ -161,14 +167,19 @@ async function stampServiceWorker() {
 }
 
 const { drifted, updated, scanned } = await syncPartials();
+// After the partials sync, so the app-legal copies are generated from up-to-date canonical pages.
+const appLegal = await buildAppLegal({ check: checkOnly });
 if (checkOnly) {
   if (drifted.length) {
     console.error('Header/footer drift detected — run `npm run site:build` and commit:\n  ' + drifted.join('\n  '));
-    process.exit(1);
   }
-  console.log(`partials: ${scanned} pages scanned, all in sync`);
+  if (appLegal.drifted.length) {
+    console.error('App-legal pages drifted from their sources — run `npm run site:build` and commit:\n  ' + appLegal.drifted.join('\n  '));
+  }
+  if (drifted.length || appLegal.drifted.length) process.exit(1);
+  console.log(`partials: ${scanned} pages scanned, all in sync · app-legal: ${appLegal.pages.length} pages in sync`);
 } else {
   await vendorCore();
   const swVersion = stampSw ? await stampServiceWorker() : null;
-  console.log(`partials: ${scanned} pages scanned, ${updated} updated · core vendored → website/assets/js/core/` + (swVersion ? ` · sw.js VERSION=${swVersion}` : ''));
+  console.log(`partials: ${scanned} pages scanned, ${updated} updated · app-legal: ${appLegal.written} of ${appLegal.pages.length} written · core vendored → website/assets/js/core/` + (swVersion ? ` · sw.js VERSION=${swVersion}` : ''));
 }

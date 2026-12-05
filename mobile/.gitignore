@@ -1,0 +1,24 @@
+# Leta mobile (see also the repo-root .gitignore)
+node_modules/
+.expo/
+dist/
+dist-android/
+android/
+ios/
+coverage/
+e2e/screenshots/
+e2e/.logs/
+.metro-health-check*
+*.tsbuildinfo
+
+# Secrets: real Firebase configs and signing material live outside the repo (~/.leta-secrets, CI secrets)
+google-services.json
+GoogleService-Info.plist
+*.jks
+*.keystore
+*.p8
+*.p12
+*.pem
+*.mobileprovision
+.env*
+upload.properties

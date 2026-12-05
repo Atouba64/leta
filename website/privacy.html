@@ -120,7 +120,7 @@
           </nav>
           <h1 class="page-hero__title">Privacy Policy</h1>
           <p class="lede">What we collect, why we collect it, who helps us process it, and the choices you have.</p>
-          <p class="text-sm text-muted">Last updated: December 4, 2026</p>
+          <p class="text-sm text-muted">Last updated: December 5, 2026</p>
           <div class="callout callout--warning" role="note">
             <svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-alert" /></svg>
             <div class="callout__body">
@@ -143,10 +143,12 @@
               <li><a href="#collect">What we collect</a></li>
               <li><a href="#use">How we use it</a></li>
               <li><a href="#tickets">Pasted tickets</a></li>
+              <li><a href="#mobile">Leta mobile app</a></li>
               <li><a href="#sharing">When we share it</a></li>
               <li><a href="#providers">Service providers</a></li>
               <li><a href="#cookies">Cookies &amp; local storage</a></li>
               <li><a href="#retention">Retention</a></li>
+              <li><a href="#deletion">Deleting your account</a></li>
               <li><a href="#rights">Your rights</a></li>
               <li><a href="#security">Security</a></li>
               <li><a href="#children">Children</a></li>
@@ -163,7 +165,11 @@
               <li>We collect what we need to run a marketplace, an aggregated job feed and managed dispatch, and nothing we don't.</li>
               <li><strong>We don't sell your personal information</strong> and we don't use it for third-party advertising.</li>
               <li>Work orders you paste into the calculator are used for the calculation and are never published.</li>
-              <li>You can access, correct, export or delete your data by emailing us.</li>
+              <li>
+                You can delete your account yourself in the Leta app or at
+                <a href="/delete-account.html">leta.repair/delete-account.html</a>, and access, correct or export your data by emailing us.
+              </li>
+              <li>The Leta mobile app uses push notification tokens and crash reports; it doesn't use your location, camera or advertising ID.</li>
             </ul>
 
             <h2 id="collect">What we collect</h2>
@@ -182,7 +188,8 @@
             <h3>Information collected automatically</h3>
             <ul>
               <li>Basic technical data: IP address, browser and device type, pages requested, timestamps and error logs.</li>
-              <li>Search and filter choices in the feed, used to show relevant results and, if you opt in, to send alerts.</li>
+              <li>Search and filter choices in the feed, used to show relevant results and, if you save a search, to send job alerts.</li>
+              <li>In the Leta mobile app: push notification tokens, device details and crash reports (see <a href="#mobile">Leta mobile app</a>).</li>
             </ul>
             <h3>Information from public sources</h3>
             <p>
@@ -197,6 +204,11 @@
               <li>To verify technicians and keep the marketplace safe (fraud prevention, abuse reports, security).</li>
               <li>To process payments and subscriptions, and to keep required business and tax records.</li>
               <li>To send service messages (receipts, account notices) and, if you opt in, job alerts or product updates. You can opt out of non-essential email at any time.</li>
+              <li>
+                <strong>Job alerts</strong>: saved searches on every plan, including Free (within your plan's saved-search limit), get in-app
+                and push alerts when new matches are found (checked several times a day). Email digests are sent only for Pro and Bid Desk
+                saved searches set to email.
+              </li>
               <li>To answer support requests and improve the Services using aggregated, de-identified usage information.</li>
               <li>To comply with the law and enforce our <a href="/terms.html">Terms</a>.</li>
             </ul>
@@ -210,9 +222,49 @@
               share, such as end-customer personal data.
             </p>
 
+            <h2 id="mobile">Leta mobile app</h2>
+            <p>The Leta app uses the same account and data as the website. It also handles the following:</p>
+            <ul>
+              <li>
+                <strong>Push notifications and device identifiers</strong>: when you allow notifications, we store your device's Firebase
+                Cloud Messaging registration token, an app-generated device ID, the app version and build, OS version, device model,
+                language and time zone with your account, so we can deliver the notifications you choose. You pick which kinds you get
+                (applications, your jobs, job alerts, account and support) in the app's notification settings. A device's record is removed
+                when you sign out of the app or delete your account, and expires after 270 days without use.
+              </li>
+              <li>
+                <strong>Crash reports</strong>: production builds send crash reports to Firebase Crashlytics: stack traces, device and OS
+                details, an installation identifier and your Leta user ID, never your email or anything you typed. Crash reporting is on by
+                default; you can turn it off in the app's Settings.
+              </li>
+              <li>
+                <strong>App integrity</strong>: Firebase App Check with Google Play Integrity (and Apple App Attest on iOS later) checks that
+                requests come from a genuine copy of the Leta app. It relies on integrity verdicts about the app and device, not on your
+                personal content.
+              </li>
+              <li>
+                <strong>What the app doesn't use</strong>: no location (you type your state and ZIP), no camera or photo library in this
+                version, no advertising ID, and no analytics or advertising SDKs.
+              </li>
+              <li>
+                <strong>On your device</strong>: the app keeps a cache of the job feed and your synced data so it works offline, and keeps its
+                device ID in the device's secure storage. Without an account, saved jobs, tracker entries and Launchpad progress stay on your
+                device. Signing out removes your account data from the app's cache the next time the app starts.
+              </li>
+              <li>
+                <strong>Account deletion</strong>: delete your account in the app (Account → Delete account) or on the web at
+                <a href="/delete-account.html">leta.repair/delete-account.html</a>. See <a href="#deletion">Deleting your account</a>.
+              </li>
+            </ul>
+
             <h2 id="sharing">When we share information</h2>
             <ul>
-              <li><strong>Between marketplace users</strong>: when you apply to a job, the client who posted it sees your application and the profile details attached to it (name, skills, home state, verification status and whether you have Leta Pro); when you post a job, technicians see the job details you publish.</li>
+              <li><strong>Between marketplace users</strong>: when you apply to a job, the client who posted it sees your application and the profile details attached to it (name, skills, city and state, certifications, verification status and whether you have Leta Pro); when you post a job, technicians see the job details you publish.</li>
+              <li>
+                <strong>After a hire</strong>: when a client hires a technician through Leta, each side gets the other's contact details so
+                they can arrange the work: the technician's name, account email and phone number (if it's on their profile), and the
+                client's company or display name, account email and phone number (if it's on their profile).
+              </li>
               <li><strong>Managed-dispatch tickets</strong>: the client sees the assigned technician's name and the information needed to complete the visit, and the assigned technician sees the site and contact details for that ticket. Other technicians can't open it.</li>
               <li><strong>Service providers</strong> who process data for us under contract (listed below).</li>
               <li><strong>Legal reasons</strong>: to comply with law or valid legal process, or to protect rights, safety and property.</li>
@@ -222,8 +274,12 @@
 
             <h2 id="providers">Service providers we use</h2>
             <ul>
-              <li><strong>Google Firebase and Google Cloud</strong>: authentication, database, file storage and server functions for the web app and the AI assistant backend.</li>
+              <li><strong>Google Firebase and Google Cloud</strong>: authentication, database, file storage and server functions for the website, the web app and the Leta mobile app, and the AI assistant backend.</li>
+              <li><strong>Firebase Cloud Messaging</strong> (Google): delivers push notifications to the Leta app.</li>
+              <li><strong>Firebase Crashlytics</strong> (Google): crash reports from the Leta app.</li>
+              <li><strong>Firebase App Check and Google Play Integrity</strong> (Google): check that requests come from a genuine Leta app.</li>
               <li><strong>Stripe</strong>: payment processing, subscriptions and invoices.</li>
+              <li><strong>Resend</strong>: sends job-alert emails.</li>
               <li><strong>Netlify</strong>: website hosting and delivery, and processing of website forms such as the contact form.</li>
               <li><strong>Live chat providers</strong> used on the site, such as <strong>Tawk.to</strong> and <strong>Freshchat</strong>: when you open live chat, your messages and basic device data are handled by that provider.</li>
               <li><strong>Leta AI assistant</strong>: questions you type into "Ask Leta" are sent to our server and an AI model provider to generate an answer. Don't share sensitive personal data in chat.</li>
@@ -246,19 +302,77 @@
 
             <h2 id="retention">How long we keep data</h2>
             <ul>
-              <li>Account and profile data: while your account is open, then deleted or de-identified within 90 days of closure, unless we must keep it longer.</li>
+              <li>
+                Account and profile data: while your account is open. If you delete your account yourself it is deleted immediately (see
+                <a href="#deletion">Deleting your account</a>); otherwise it is deleted or de-identified within 90 days of closure, unless it is
+                listed below or we must keep it longer by law.
+              </li>
               <li>Verification documents: only as long as needed to complete and support the review, then deleted.</li>
               <li>Payment and tax records: as long as required by law (generally up to 7 years).</li>
               <li>Contact form and chat messages: up to 24 months, unless part of an ongoing account or legal matter.</li>
+              <li>Push notification device records: removed when you sign out of the app or delete your account; they expire after 270 days without use.</li>
               <li>Server logs: up to 12 months. Backups roll off on a fixed schedule.</li>
             </ul>
+            <h3 id="retention-after-deletion">Kept after you delete your account</h3>
+            <p class="text-sm text-muted">These periods are Leta's current defaults, pending legal review.</p>
+            <ul>
+              <li>
+                <strong>Billing records</strong> (your plan, Stripe customer ID and subscription IDs) and a record that the account was
+                deleted: 7 years, for tax, accounting and payment disputes. Stripe keeps the customer record, marked as deleted, for the same
+                reason.
+              </li>
+              <li>
+                <strong>Applications on which you were hired</strong>: kept for the client's records, anonymised as "Former Leta technician",
+                with skills, city, certifications, note, rate, availability and contact details removed. If a client deletes their account,
+                technicians' applications to their jobs stay in the technicians' history without the client's contact details.
+              </li>
+              <li><strong>Billing and compliance support tickets</strong>: 2 years, with your email address removed.</li>
+              <li><strong>Fraud-prevention flags</strong> on the account: 2 years.</li>
+              <li>
+                <strong>Completed or cancelled on-demand service tickets</strong>: up to 7 years for financial records, with the description,
+                notes, access notes, point of contact and review removed and the address reduced to city, state and ZIP; photos and
+                signatures attached to those tickets are kept with them.
+              </li>
+              <li><strong>Security audit records and payment-event records</strong> that contain only your user ID (not your name or email): up to 7 years.</li>
+              <li><strong>Server logs</strong>: up to 12 months; backups roll off on a fixed schedule.</li>
+            </ul>
+
+            <h2 id="deletion">Deleting your account</h2>
+            <p>
+              You can delete your Leta account yourself at any time: in the Leta app (Account → Delete account) or on the web at
+              <a href="/delete-account.html">leta.repair/delete-account.html</a>. You confirm with your password. If you can't sign in, email
+              support@leta.repair from your account's email address and we'll delete it for you.
+            </p>
+            <p>When you delete your account, we immediately delete:</p>
+            <ol>
+              <li>Your sign-in (email and password login).</li>
+              <li>
+                Your profile and everything stored in your account: saved jobs, tracker entries and notes, Launchpad progress and notes,
+                saved searches and job alerts, notifications, and registered devices (push notification tokens).
+              </li>
+              <li>Files you uploaded to your account (for example a profile photo or verification documents).</li>
+              <li>Your plan record. Active subscriptions are cancelled immediately, without a prorated refund.</li>
+              <li>Job posts: drafts, posts in review and rejected posts are deleted; open posts are closed; your name is removed from all your job posts.</li>
+              <li>Your job applications, except applications on which you were hired; your contact details are removed from applications.</li>
+              <li>Your support tickets and their messages, except billing and compliance tickets.</li>
+              <li>Your Leta technician-network application form and mailing-list entry for the account email.</li>
+              <li>Leta staff notes about your account, except fraud-prevention flags.</li>
+              <li>
+                On-demand service (older Leta app): open service requests are cancelled, pending job offers are declined, live sessions are
+                ended and their call-connection data is deleted.
+              </li>
+            </ol>
+            <p>
+              What we keep, and for how long, is listed under <a href="#retention-after-deletion">Kept after you delete your account</a>. A
+              second clean-up pass runs within about 24 hours to remove anything a device that was still signed in wrote after the deletion.
+            </p>
 
             <h2 id="rights">Your rights and choices</h2>
             <p>Wherever you live, you can ask us to:</p>
             <ul>
               <li>confirm whether we process your personal data and give you access to it;</li>
               <li>correct inaccurate data;</li>
-              <li>delete your data;</li>
+              <li>delete your data (you can also <a href="/delete-account.html">delete your account yourself</a>);</li>
               <li>give you a portable copy of data you provided;</li>
               <li>stop marketing email (use the unsubscribe link or contact us).</li>
             </ul>
@@ -269,8 +383,9 @@
               law requires and, if we deny the appeal, tell you how to contact the Virginia Attorney General.
             </p>
             <p>
-              To make a request, email us from the address on your account. We may need to verify your identity before acting. We won't
-              discriminate against you for exercising your rights.
+              You can delete your account yourself in the Leta app or at <a href="/delete-account.html">leta.repair/delete-account.html</a>
+              (see <a href="#deletion">Deleting your account</a>). For any other request, email us from the address on your account. We may
+              need to verify your identity before acting. We won't discriminate against you for exercising your rights.
             </p>
 
             <h2 id="security">Security</h2>

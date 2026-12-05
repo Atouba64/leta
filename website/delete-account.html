@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- @partial:head -->
+    <script>(function(){var d=document.documentElement;d.classList.add("js");try{var t=localStorage.getItem("leta-theme");if(t==="light"||t==="dark")d.setAttribute("data-theme",t)}catch(e){}})();</script>
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&family=IBM+Plex+Mono:wght@500;600&display=swap" />
+    <link rel="stylesheet" href="/assets/css/leta.css" />
+    <meta property="og:site_name" content="Leta" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- @end:head -->
+    <title>Delete your Leta account</title>
+    <meta
+      name="description"
+      content="How to delete your Leta account in the app or on this page, what Leta Technologies LLC deletes, and what is kept and for how long."
+    />
+    <link rel="canonical" href="https://leta.repair/delete-account.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Delete your Leta account" />
+    <meta property="og:description" content="Delete your Leta account in the app or on the web, and see exactly what is deleted and what is kept." />
+    <meta property="og:url" content="https://leta.repair/delete-account.html" />
+    <!--
+      Deletion contract: functions deleteMyAccount({ confirm: 'DELETE', source: 'web', reason? }) → { status, deletedAt, retained[] }.
+      Retention wording must match website/privacy.html #retention-after-deletion and #deletion.
+      Defaults pending legal review: every retention period below, and the email fallback (we confirm by email within 30 days).
+    -->
+  </head>
+  <body class="site" data-page="delete-account">
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <span class="brand" aria-label="Leta">
+          <span class="brand__mark" aria-hidden="true"></span>
+          <span class="brand__word" aria-hidden="true">Leta<span class="brand__dot">.</span></span>
+        </span>
+      </div>
+    </header>
+
+    <main id="main">
+      <header class="page-hero">
+        <div class="container container--narrow page-hero__inner">
+          <h1 class="page-hero__title">Delete your Leta account</h1>
+          <p class="lede">
+            This page explains how to delete your account for <strong>Leta</strong>, the app and website made by
+            <strong>Leta Technologies LLC</strong>, and exactly what we delete and what we keep.
+          </p>
+        </div>
+      </header>
+
+      <div class="container container--narrow section section--flush-top">
+        <div class="prose">
+          <h2 id="in-app">Delete it in the Leta app</h2>
+          <ol>
+            <li>Open the Leta app and sign in.</li>
+            <li>Go to <strong>Account</strong> → <strong>Delete account</strong>.</li>
+            <li>Type <strong>DELETE</strong> and enter your password to confirm.</li>
+          </ol>
+          <p>Your account is deleted right away and you're signed out.</p>
+
+          <h2 id="on-web">Delete it on this page</h2>
+          <p>Sign in with the email and password you use for Leta, then confirm. Deletion is permanent and can't be undone.</p>
+        </div>
+
+        <noscript>
+          <div class="callout callout--info" role="note">
+            <div class="callout__body">
+              <p>Turn on JavaScript to delete your account on this page, or use the app, or email us (see below).</p>
+            </div>
+          </div>
+        </noscript>
+
+        <div class="card card--pad-lg stack" data-delete-app hidden>
+          <div class="callout callout--danger" data-error role="alert" tabindex="-1" hidden></div>
+
+          <div class="stack" data-step="form">
+            <div class="callout callout--accent" data-signed-in hidden>
+              <div class="callout__body stack stack--sm">
+                <p class="mb-0">Signed in as <strong data-signed-in-email></strong>.</p>
+                <p class="mb-0"><button type="button" class="btn btn--secondary btn--sm" data-switch-account>Use another account</button></p>
+              </div>
+            </div>
+
+            <form class="stack" data-delete-form novalidate>
+              <div class="field">
+                <label class="field__label" for="email">Email</label>
+                <input class="input" id="email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required />
+              </div>
+
+              <div class="field">
+                <div class="cluster cluster--between">
+                  <label class="field__label" for="password">Password</label>
+                  <button type="button" class="btn btn--link text-sm" data-reset-password>Forgot password?</button>
+                </div>
+                <input class="input" id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="password-help" />
+                <p class="field__help" id="password-help">We ask for your password again to confirm it's you.</p>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="confirm">Type DELETE to confirm</label>
+                <input class="input" id="confirm" name="confirm" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="confirm-help" />
+                <p class="field__help" id="confirm-help">In capital letters.</p>
+              </div>
+
+              <div class="field">
+                <label class="field__label" for="reason">Why are you leaving? <span class="field__optional">(optional)</span></label>
+                <textarea class="textarea" id="reason" name="reason" rows="3" maxlength="500"></textarea>
+              </div>
+
+              <button type="submit" class="btn btn--danger btn--block" data-submit disabled>Delete my account permanently</button>
+            </form>
+          </div>
+
+          <div class="stack" data-step="done" hidden>
+            <div class="callout callout--success" role="status">
+              <div class="callout__body">
+                <p class="callout__title">Your Leta account was deleted</p>
+                <p class="mb-0" data-deleted-at></p>
+              </div>
+            </div>
+            <div class="stack stack--sm" data-retained-wrap hidden>
+              <p class="fw-600 mb-0">What we kept</p>
+              <ul data-retained></ul>
+            </div>
+            <p class="mb-0">You've been signed out. Thank you for using Leta.</p>
+          </div>
+
+          <p class="text-muted mb-0" data-status role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="prose">
+          <h2 id="by-email">Can't sign in, or no longer have the app?</h2>
+          <p>
+            Email <a href="mailto:support@leta.repair?subject=Delete%20my%20account">support@leta.repair</a> from the email address on
+            your Leta account with the subject "Delete my account". We'll delete the account and confirm by email.
+          </p>
+
+          <h2 id="deleted">What we delete</h2>
+          <p>When you delete your account, we immediately delete:</p>
+          <ol>
+            <li>Your sign-in (email and password login).</li>
+            <li>
+              Your profile and everything stored in your account: saved jobs, tracker entries and notes, Launchpad progress and notes, saved
+              searches and job alerts, notifications, and registered devices (push notification tokens).
+            </li>
+            <li>Files you uploaded to your account (for example a profile photo or verification documents).</li>
+            <li>Your plan record. Active subscriptions are cancelled immediately, without a prorated refund.</li>
+            <li>Job posts: drafts, posts in review and rejected posts are deleted; open posts are closed; your name is removed from all your job posts.</li>
+            <li>Your job applications, except applications on which you were hired; your contact details are removed from applications.</li>
+            <li>Your support tickets and their messages, except billing and compliance tickets.</li>
+            <li>Your Leta technician-network application form and mailing-list entry for the account email.</li>
+            <li>Leta staff notes about your account, except fraud-prevention flags.</li>
+            <li>
+              On-demand service (older Leta app): open service requests are cancelled, pending job offers are declined, live sessions are
+              ended and their call-connection data is deleted.
+            </li>
+          </ol>
+
+          <h2 id="kept">What we keep, and for how long</h2>
+          <ul>
+            <li>
+              <strong>Billing records</strong> (your plan, Stripe customer ID and subscription IDs) and a record that the account was deleted:
+              7 years, for tax, accounting and payment disputes. Stripe keeps the customer record, marked as deleted, for the same reason.
+            </li>
+            <li>
+              <strong>Applications on which you were hired</strong>: kept for the client's records, anonymised as "Former Leta technician",
+              with skills, city, certifications, note, rate, availability and contact details removed. If a client deletes their account,
+              technicians' applications to their jobs stay in the technicians' history without the client's contact details.
+            </li>
+            <li><strong>Billing and compliance support tickets</strong>: 2 years, with your email address removed.</li>
+            <li><strong>Fraud-prevention flags</strong> on the account: 2 years.</li>
+            <li>
+              <strong>Completed or cancelled on-demand service tickets</strong>: up to 7 years for financial records, with the description,
+              notes, access notes, point of contact and review removed and the address reduced to city, state and ZIP; photos and signatures
+              attached to those tickets are kept with them.
+            </li>
+            <li><strong>Security audit records and payment-event records</strong> that contain only your user ID (not your name or email): up to 7 years.</li>
+            <li><strong>Server logs</strong>: up to 12 months; backups roll off on a fixed schedule.</li>
+          </ul>
+
+          <h2 id="when">When it happens</h2>
+          <p>
+            Deletion starts as soon as you confirm, and you're signed out on every device. A second clean-up pass runs within about 24 hours
+            to remove anything a device that was still signed in wrote after the deletion. Server logs roll off within 12 months, and backups
+            roll off on a fixed schedule.
+          </p>
+          <p class="text-sm text-muted">
+            These retention periods are Leta's current defaults, pending legal review. They match our
+            <a href="/app-legal/privacy.html#retention">Privacy Policy</a>.
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <nav class="cluster cluster--lg" aria-label="Legal" style="padding-block: 1.5rem 0">
+          <a href="/app-legal/privacy.html">Privacy Policy</a>
+          <a href="/app-legal/terms.html">Terms of Service</a>
+          <a href="/app-legal/help.html">Help</a>
+        </nav>
+        <div class="site-footer__bottom" style="border-top: 0">
+          <p>&copy; 2026 Leta Technologies LLC &middot; Lynchburg, Virginia</p>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module">
+      // Account deletion on the web. Calls the deleteMyAccount callable (functions/) after re-authenticating.
+      const $ = (sel) => document.querySelector(sel);
+      const root = $('[data-delete-app]');
+      const errorBox = $('[data-error]');
+      const statusEl = $('[data-status]');
+      const form = $('[data-delete-form]');
+      const submit = $('[data-submit]');
+      const emailInput = $('#email');
+      const passwordInput = $('#password');
+      const confirmInput = $('#confirm');
+      const reasonInput = $('#reason');
+      const signedInBox = $('[data-signed-in]');
+      const SUPPORT = 'support@leta.repair';
+
+      let busy = false;
+      let done = false;
+
+      function setStatus(text) {
+        statusEl.textContent = text || '';
+      }
+      function showError(text) {
+        errorBox.textContent = text;
+        errorBox.hidden = !text;
+        if (text) errorBox.focus();
+      }
+      function updateSubmit() {
+        submit.disabled = busy || confirmInput.value.trim() !== 'DELETE';
+      }
+      function setBusy(on) {
+        busy = on;
+        for (const el of form.querySelectorAll('input, textarea, button')) {
+          if (el !== submit) el.disabled = on;
+        }
+        $('[data-switch-account]').disabled = on;
+        root.setAttribute('aria-busy', on ? 'true' : 'false');
+        updateSubmit();
+      }
+
+      let fb;
+      try {
+        fb = await import('/assets/js/firebase.js');
+      } catch (err) {
+        root.hidden = false;
+        form.hidden = true;
+        showError(`We couldn't load sign-in on this page. Delete your account in the Leta app, or email ${SUPPORT} from your account's email address.`);
+        throw err;
+      }
+
+      // Local end-to-end tests only: a separate demo app wired to the Firebase emulators. Production never
+      // takes this path (it needs localhost plus ?emulator=1).
+      const params = new URLSearchParams(location.search);
+      const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      const port = (value, fallback) => (/^\d{2,5}$/.test(value || '') ? Number(value) : fallback);
+      let auth = fb.auth;
+      let functions = fb.functions;
+      if (isLocal && params.get('emulator') === '1') {
+        const app = fb.initializeApp({ apiKey: 'demo-key', projectId: params.get('project') || 'demo-leta', authDomain: 'localhost' }, 'emulator');
+        auth = fb.getAuth(app);
+        functions = fb.getFunctions(app, 'us-east1');
+        fb.connectAuthEmulator(auth, `http://127.0.0.1:${port(params.get('authPort'), 9099)}`, { disableWarnings: true });
+        fb.connectFunctionsEmulator(functions, '127.0.0.1', port(params.get('fnPort'), 5001));
+      }
+      const deleteMyAccount = fb.httpsCallable(functions, 'deleteMyAccount', { timeout: 300000 });
+
+      function authMessage(err) {
+        switch (err?.code) {
+          case 'auth/invalid-credential':
+          case 'auth/invalid-login-credentials':
+          case 'auth/wrong-password':
+          case 'auth/user-not-found':
+          case 'auth/invalid-email':
+            return "That email and password don't match a Leta account. Check them and try again, or reset your password.";
+          case 'auth/user-mismatch':
+            return 'That password belongs to a different account. Use "Use another account" to switch.';
+          case 'auth/too-many-requests':
+            return 'Too many attempts. Wait a few minutes and try again, or reset your password.';
+          case 'auth/network-request-failed':
+            return "We couldn't reach Leta. Check your connection and try again.";
+          case 'auth/user-disabled':
+            return `This account is disabled. If you already asked to delete it, the deletion finishes automatically. Otherwise email ${SUPPORT}.`;
+          default:
+            return `Something went wrong while checking your password. Try again, or email ${SUPPORT}.`;
+        }
+      }
+
+      /** @returns {{ message: string, signOut?: boolean, retryPassword?: boolean }} */
+      function deleteError(err) {
+        const code = String(err?.code || '').replace(/^functions\//, '');
+        const details = err?.details && typeof err.details === 'object' ? err.details : {};
+        if (code === 'failed-precondition' && details.reason === 'requires-recent-login') {
+          return { message: 'For your security, enter your password again and retry.', retryPassword: true };
+        }
+        if (code === 'failed-precondition' && details.reason === 'active-work') {
+          const ids = Array.isArray(details.ticketIds) ? details.ticketIds.map(String).join(', ') : '';
+          return { message: `You have on-demand service work in progress${ids ? ` (ticket ${ids})` : ''}. Finish or cancel that work first, or email ${SUPPORT}.` };
+        }
+        switch (code) {
+          case 'permission-denied':
+            return { message: err.message || `This account can't be deleted here. Email ${SUPPORT}.` };
+          case 'unauthenticated':
+            return { message: 'Your session ended. Sign in again to continue.', signOut: true };
+          case 'invalid-argument':
+            return { message: err.message || 'Check the form and try again.' };
+          case 'internal':
+            return { message: `Your sign-in has been disabled and the deletion will finish automatically. If you still see your data after 24 hours, email ${SUPPORT}.`, signOut: true };
+          case 'unavailable':
+          case 'deadline-exceeded':
+            return { message: `We couldn't confirm the deletion. Check your connection and try again. If it keeps failing, email ${SUPPORT}.` };
+          default:
+            return { message: `Something went wrong. Try again, or email ${SUPPORT}.` };
+        }
+      }
+
+      function showSignedIn(user) {
+        if (done) return;
+        if (user && user.email) {
+          $('[data-signed-in-email]').textContent = user.email;
+          signedInBox.hidden = false;
+          emailInput.value = user.email;
+          emailInput.readOnly = true;
+        } else {
+          signedInBox.hidden = true;
+          emailInput.readOnly = false;
+        }
+      }
+
+      function showDone(result) {
+        done = true;
+        $('[data-step="form"]').hidden = true;
+        $('[data-step="done"]').hidden = false;
+        const at = new Date(result?.deletedAt || Date.now());
+        $('[data-deleted-at]').textContent = `Deleted on ${Number.isNaN(at.getTime()) ? new Date().toLocaleString() : at.toLocaleString()}.`;
+        const list = $('[data-retained]');
+        list.replaceChildren();
+        for (const line of Array.isArray(result?.retained) ? result.retained : []) {
+          const li = document.createElement('li');
+          li.textContent = String(line);
+          list.append(li);
+        }
+        $('[data-retained-wrap]').hidden = !list.children.length;
+        setStatus('');
+      }
+
+      fb.onAuthStateChanged(auth, showSignedIn);
+
+      $('[data-switch-account]').addEventListener('click', async () => {
+        showError('');
+        try {
+          await fb.signOut(auth);
+        } catch {
+          /* already signed out */
+        }
+        emailInput.value = '';
+        passwordInput.value = '';
+        emailInput.focus();
+      });
+
+      $('[data-reset-password]').addEventListener('click', async () => {
+        showError('');
+        const email = emailInput.value.trim();
+        if (!email) {
+          showError('Enter your email address first, then choose "Forgot password?".');
+          emailInput.focus();
+          return;
+        }
+        try {
+          await fb.sendPasswordResetEmail(auth, email);
+        } catch (err) {
+          if (err?.code === 'auth/network-request-failed' || err?.code === 'auth/too-many-requests') {
+            showError(authMessage(err));
+            return;
+          }
+          // Other errors (e.g. no such user) get the same answer, so the page never reveals who has an account.
+        }
+        setStatus(`If ${email} has a Leta account, we've emailed it a link to reset the password.`);
+      });
+
+      confirmInput.addEventListener('input', updateSubmit);
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (busy) return;
+        showError('');
+        const email = emailInput.value.trim();
+        const password = passwordInput.value;
+        const reason = reasonInput.value.trim().slice(0, 500);
+        if (!email || !password) {
+          showError('Enter the email and password for your Leta account.');
+          (email ? passwordInput : emailInput).focus();
+          return;
+        }
+        if (confirmInput.value.trim() !== 'DELETE') {
+          showError('Type DELETE (in capital letters) to confirm.');
+          confirmInput.focus();
+          return;
+        }
+
+        setBusy(true);
+        try {
+          setStatus('Checking your password…');
+          const current = auth.currentUser;
+          try {
+            if (current && (current.email || '').toLowerCase() === email.toLowerCase()) {
+              await fb.reauthenticateWithCredential(current, fb.EmailAuthProvider.credential(current.email, password));
+            } else {
+              if (current) await fb.signOut(auth);
+              await fb.signInWithEmailAndPassword(auth, email, password);
+            }
+          } catch (err) {
+            showError(authMessage(err));
+            passwordInput.value = '';
+            setStatus('');
+            return;
+          }
+
+          setStatus('Deleting your account… This can take up to a minute. Keep this page open.');
+          try {
+            const { data } = await deleteMyAccount({ confirm: 'DELETE', source: 'web', ...(reason ? { reason } : {}) });
+            showDone(data);
+          } catch (err) {
+            const { message, signOut, retryPassword } = deleteError(err);
+            showError(message);
+            setStatus('');
+            if (retryPassword) {
+              passwordInput.value = '';
+            }
+            if (signOut) {
+              try {
+                await fb.signOut(auth);
+              } catch {
+                /* ignore */
+              }
+            }
+            return;
+          }
+
+          try {
+            await fb.signOut(auth);
+          } catch {
+            /* the account no longer exists; nothing to sign out of on the server */
+          }
+        } finally {
+          setBusy(false);
+          if (!done && !passwordInput.value) passwordInput.focus();
+        }
+      });
+
+      root.hidden = false;
+    </script>
+  </body>
+</html>
