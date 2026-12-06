@@ -1,5 +1,1 @@
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
-
-export default function TicketidPlaceholder() {
-  return <PlaceholderScreen title="Support request" />;
-}
+export { SupportDetailScreen as default } from '@/features/account/public';

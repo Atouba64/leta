@@ -14,6 +14,7 @@ export default function JobsLayout() {
       <Stack.Screen name="[id]/index" options={{ title: 'Job' }} />
       <Stack.Screen name="[id]/apply" options={{ title: 'Apply' }} />
       <Stack.Screen name="[id]/guided" options={{ title: 'Guided apply' }} />
+      <Stack.Screen name="[id]/negotiate" options={{ title: 'Negotiate rate' }} />
       <Stack.Screen name="saved-searches/index" options={{ title: 'Saved searches' }} />
       <Stack.Screen name="saved-searches/[alertId]" options={{ title: 'Saved search' }} />
     </Stack>

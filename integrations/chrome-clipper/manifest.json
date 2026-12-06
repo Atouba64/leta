@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Leta Work-Order Clipper",
+  "version": "1.0.0",
+  "description": "Legally clip work orders from your open browser tab or email, redact POC contact info, set your Leta dispatch payout margin, and publish to Leta Staff Console.",
+  "permissions": ["activeTab", "scripting", "clipboardWrite"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Clip to Leta Dispatch"
+  }
+}

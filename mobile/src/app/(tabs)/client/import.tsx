@@ -1,5 +1,1 @@
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
-
-export default function ImportPlaceholder() {
-  return <PlaceholderScreen title="Import" />;
-}
+export { ClientImportScreen as default } from '@/features/client/public';

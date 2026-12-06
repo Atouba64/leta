@@ -1,5 +1,1 @@
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
-
-export default function GuidedPlaceholder() {
-  return <PlaceholderScreen title="Guided apply" />;
-}
+export { JobGuidedApplyScreen as default } from '@/features/jobs/public';

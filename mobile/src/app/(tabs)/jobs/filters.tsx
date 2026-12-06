@@ -1,5 +1,1 @@
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
-
-export default function FiltersPlaceholder() {
-  return <PlaceholderScreen title="Filters" />;
-}
+export { JobFiltersScreen as default } from '@/features/jobs/public';

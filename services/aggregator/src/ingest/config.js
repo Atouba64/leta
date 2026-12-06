@@ -100,6 +100,32 @@ export function resolveSourceConfig(source, remoteDoc, env, connector = null) {
         companies: asList(pick(remote.companies, asList(env[reg.companiesEnv || 'LEVER_COMPANIES']), reg.companies, [])),
       });
       break;
+    case 'ashby':
+      Object.assign(cfg, {
+        boardsEnv: reg.boardsEnv || 'ASHBY_BOARDS',
+        boards: asList(pick(remote.boards, asList(env[reg.boardsEnv || 'ASHBY_BOARDS']), reg.boards, [])),
+      });
+      break;
+    case 'smartrecruiters':
+      Object.assign(cfg, {
+        companiesEnv: reg.companiesEnv || 'SMARTRECRUITERS_COMPANIES',
+        companies: asList(pick(remote.companies, asList(env[reg.companiesEnv || 'SMARTRECRUITERS_COMPANIES']), reg.companies, [])),
+        country: pick(remote.country, env.SMARTRECRUITERS_COUNTRY, reg.country, 'us'),
+        maxPages: Number(pick(remote.maxPages, envNum(env, 'SMARTRECRUITERS_MAX_PAGES'), reg.maxPages, 5)),
+      });
+      break;
+    case 'dc_ocp':
+      Object.assign(cfg, {
+        feedUrl: pick(remote.feedUrl, env.DC_OCP_FEED_URL, reg.feedUrl),
+        maxPages: Number(pick(remote.maxPages, envNum(env, 'DC_OCP_MAX_PAGES'), reg.maxPages, 10)),
+      });
+      break;
+    case 'montgomery_md':
+      Object.assign(cfg, {
+        feedUrl: pick(remote.feedUrl, env.MONTGOMERY_MD_FEED_URL, reg.feedUrl),
+        maxPages: Number(pick(remote.maxPages, envNum(env, 'MONTGOMERY_MD_MAX_PAGES'), reg.maxPages, 5)),
+      });
+      break;
     case 'adzuna':
       Object.assign(cfg, {
         appIdEnv: reg.appIdEnv || 'ADZUNA_APP_ID',

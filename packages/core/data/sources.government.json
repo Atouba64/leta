@@ -233,6 +233,84 @@
     ]
   },
   {
+    "id": "south-carolina-scbo",
+    "name": "South Carolina Business Opportunities (SCBO)",
+    "category": "state_procurement",
+    "region": "SC",
+    "homepage": "https://scbo.sc.gov/",
+    "signupUrl": null,
+    "searchUrl": "https://scbo.sc.gov/online-edition",
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "SCBO publishes daily public state/local solicitations on the SCBO Online Edition with no documented public JSON/RSS API.",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Review daily SCBO Online Edition notices", "detail": "Check South Carolina Business Opportunities daily for state agency, university, and local IT/cabling/equipment solicitations.", "url": "https://scbo.sc.gov/online-edition" },
+        { "title": "Follow each notice's procurement portal instructions", "detail": "Each SCBO listing identifies the issuing agency and submission system (SCEIS or local buyer portal).", "url": "https://scbo.sc.gov/" }
+      ],
+      "requirements": ["Business Tax ID (FEIN or SSN)", "Compliance with issuing SC agency instructions"],
+      "fees": null,
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "Primary South Carolina public solicitation bulletin covering IT, low-voltage cabling, security, and AV opportunities.",
+    "lastVerified": "2026-12-05",
+    "sources": [
+      "https://scbo.sc.gov/",
+      "https://scbo.sc.gov/online-edition"
+    ]
+  },
+  {
+    "id": "north-carolina-evp",
+    "name": "North Carolina electronic Vendor Portal (eVP) Solicitations",
+    "category": "state_procurement",
+    "region": "NC",
+    "homepage": "https://evp.nc.gov/",
+    "signupUrl": null,
+    "searchUrl": "https://evp.nc.gov/solicitations/",
+    "searchUrlTemplate": null,
+    "access": {
+      "listingsVisibility": "public",
+      "officialApi": "none",
+      "apiDocsUrl": null,
+      "feed": "none",
+      "feedUrl": null,
+      "tosAutomatedAccess": "unclear",
+      "tosUrl": null,
+      "tosNotes": "Publicly browsable JavaScript solicitations portal with no documented open JSON API or feed.",
+      "integrationMode": "deep_link"
+    },
+    "applyFlow": "external_only",
+    "onboarding": {
+      "audience": "business",
+      "steps": [
+        { "title": "Browse open North Carolina eVP solicitations", "detail": "Search public state, UNC system, and NC local solicitations on the eVP portal.", "url": "https://evp.nc.gov/solicitations/" },
+        { "title": "Register as a vendor in eVP before bidding", "detail": "Create your North Carolina eVP vendor profile using your FEIN/W-9 before submitting bids.", "url": "https://evp.nc.gov/" }
+      ],
+      "requirements": ["FEIN / W-9", "North Carolina eVP vendor account"],
+      "fees": null,
+      "paymentTerms": null,
+      "typicalApprovalTime": null
+    },
+    "fitForLeta": "Primary North Carolina public solicitation portal covering Raleigh, Charlotte, Durham, and statewide field IT / cabling RFPs.",
+    "lastVerified": "2026-12-05",
+    "sources": [
+      "https://evp.nc.gov/",
+      "https://evp.nc.gov/solicitations/"
+    ]
+  },
+  {
     "id": "virginia-eva",
     "name": "eVA - Virginia's eProcurement Marketplace (incl. Virginia Business Opportunities / VBO)",
     "category": "state_procurement",

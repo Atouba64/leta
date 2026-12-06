@@ -1,3 +1,4 @@
+import * as SystemUI from 'expo-system-ui';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, useColorScheme } from 'react-native';
 
@@ -87,6 +88,10 @@ export function ThemeProvider({ children, scheme: forced }: { children: ReactNod
   const scheme: Scheme = forced ?? (pref === 'system' ? (system === 'dark' ? 'dark' : 'light') : pref);
   const theme = useMemo(() => buildTheme(scheme, reduceMotion), [scheme, reduceMotion]);
   const prefValue = useMemo<PrefValue>(() => [pref, setPref], [pref, setPref]);
+
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync?.(theme.colors.bg)?.catch(() => undefined);
+  }, [theme.colors.bg]);
 
   return (
     <PrefContext.Provider value={prefValue}>

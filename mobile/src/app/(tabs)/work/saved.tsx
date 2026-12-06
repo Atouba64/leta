@@ -1,5 +1,1 @@
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
-
-export default function SavedPlaceholder() {
-  return <PlaceholderScreen title="Saved jobs" />;
-}
+export { SavedJobsScreen as default } from '@/features/work/public';

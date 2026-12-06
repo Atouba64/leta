@@ -60,3 +60,7 @@ mobile/e2e/.logs/
 *.p8
 *.p12
 upload.properties
+
+# Local 1099 bootstrap pipeline outputs & scheduler logs
+.leta/
+reports/

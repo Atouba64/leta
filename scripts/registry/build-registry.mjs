@@ -25,6 +25,8 @@ const ALIASES = {
   'sam-gov-opportunities-api': 'sam-gov',
   'greenhouse-job-board-api': 'ats-greenhouse',
   'lever-postings-api': 'ats-lever',
+  'ashby-posting-api': 'ats-ashby',
+  'smartrecruiters-posting-api': 'ats-smartrecruiters',
   'adzuna-api': 'adzuna',
 };
 

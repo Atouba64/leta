@@ -1,5 +1,1 @@
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
-
-export default function ClientPlaceholder() {
-  return <PlaceholderScreen title="My jobs" />;
-}
+export { ClientJobsScreen as default } from '@/features/client/public';

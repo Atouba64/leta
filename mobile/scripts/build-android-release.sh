@@ -37,40 +37,31 @@ export GOOGLE_SERVICES_JSON="$GS"
 # when it embeds the app config and bundles the JS).
 export APP_VARIANT=production EXPO_PUBLIC_FIREBASE_TARGET=production NODE_ENV=production
 
-prop() { # prop <file> <key> — value of key=value (first match), without echoing it anywhere
-  sed -n "s/^[[:space:]]*$2[[:space:]]*=[[:space:]]*//p" "$1" | head -1 | tr -d '\r'
-}
-
+# Bash can't export variable names containing dots, so a small Node launcher reads the signing values and runs
+# Gradle with ORG_GRADLE_PROJECT_android.injected.signing.* in its environment (never in argv, never printed).
+SIGN_MODE=none
 if [ "${ALLOW_DEBUG_SIGNING:-}" = "1" ]; then
   echo "WARNING: ALLOW_DEBUG_SIGNING=1 — output is debug-signed and can NOT be uploaded to Play." >&2
 else
   PROPS="${LETA_SIGNING_PROPERTIES:-$HOME/.leta-secrets/android/upload.properties}"
   if [ -f "$PROPS" ]; then
-    STORE_FILE="$(prop "$PROPS" storeFile)"
-    case "$STORE_FILE" in "~/"*) STORE_FILE="$HOME/${STORE_FILE#\~/}" ;; /*) ;; *) STORE_FILE="$(dirname "$PROPS")/$STORE_FILE" ;; esac
-    export "ORG_GRADLE_PROJECT_android.injected.signing.store.file=$STORE_FILE"
-    export "ORG_GRADLE_PROJECT_android.injected.signing.store.password=$(prop "$PROPS" storePassword)"
-    export "ORG_GRADLE_PROJECT_android.injected.signing.key.alias=$(prop "$PROPS" keyAlias)"
-    export "ORG_GRADLE_PROJECT_android.injected.signing.key.password=$(prop "$PROPS" keyPassword)"
+    SIGN_MODE=props
+    export LETA_SIGNING_PROPERTIES="$PROPS"
   elif [ -n "${ANDROID_UPLOAD_KEYSTORE:-}" ]; then
-    STORE_FILE="$ANDROID_UPLOAD_KEYSTORE"
-    export "ORG_GRADLE_PROJECT_android.injected.signing.store.file=$ANDROID_UPLOAD_KEYSTORE"
-    export "ORG_GRADLE_PROJECT_android.injected.signing.store.password=${ANDROID_UPLOAD_KEYSTORE_PASSWORD:?}"
-    export "ORG_GRADLE_PROJECT_android.injected.signing.key.alias=${ANDROID_UPLOAD_KEY_ALIAS:?}"
-    export "ORG_GRADLE_PROJECT_android.injected.signing.key.password=${ANDROID_UPLOAD_KEY_PASSWORD:?}"
+    SIGN_MODE=env
+    : "${ANDROID_UPLOAD_KEYSTORE_PASSWORD:?}" "${ANDROID_UPLOAD_KEY_ALIAS:?}" "${ANDROID_UPLOAD_KEY_PASSWORD:?}"
   else
     die "no upload key: set LETA_SIGNING_PROPERTIES (default ~/.leta-secrets/android/upload.properties), ANDROID_UPLOAD_*, or ALLOW_DEBUG_SIGNING=1"
   fi
-  [ -f "$STORE_FILE" ] || die "keystore not found (path from the signing properties)"
-  case "$STORE_FILE" in "$MOBILE_DIR"/*) die "the keystore must live outside the repo" ;; esac
 fi
+export LETA_SIGN_MODE=$SIGN_MODE LETA_MOBILE_DIR="$MOBILE_DIR"
 
 VERSION_CODE="$(node scripts/version.mjs print | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).versionCode))')"
 echo "Building repair.leta.app versionCode $VERSION_CODE"
 
 npx expo prebuild -p android --no-install --clean
 start=$(date +%s)
-(cd android && ./gradlew bundleRelease assembleRelease --console=plain)
+node "$MOBILE_DIR/scripts/run-gradle-signed.mjs" bundleRelease assembleRelease --console=plain
 echo "BUILD_SECONDS=$(( $(date +%s) - start ))"
 
 OUT="$MOBILE_DIR/dist-android/$VERSION_CODE"

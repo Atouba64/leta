@@ -17,6 +17,11 @@ export default function WorkLayout() {
         <Stack.Screen name="applications/index" options={{ title: 'Applications' }} />
         <Stack.Screen name="applications/[applicationId]" options={{ title: 'Application' }} />
         <Stack.Screen name="saved" options={{ title: 'Saved jobs' }} />
+        <Stack.Screen name="field/[itemId]" options={{ title: 'Field workspace' }} />
+        <Stack.Screen name="closeout/[itemId]" options={{ title: 'Closeout pack' }} />
+        <Stack.Screen name="invoices" options={{ title: 'Invoices & payouts' }} />
+        <Stack.Screen name="expenses" options={{ title: 'Mileage & 1099 tax' }} />
+        <Stack.Screen name="toolkit" options={{ title: 'Toolkit & readiness' }} />
       </Stack>
     </AuthGate>
   );

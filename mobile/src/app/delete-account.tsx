@@ -1,5 +1,1 @@
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
-
-export default function DeleteAccountPlaceholder() {
-  return <PlaceholderScreen title="Delete account" />;
-}
+export { DeleteAccountScreen as default } from '@/features/auth/public';

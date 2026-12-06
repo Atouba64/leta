@@ -682,3 +682,103 @@ describe('review regressions: filters and pricing', () => {
     assert.deepEqual(activePlans({ plan: 'free', addOns: [{ plan: 'pro', until: future, subscriptionId: 'sub_missing' }] }), []);
   });
 });
+
+import { adaptiveSearchJobs, explainSearchQuery, recommendedJobsForProfile, stateFromZip } from '../src/index.js';
+
+describe('adaptive search engine: zips, tools, objects, weird queries & typos', () => {
+  const vaCabling = createJob({
+    title: 'Low-Voltage Cat6 Technician',
+    summary: 'Pull Cat6 ethernet drops, terminate RJ45 jacks, mount 2 APs in warehouse.',
+    sourceId: 'leta',
+    kind: 'gig',
+    applyMode: 'leta',
+    status: 'open',
+    location: { city: 'Danville', state: 'VA', zip: '24541' },
+  });
+  const vaRoanokePos = createJob({
+    title: 'Replace 2 Verifone POS Terminals',
+    summary: 'Swap Toast pinpad and receipt printer at retail store.',
+    sourceId: 'leta',
+    kind: 'gig',
+    applyMode: 'leta',
+    status: 'open',
+    location: { city: 'Roanoke', state: 'VA', zip: '24011' },
+  });
+  const gaSmartHands = createJob({
+    title: 'Data Center Smart Hands Engineer',
+    summary: 'Rack and stack Cisco switch, install PDU and UPS battery backup in IDF closet.',
+    sourceId: 'workmarket',
+    externalUrl: 'https://example.com/wm/1',
+    kind: 'contract',
+    status: 'open',
+    location: { city: 'Atlanta', state: 'GA', zip: '30301' },
+  });
+  const remoteHelpdesk = createJob({
+    title: 'Remote M365 & Endpoint Support',
+    summary: 'Work from home supporting Microsoft Intune, SSO and firewall tickets.',
+    sourceId: 'ats-greenhouse',
+    externalUrl: 'https://example.com/gh/1',
+    workType: 'remote',
+    kind: 'job',
+    status: 'open',
+    location: { remote: true },
+  });
+  const all = [gaSmartHands, remoteHelpdesk, vaRoanokePos, vaCabling];
+
+  test('USPS ZIP prefix maps accurately and ZIP search ranks exact -> 3-digit region -> state', () => {
+    assert.equal(stateFromZip('24541'), 'VA');
+    assert.equal(stateFromZip('30301'), 'GA');
+    assert.equal(stateFromZip('90210'), 'CA');
+    assert.equal(stateFromZip('20147'), 'VA');
+    assert.equal(stateFromZip('10001'), 'NY');
+
+    assert.equal(matchJob(vaCabling, { q: '24541' }), true);
+    assert.equal(matchJob(gaSmartHands, { q: '24541' }), false);
+    const ranked = sortJobs([vaRoanokePos, vaCabling, gaSmartHands], 'relevance', '24541');
+    assert.equal(ranked[0].id, vaCabling.id);
+    assert.equal(matchJob(vaRoanokePos, { q: '24541' }), true, 'same state VA also matches when city is nearby');
+  });
+
+  test('tools, hardware objects, vendor names & 1099 slang match related skills', () => {
+    assert.equal(matchJob(vaCabling, { q: 'crimper' }), true);
+    assert.equal(matchJob(vaCabling, { q: 'punchdown fluke' }), true);
+    assert.equal(matchJob(vaCabling, { q: 'unifi' }), true);
+    assert.equal(matchJob(vaRoanokePos, { q: 'clover emv' }), true);
+    assert.equal(matchJob(gaSmartHands, { q: 'server rack console cable' }), true);
+    assert.equal(matchJob(remoteHelpdesk, { q: 'wfh azure' }), true);
+    assert.equal(matchJob(vaCabling, { q: '1099' }), true);
+  });
+
+  test('full state names (including two-word states like North Carolina) and typos (len >= 5) match', () => {
+    assert.equal(matchJob(vaCabling, { q: 'virginia' }), true);
+    assert.equal(matchJob(gaSmartHands, { q: 'georgia' }), true);
+    const ncJob = createJob({ title: 'Camera install', summary: 'CCTV NVR', sourceId: 'leta', status: 'open', location: { city: 'Charlotte', state: 'NC' } });
+    assert.equal(matchJob(ncJob, { q: 'north carolina' }), true);
+    assert.equal(matchJob(ncJob, { q: 'north carolina' }), true);
+    assert.equal(matchJob(vaCabling, { q: 'ethrnet cablng' }), true);
+    assert.equal(matchJob(vaRoanokePos, { q: 'verifne termnal' }), true);
+  });
+
+  test('weird conversational queries work cleanly and adaptiveSearchJobs never dead-ends on valid skill/tool queries', () => {
+    const weird = adaptiveSearchJobs(all, { q: 'I have a ladder and crimper near 24541' });
+    assert.ok(weird.jobs.length >= 1);
+    assert.equal(weird.jobs[0].id, vaCabling.id);
+
+    const broadened = adaptiveSearchJobs(all, { q: 'toast wyoming' });
+    assert.ok(broadened.jobs.length >= 1);
+    assert.equal(broadened.jobs[0].id, vaRoanokePos.id);
+    assert.notEqual(broadened.mode, 'exact');
+
+    const hint = explainSearchQuery('I need verifone work near 24541');
+    assert.ok(hint.skills.includes('pos'));
+    assert.ok(hint.zipStates.includes('VA'));
+  });
+
+  test('recommendedJobsForProfile ranks local + matching skill + Leta 1099 gigs first', () => {
+    const recs = recommendedJobsForProfile(all, { skills: ['pos', 'cabling'], state: 'VA', zip: '24541' });
+    assert.equal(recs[0].id, vaCabling.id);
+    assert.ok(recs.some((j) => j.id === vaRoanokePos.id));
+    assert.equal(recs.some((j) => j.id === gaSmartHands.id), false, 'excludes out-of-state onsite gig when home state is VA');
+    assert.ok(recs.some((j) => j.id === remoteHelpdesk.id), 'keeps remote option');
+  });
+});

@@ -270,6 +270,7 @@ export function SwitchRow({
   const { colors } = useTheme();
   return (
     <Pressable
+      testID={testID}
       onPress={() => !disabled && onValueChange(!value)}
       disabled={disabled}
       accessibilityRole="switch"
@@ -286,7 +287,6 @@ export function SwitchRow({
         ) : null}
       </View>
       <Switch
-        testID={testID}
         value={value}
         onValueChange={onValueChange}
         disabled={disabled}
@@ -348,7 +348,7 @@ export interface DateFieldProps {
 
 /** Date-only field. Values are local-noon based, so they never shift by timezone. */
 export function DateField({ label, value, onChange, minimumDate, clearable, testID }: DateFieldProps) {
-  const { colors, radius } = useTheme();
+  const { colors, radius, scheme } = useTheme();
   const [iosOpen, setIosOpen] = useState(false);
   const current = ymdToDate(value) ?? null;
   const display = current ? formatDate(current, { withYear: true }) : 'Not set';
@@ -389,6 +389,7 @@ export function DateField({ label, value, onChange, minimumDate, clearable, test
             value={current ?? new Date()}
             mode="date"
             display="inline"
+            themeVariant={scheme}
             minimumDate={minimumDate}
             onChange={(e, d) => {
               pick(e, d);

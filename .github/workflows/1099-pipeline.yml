@@ -1,0 +1,88 @@
+# Twice-daily 1099 regional opportunity pipeline (GA, SC, NC, VA, MD, DC).
+# Runs hourly on UTC cron and checks LETA_PIPELINE_TZ in Node so it automatically triggers at
+# 5 AM and 4 PM (16:00) local wall-clock time regardless of DST or chosen timezone.
+name: 1099 Opportunity Pipeline
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (no Firestore writes or emails)'
+        type: boolean
+        required: false
+        default: false
+      force:
+        description: 'Ignore timezone window and interval cache'
+        type: boolean
+        required: false
+        default: true
+      states:
+        description: 'Target state codes (CSV)'
+        type: string
+        required: false
+        default: 'GA,SC,NC,VA,MD,DC'
+      timezone:
+        description: 'IANA timezone for 5 AM / 4 PM triggers'
+        type: string
+        required: false
+        default: 'America/New_York'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ops-1099-pipeline
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: Regional 1099 discovery & tech digests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c8fd1e94f9c5ce # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Run 1099 bootstrap pipeline
+        env:
+          APP_ENV: production
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID || 'leta-e7d8d' }}
+          GCP_AUTH_MODE: ${{ vars.GCP_AUTH_MODE || 'auto' }}
+          GOOGLE_OAUTH_ACCESS_TOKEN: ${{ secrets.GOOGLE_OAUTH_ACCESS_TOKEN }}
+          SAM_API_KEY: ${{ secrets.SAM_API_KEY }}
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          STAFF_BRIEFING_EMAILS: ${{ secrets.STAFF_BRIEFING_EMAILS }}
+          LETA_PIPELINE_TZ: ${{ github.event_name == 'workflow_dispatch' && inputs.timezone || vars.LETA_PIPELINE_TZ || 'America/New_York' }}
+          LETA_TARGET_STATES: ${{ github.event_name == 'workflow_dispatch' && inputs.states || vars.LETA_TARGET_STATES || 'GA,SC,NC,VA,MD,DC' }}
+          DISPATCH_DRY_RUN: ${{ inputs.dry_run }}
+          DISPATCH_FORCE: ${{ inputs.force }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          args=()
+          if [ "${EVENT_NAME}" = "schedule" ]; then
+            args+=(--scheduled)
+          fi
+          if [ "${DISPATCH_FORCE}" = "true" ]; then
+            args+=(--force)
+          fi
+          if [ "${DISPATCH_DRY_RUN}" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          bash scripts/ops/run-1099.sh "${args[@]}"
+
+      - name: Upload 1099 pipeline briefing artifact
+        if: always() && hashFiles('.leta/reports/*') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: leta-1099-report-${{ github.run_id }}
+          path: .leta/reports/
+          retention-days: 30

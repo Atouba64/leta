@@ -1,5 +1,1 @@
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
-
-export default function PlanPlaceholder() {
-  return <PlaceholderScreen title="Plan" />;
-}
+export { PlanOverviewScreen as default } from '@/features/account/public';

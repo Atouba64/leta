@@ -14,3 +14,4 @@ export * from './ticketParser.js';
 export * from './importers.js';
 export * from './rbac.js';
 export * from './pricing.js';
+export * from './search.js';

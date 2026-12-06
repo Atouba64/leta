@@ -1,5 +1,1 @@
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
-
-export default function InboxPlaceholder() {
-  return <PlaceholderScreen title="Inbox" />;
-}
+export { InboxScreen as default } from '@/features/account/public';

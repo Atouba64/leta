@@ -139,6 +139,7 @@ export async function runIngest({
   httpFactory = createConnectorHttp,
   connectorLookup = getConnector,
   onCreatedJobs = null,
+  onValidJobs = null,
   sleepImpl = sleep,
 }) {
   const started = now();
@@ -206,6 +207,7 @@ export async function runIngest({
       signal,
       httpFactory,
       connectorLookup,
+      onValidJobs,
       sleepImpl,
       entry: states.get(source.id),
       // Fair share of what's left; leftovers roll forward to later sources.
@@ -264,7 +266,7 @@ export async function runIngest({
   return { runId, status, exitCode: status === 'failed' ? 1 : 0, summary, createdJobs };
 }
 
-async function runSource({ source, fs, remote, env, config, log, now, runId, dryRun, force, signal, httpFactory, connectorLookup, sleepImpl, entry, writeAllowance }) {
+async function runSource({ source, fs, remote, env, config, log, now, runId, dryRun, force, signal, httpFactory, connectorLookup, onValidJobs, sleepImpl, entry, writeAllowance }) {
   const t0 = Date.now();
   const type = source.connector?.type;
   const connector = connectorLookup(type);
@@ -363,6 +365,13 @@ async function runSource({ source, fs, remote, env, config, log, now, runId, dry
     jobsNow.set(job.id, job);
   }
   summary.valid = jobsNow.size;
+  if (onValidJobs && jobsNow.size) {
+    try {
+      await onValidJobs([...jobsNow.values()], { source, summary });
+    } catch (err) {
+      log.warn('onValidJobs callback failed', { error: err.message });
+    }
+  }
 
   // ---- diff
   const creates = [];

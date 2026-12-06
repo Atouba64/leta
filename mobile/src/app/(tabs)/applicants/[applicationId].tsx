@@ -1,5 +1,1 @@
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
-
-export default function ApplicationidPlaceholder() {
-  return <PlaceholderScreen title="Applicant" />;
-}
+export { ClientApplicantDetailScreen as default } from '@/features/client/public';

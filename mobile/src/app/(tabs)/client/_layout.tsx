@@ -12,6 +12,7 @@ export default function ClientLayout() {
     <AuthGate role="customer">
       <Stack screenOptions={screenOptions}>
         <Stack.Screen name="index" options={{ title: 'My jobs' }} />
+        <Stack.Screen name="new" options={{ title: 'Post job' }} />
         <Stack.Screen name="[jobId]" options={{ title: 'Job' }} />
         <Stack.Screen name="edit/[jobId]" options={{ title: 'Edit job' }} />
         <Stack.Screen name="import" options={{ title: 'Import' }} />

@@ -1,5 +1,1 @@
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
-
-export default function AlertidPlaceholder() {
-  return <PlaceholderScreen title="Saved search" />;
-}
+export { SavedSearchEditScreen as default } from '@/features/jobs/public';

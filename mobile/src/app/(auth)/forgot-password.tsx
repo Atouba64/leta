@@ -1,5 +1,1 @@
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
-
-export default function ForgotPasswordPlaceholder() {
-  return <PlaceholderScreen title="Reset password" />;
-}
+export { ForgotPasswordScreen as default } from '@/features/auth/public';

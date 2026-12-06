@@ -10,6 +10,8 @@ export default function CalculatorLayout() {
   return (
     <Stack screenOptions={screenOptions}>
       <Stack.Screen name="index" options={{ title: 'Calculator' }} />
+      <Stack.Screen name="negotiate" options={{ title: 'Counter-offer builder' }} />
+      <Stack.Screen name="rate-card" options={{ title: '1099 Rate Card' }} />
     </Stack>
   );
 }

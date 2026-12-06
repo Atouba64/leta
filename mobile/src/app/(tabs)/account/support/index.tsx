@@ -1,5 +1,1 @@
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
-
-export default function SupportPlaceholder() {
-  return <PlaceholderScreen title="Support" />;
-}
+export { SupportListScreen as default } from '@/features/account/public';

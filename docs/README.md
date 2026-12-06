@@ -18,5 +18,8 @@ Long-form research and architecture documents for Leta. Shorter, repo-standard s
 | Predictive logistics | [`operations/predictive_logistics_and_supply_chain.md`](./operations/predictive_logistics_and_supply_chain.md) |
 | Technician experience | [`stakeholder_ecosystem/technician_experience_redesign.md`](./stakeholder_ecosystem/technician_experience_redesign.md) |
 | Customer & partner integration | [`stakeholder_ecosystem/customer_and_partner_integration.md`](./stakeholder_ecosystem/customer_and_partner_integration.md) |
+| 3-person ops & monetization playbook | [`operations/three-person-ops-playbook.md`](./operations/three-person-ops-playbook.md) |
+| Login-walled intake & Chrome Clipper pipelines | [`platform/login-walled-intake-pipelines.md`](./platform/login-walled-intake-pipelines.md) |
+| Automated twice-daily 1099 pipeline | [`platform/pipeline-automation.md`](./platform/pipeline-automation.md) |
 
 **Handbook cross-links:** [`../03-research-and-ideas/competitor-analysis.md`](../03-research-and-ideas/competitor-analysis.md) · [`../01-business-plan/operational-model.md`](../01-business-plan/operational-model.md) · [`../02-app-documentation/system-architecture.md`](../02-app-documentation/system-architecture.md)

@@ -24,6 +24,14 @@ paths = ['''^website/''']
 regexTarget = "match"
 regexes = ['''AIza[0-9A-Za-z_\-]{35}''']
 
+[[allowlists]]
+description = "Synthetic Firebase demo API key for iOS Simulator / Firebase emulator"
+targetRules = ["gcp-api-key", "generic-api-key"]
+condition = "AND"
+paths = ['''^mobile/firebase/GoogleService-Info\.demo\.plist$''']
+regexTarget = "match"
+regexes = ['''AIzaSyDemo0+''']
+
 # Azure built-in role definition IDs are public constants published by Microsoft
 # (Key Vault Secrets User / Key Vault Secrets Officer), not credentials. Commit 9671279 held them
 # in variables whose names tripped generic-api-key; the current files use neutral names, but the

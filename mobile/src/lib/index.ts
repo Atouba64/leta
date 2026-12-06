@@ -12,6 +12,6 @@ export * from './format';
 export * from './links';
 export * from './net';
 export { routes, toPath, withQuery } from './routes';
-export type { JobsParams, SupportNewParams, TrackerItemParams } from './routes';
+export type { FieldWorkspaceParams, JobsParams, NegotiateParams, SupportNewParams, TrackerItemParams } from './routes';
 export * from './session';
 export * from './storage';

@@ -1,5 +1,1 @@
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
-
-export default function AccountPlaceholder() {
-  return <PlaceholderScreen title="Account" />;
-}
+export { AccountScreen as default } from '@/features/account/public';

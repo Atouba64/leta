@@ -1,5 +1,1 @@
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
-
-export default function SignUpPlaceholder() {
-  return <PlaceholderScreen title="Create account" />;
-}
+export { SignUpScreen as default } from '@/features/auth/public';

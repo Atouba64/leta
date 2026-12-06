@@ -10,6 +10,7 @@ export default function LaunchpadLayout() {
   return (
     <Stack screenOptions={screenOptions}>
       <Stack.Screen name="index" options={{ title: 'Launchpad' }} />
+      <Stack.Screen name="readiness" options={{ title: 'Compliance readiness' }} />
       <Stack.Screen name="[sourceId]" options={{ title: 'Launchpad' }} />
     </Stack>
   );

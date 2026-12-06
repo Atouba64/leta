@@ -1,5 +1,1 @@
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
-
-export default function ItemidPlaceholder() {
-  return <PlaceholderScreen title="Tracker item" />;
-}
+export { TrackerEditScreen as default } from '@/features/work/public';

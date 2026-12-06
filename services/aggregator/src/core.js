@@ -15,12 +15,13 @@ export {
   jobDocId,
   validateJob,
 } from '../../../packages/core/src/schema.js';
-export { autoIngestSources, getSource, isLoginWalledUrl, sourceForUrl, SOURCES } from '../../../packages/core/src/registry.js';
+export { autoIngestSources, getSource, isLoginWalledUrl, searchLink, sourceForUrl, SOURCES } from '../../../packages/core/src/registry.js';
 export { decodeEntities, escapeHtml, normalizeWhitespace, safeUrl, stripHtml, truncate } from '../../../packages/core/src/text.js';
-export { formatLocation, normalizeState, US_STATES } from '../../../packages/core/src/taxonomy.js';
+export { formatLocation, normalizeState, skillLabel, US_STATES } from '../../../packages/core/src/taxonomy.js';
 export { formatPay } from '../../../packages/core/src/pay.js';
 export { fnv1a64, hashObject } from '../../../packages/core/src/hash.js';
-export { matchJob } from '../../../packages/core/src/filters.js';
+export { matchJob, stateFromZip } from '../../../packages/core/src/filters.js';
+export { recommendedJobsForProfile } from '../../../packages/core/src/search.js';
 // toDraft: URL-import drafts get exactly the same shape and ids as CSV/JSON/paste drafts.
 export { jobPostingToInput, toDraft } from '../../../packages/core/src/importers.js';
 // Plan gating for saved-search alerts (alerts/alerts.js).

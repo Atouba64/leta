@@ -1,5 +1,1 @@
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
-
-export default function IdPlaceholder() {
-  return <PlaceholderScreen title="Job" />;
-}
+export { JobDetailScreen as default } from '@/features/jobs/public';

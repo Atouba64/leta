@@ -72,30 +72,51 @@ export const jobFilters = () => href('/jobs/filters');
 export const job = (id: string) => href(`/jobs/${enc(id)}`);
 export const jobApply = (id: string) => href(`/jobs/${enc(id)}/apply`);
 export const jobGuided = (id: string) => href(`/jobs/${enc(id)}/guided`);
+export const jobNegotiate = (id: string) => href(`/jobs/${enc(id)}/negotiate`);
 export const savedSearches = () => href('/jobs/saved-searches');
 export const savedSearch = (id: string | 'new', params?: { fromFeed?: '1' }) =>
   href(`/jobs/saved-searches/${enc(id)}`, params);
 
 /* ------------------------------------------------------------------ launchpad, calculator */
 
+export type NegotiateParams = {
+  jobId?: string;
+  title?: string;
+  source?: string;
+  payType?: 'fixed' | 'hourly' | 'blended';
+  amount?: string | number;
+  estHours?: string | number;
+  feePct?: string | number;
+};
+
 export const launchpad = (tab?: 'technician' | 'business') => href('/launchpad', { tab });
+export const launchpadReadiness = () => href('/launchpad/readiness');
 export const launchpadSource = (id: string) => href(`/launchpad/${enc(id)}`);
 export const calculator = (params?: { source?: string }) => href('/calculator', params);
+export const calculatorNegotiate = (params?: NegotiateParams) => href('/calculator/negotiate', params);
+export const calculatorRateCard = () => href('/calculator/rate-card');
 
 /* ------------------------------------------------------------------ technician work */
 
 export type TrackerItemParams = { jobId?: string; title?: string; sourceId?: string; sourceName?: string; url?: string };
+export type FieldWorkspaceParams = { title?: string; sourceName?: string; woNumber?: string };
 export const work = () => href('/work');
 export const tracker = (filter?: string) => href('/work/tracker', { filter });
 export const trackerItem = (id: string | 'new', params?: TrackerItemParams) => href(`/work/tracker/${enc(id)}`, params);
 export const applications = (filter?: string) => href('/work/applications', { filter });
 export const application = (id: string) => href(`/work/applications/${enc(id)}`);
 export const savedJobs = () => href('/work/saved');
+export const workField = (itemId: string, params?: FieldWorkspaceParams) => href(`/work/field/${enc(itemId)}`, params);
+export const workCloseout = (itemId: string) => href(`/work/closeout/${enc(itemId)}`);
+export const workInvoices = () => href('/work/invoices');
+export const workExpenses = () => href('/work/expenses');
+export const workToolkit = () => href('/work/toolkit');
 
 /* ------------------------------------------------------------------ client */
 
 export const clientJobs = (filter?: string) => href('/client', { filter });
 export const clientJob = (id: string) => href(`/client/${enc(id)}`);
+export const clientNew = () => href('/client/new');
 export const clientEdit = (id: string | 'new', params?: { from?: 'import' }) => href(`/client/edit/${enc(id)}`, params);
 export const clientImport = () => href('/client/import');
 export const applicants = (params?: { jobId?: string; filter?: string }) => href('/applicants', params);
@@ -109,6 +130,8 @@ export const profile = () => href('/account/profile');
 export const plan = () => href('/account/plan');
 export const notificationSettings = () => href('/account/notifications');
 export const appearance = () => href('/account/appearance');
+export const accountSettings = () => href('/account/settings');
+export const accountToolkit = () => href('/account/toolkit');
 export const about = () => href('/account/about');
 export const support = () => href('/account/support');
 export const supportNew = (params?: SupportNewParams) => href('/account/support/new', params);
@@ -130,19 +153,29 @@ export const routes = {
   job,
   jobApply,
   jobGuided,
+  jobNegotiate,
   savedSearches,
   savedSearch,
   launchpad,
+  launchpadReadiness,
   launchpadSource,
   calculator,
+  calculatorNegotiate,
+  calculatorRateCard,
   work,
   tracker,
   trackerItem,
   applications,
   application,
   savedJobs,
+  workField,
+  workCloseout,
+  workInvoices,
+  workExpenses,
+  workToolkit,
   clientJobs,
   clientJob,
+  clientNew,
   clientEdit,
   clientImport,
   applicants,
@@ -152,6 +185,8 @@ export const routes = {
   plan,
   notificationSettings,
   appearance,
+  accountSettings,
+  accountToolkit,
   about,
   support,
   supportNew,

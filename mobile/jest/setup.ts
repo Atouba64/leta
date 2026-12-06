@@ -228,6 +228,12 @@ jest.mock('expo-clipboard', () => ({
   hasStringAsync: jest.fn(async () => false),
 }));
 
+jest.mock('expo-system-ui', () => ({
+  __esModule: true,
+  setBackgroundColorAsync: jest.fn(async () => undefined),
+  getBackgroundColorAsync: jest.fn(async () => null),
+}));
+
 jest.mock('expo-haptics', () => ({
   __esModule: true,
   impactAsync: jest.fn(async () => undefined),

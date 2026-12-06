@@ -719,7 +719,7 @@ function openJobSheet(job, onChange) {
 
 /* ================================================================== publish */
 
-async function publish({ view, m }) {
+async function publish({ view, m, param }) {
   const skillChips = SKILLS.map((s) => `<button type="button" class="chip chip--sm" aria-pressed="false" data-skill="${esc(s.id)}">${esc(s.label)}</button>`).join('');
   view.innerHTML = `${headerHtml(m)}
     <div class="ops-split">
@@ -753,6 +753,50 @@ async function publish({ view, m }) {
   const form = view.querySelector('[data-publish]');
   const preview = view.querySelector('[data-preview]');
   const skills = new Set();
+
+  // Optional Chrome-clipper prefill (#publish/<base64url> or ?clip=<base64url>)
+  const rawClip = (typeof param === 'string' && param.trim()) || new URLSearchParams(window.location.search).get('clip') || '';
+  if (rawClip) {
+    try {
+      const b64 = rawClip.replace(/-/g, '+').replace(/_/g, '/');
+      const bin = atob(b64);
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      const clip = JSON.parse(new TextDecoder().decode(bytes));
+      if (clip && typeof clip === 'object') {
+        const setVal = (sel, val) => {
+          const node = form.querySelector(sel);
+          if (node && val != null && val !== '') node.value = String(val);
+        };
+        setVal('#p-title', clip.title);
+        setVal('#p-desc', clip.description);
+        setVal('#p-kind', clip.kind);
+        setVal('#p-work', clip.workType);
+        setVal('#p-city', clip.city);
+        setVal('#p-state', clip.state);
+        setVal('#p-zip', clip.zip);
+        setVal('#p-poster', clip.poster);
+        setVal('#p-pmin', clip.payMin);
+        setVal('#p-pmax', clip.payMax);
+        setVal('#p-period', clip.period);
+        setVal('#p-hours', clip.estHours);
+        setVal('#p-apply', clip.applyMode);
+        setVal('#p-vis', clip.visibility);
+        setVal('#p-url', clip.externalUrl);
+        if (Array.isArray(clip.requirements)) setVal('#p-req', clip.requirements.join('\n'));
+        if (Array.isArray(clip.skills)) {
+          for (const sk of clip.skills) {
+            const chip = form.querySelector(`[data-skill="${CSS.escape(String(sk))}"]`);
+            if (chip) {
+              skills.add(String(sk));
+              chip.setAttribute('aria-pressed', 'true');
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('[staff-publish] invalid clip payload', err);
+    }
+  }
 
   const build = () => {
     const fd = new FormData(form);
@@ -1172,7 +1216,7 @@ function openVerifiedSheet(user, onChange) {
     wide: true,
     body: `${kvHtml([
       ['Email', user.email ? `<a href="mailto:${esc(user.email)}">${esc(user.email)}</a>` : '—'],
-      ['Phone', fieldVal(user.phone)],
+      ['Phone', user.phone ? `<a href="tel:${esc(String(user.phone).replace(/[^+\d]/g, ''))}">${esc(user.phone)}</a>` : '—'],
       ['ZIP / radius', esc(`${user.zip || '—'}${user.radiusMiles ? ` · ${user.radiusMiles} mi` : ''}`)],
       ['Skills', esc((user.skills || []).map(skillLabel).join(', ') || '—')],
       ['Bio', user.bio ? `<span class="pre-line">${esc(user.bio)}</span>` : '—'],
