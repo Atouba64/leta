@@ -6,6 +6,7 @@ name: 1099 Opportunity Pipeline
 on:
   schedule:
     - cron: '0 * * * *'
+  # checkov:skip=CKV_GHA_7:Manual dispatch parameters only configure the scheduled discovery script; no build artifacts are produced or published.
   workflow_dispatch:
     inputs:
       dry_run:
@@ -42,7 +43,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c8fd1e94f9c5ce # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 

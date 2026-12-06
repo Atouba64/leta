@@ -9,6 +9,7 @@
 !services/aggregator/package.json
 !services/aggregator/src/**
 !services/aggregator/test/**
+!scripts/ops/**
 
 # Belt and braces: never ship these even if a pattern above is widened later.
 **/.env

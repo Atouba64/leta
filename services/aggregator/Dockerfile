@@ -32,6 +32,8 @@ COPY packages/core/src packages/core/src
 COPY services/aggregator/package.json services/aggregator/package.json
 COPY services/aggregator/src services/aggregator/src
 COPY services/aggregator/test services/aggregator/test
+# Needed only in the build/test stage because test/bootstrap-ops.test.js imports scripts/ops/.
+COPY scripts/ops scripts/ops
 USER node
 WORKDIR /src/services/aggregator
 RUN node --test "test/**/*.test.js"
