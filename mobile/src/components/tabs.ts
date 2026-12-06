@@ -17,7 +17,7 @@ export const TAB_META: Record<TabName, { title: string; icon: IconName }> = {
 
 /** Tabs shown for a (supported) role; null = guest, unknown or unsupported role. */
 export function visibleTabs(role: string | null): ReadonlySet<TabName> {
-  if (role === 'customer') return new Set<TabName>(['client', 'applicants', 'account']);
+  if (role === 'customer') return new Set<TabName>(['client', 'applicants', 'launchpad', 'account']);
   if (role === 'field_tech') return new Set<TabName>(['jobs', 'work', 'launchpad', 'calculator', 'account']);
   return new Set<TabName>(['jobs', 'launchpad', 'calculator', 'account']);
 }

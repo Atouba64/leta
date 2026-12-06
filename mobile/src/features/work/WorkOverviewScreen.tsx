@@ -51,6 +51,10 @@ export function WorkOverviewScreen() {
     () => launchpad.items.filter((i) => i.status === 'approved').length,
     [launchpad.items]
   );
+  const inProgressLaunchpad = useMemo(
+    () => launchpad.items.filter((i) => i.status === 'in_progress' || (i.status === 'not_started' && i.stepsDone.length > 0)).length,
+    [launchpad.items]
+  );
 
   const recommended = useMemo(
     () => recommendedJobsForProfile(feed.jobs, session.profile ?? {}, { limit: 3 }),
@@ -110,7 +114,7 @@ export function WorkOverviewScreen() {
             />
             <ListItem
               title="Partner Launchpad"
-              subtitle={`${approvedLaunchpad} platform${approvedLaunchpad === 1 ? '' : 's'} approved`}
+              subtitle={`${approvedLaunchpad} approved${inProgressLaunchpad ? ` · ${inProgressLaunchpad} in progress` : ''} · checklists & W-9/COI readiness`}
               chevron
               onPress={() => router.push(routes.launchpad())}
             />

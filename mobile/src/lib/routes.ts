@@ -89,7 +89,7 @@ export type NegotiateParams = {
   feePct?: string | number;
 };
 
-export const launchpad = (tab?: 'technician' | 'business') => href('/launchpad', { tab });
+export const launchpad = (tab?: 'all' | 'technician' | 'business') => href('/launchpad', { tab });
 export const launchpadReadiness = () => href('/launchpad/readiness');
 export const launchpadSource = (id: string) => href(`/launchpad/${enc(id)}`);
 export const calculator = (params?: { source?: string }) => href('/calculator', params);

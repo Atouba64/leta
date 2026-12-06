@@ -12,6 +12,7 @@
  */
 import {
   activePlans,
+  buildAccountChecklist,
   describeQuery,
   emptyQuery,
   formatPrice,
@@ -20,6 +21,7 @@ import {
   matchJob,
   paramsFromQuery,
   PLANS,
+  prioritizeLaunchpadSources,
   safeUrl,
   SKILLS,
   SOURCES,
@@ -565,16 +567,41 @@ function recommendedJobs(n = 6) {
 }
 
 function launchpadSummary() {
-  const sources = launchpadSources({ audience: 'technician' });
+  const p = profile();
+  const ranked = prioritizeLaunchpadSources(launchpadSources({ audience: 'technician' }), {
+    role: 'field_tech',
+    state: p.state || null,
+    skills: p.skills || [],
+  });
   const counts = { approved: 0, in_progress: 0, blocked: 0, not_started: 0 };
   const started = [];
-  for (const s of sources) {
-    const p = launchpadProgress(s.id);
-    const begun = p.status !== 'not_started' || p.stepsDone.length > 0;
-    counts[begun && p.status === 'not_started' ? 'in_progress' : p.status] += 1;
-    if (begun) started.push({ s, p });
+  for (const entry of ranked) {
+    const lp = launchpadProgress(entry.source.id);
+    const begun = lp.status !== 'not_started' || lp.stepsDone.length > 0;
+    counts[begun && lp.status === 'not_started' ? 'in_progress' : lp.status] += 1;
+    if (begun) started.push({ s: entry.source, p: lp, regionMatch: entry.regionMatch, matchReason: entry.matchReason });
   }
-  return { sources, counts, started };
+  return { sources: ranked.map((r) => r.source), ranked, counts, started };
+}
+
+function techPortalHref(webHref) {
+  return String(webHref || '').startsWith('/app/tech/#') ? `#${webHref.split('#')[1]}` : webHref;
+}
+
+function techChecklist() {
+  const lp = launchpadSummary();
+  return buildAccountChecklist({
+    role: 'field_tech',
+    profile: profile(),
+    entitlements: ent(),
+    stats: {
+      launchpadStarted: lp.started.length,
+      launchpadApproved: lp.counts.approved,
+      trackerCount: tracker.size,
+      appsCount: (S.apps || []).length,
+      alertsCount: alerts.size,
+    },
+  });
 }
 
 function notificationsListHtml(notes, { withDelete = false } = {}) {
@@ -650,6 +677,10 @@ function renderOverview(main) {
 
       <section class="card stack" aria-labelledby="ov-lp">
         <div class="cluster cluster--between"><h3 class="card__title" id="ov-lp">Launchpad</h3><a class="link-arrow text-sm" href="#launchpad">Your progress</a></div>
+        ${(() => {
+          const cl = techChecklist();
+          return `<p class="text-xs text-soft">${cl.doneCount}/${cl.totalCount} Leta readiness milestones complete · ${lp.counts.approved} platform${lp.counts.approved === 1 ? '' : 's'} approved</p>`;
+        })()}
         ${lp.started.length ? launchpadRowsHtml(lp.started.slice(0, 4)) : `<p class="text-sm text-muted">Get approved on the platforms that send IT field work — Leta walks you through each signup.</p><div><a class="btn btn--secondary btn--sm" href="/launchpad.html">${icon('i-rocket')}Open Launchpad</a></div>`}
       </section>
     </div>`;
@@ -936,14 +967,14 @@ function renderSaved(main) {
 /* ------------------------------------------------------------------ launchpad */
 
 function launchpadRowsHtml(rows) {
-  return `<ul class="list-plain">${rows.map(({ s, p }) => {
+  return `<ul class="list-plain">${rows.map(({ s, p, regionMatch, matchReason }) => {
     const steps = s.onboarding?.steps || [];
     const done = p.stepsDone.filter((i) => i < steps.length).length;
     const pct = steps.length ? Math.round((done / steps.length) * 100) : 0;
     const nextIdx = steps.findIndex((_, i) => !p.stepsDone.includes(i));
     const status = p.status === 'not_started' && done ? 'in_progress' : p.status;
     return `<li class="stack stack--xs">
-      <div class="cluster cluster--between"><a class="fw-600" href="/launchpad.html#${encodeURIComponent(s.id)}">${esc(s.name)}</a><span class="badge badge--${LP_TONE[status] || 'neutral'}">${esc(LP_LABEL[status] || status)}</span></div>
+      <div class="cluster cluster--between"><div class="cluster cluster--xs"><a class="fw-600" href="/launchpad.html#${encodeURIComponent(s.id)}">${esc(s.name)}</a>${regionMatch ? `<span class="badge badge--accent">${esc(matchReason)}</span>` : ''}</div><span class="badge badge--${LP_TONE[status] || 'neutral'}">${esc(LP_LABEL[status] || status)}</span></div>
       <div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(s.name)} onboarding"><span class="progress__bar" style="--value:${pct}%"></span></div>
       <p class="progress-label text-xs text-muted"><span>${done}/${steps.length} steps</span>${status !== 'approved' && nextIdx >= 0 ? `<span>Next: ${esc(truncate(steps[nextIdx].title || `Step ${nextIdx + 1}`, 60))}</span>` : ''}</p>
     </li>`;
@@ -952,23 +983,41 @@ function launchpadRowsHtml(rows) {
 
 function renderLaunchpad(main) {
   const lp = launchpadSummary();
-  const suggestions = lp.sources.filter((s) => !lp.started.some((x) => x.s.id === s.id)).slice(0, 6);
+  const cl = techChecklist();
+  const userState = profile().state || null;
+  const pct = cl.totalCount ? Math.round((cl.doneCount / cl.totalCount) * 100) : 0;
+  const suggestions = lp.ranked.filter((r) => !lp.started.some((x) => x.s.id === r.source.id)).slice(0, 6);
   main.innerHTML = `
-    ${pageHeader('Launchpad progress', 'Your onboarding on the platforms that send IT field work.', `<a class="btn btn--primary btn--sm" href="/launchpad.html">${icon('i-rocket')}Open Launchpad</a>`)}
+    ${pageHeader('Launchpad progress', 'Your 1099 readiness milestones and platform onboarding prioritized for your profile.', `<a class="btn btn--primary btn--sm" href="/launchpad.html?for=tech">${icon('i-rocket')}Open Launchpad</a>`)}
     <div class="stack">
       <div class="stat-row tech-stats">
+        <div class="stat"><p class="stat__label">Readiness</p><p class="stat__value">${cl.doneCount}/${cl.totalCount}</p><p class="stat__meta">${pct}% complete</p></div>
         <div class="stat"><p class="stat__label">Approved</p><p class="stat__value">${lp.counts.approved}</p></div>
         <div class="stat"><p class="stat__label">In progress</p><p class="stat__value">${lp.counts.in_progress}</p></div>
-        <div class="stat"><p class="stat__label">Blocked</p><p class="stat__value">${lp.counts.blocked}</p></div>
-        <div class="stat"><p class="stat__label">Platforms</p><p class="stat__value">${lp.sources.length}</p></div>
+        <div class="stat"><p class="stat__label">Platforms</p><p class="stat__value">${lp.sources.length}</p><p class="stat__meta">${userState ? `Prioritized for ${esc(userState)}` : '<a href="#profile">Add state</a>'}</p></div>
       </div>
+      <section class="card stack" aria-labelledby="lp-ready">
+        <div class="cluster cluster--between"><h3 class="card__title" id="lp-ready">${esc(cl.title)}</h3><span class="badge badge--accent">${cl.doneCount}/${cl.totalCount} complete</span></div>
+        <div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="1099 readiness"><span class="progress__bar" style="--value:${pct}%"></span></div>
+        <ul class="lp-checklist">
+          ${cl.items.map((item) => `
+            <li class="lp-checklist__item">
+              <div class="stack stack--xs" style="min-width:0">
+                <span class="text-sm fw-600">${item.done ? '✓ ' : ''}${esc(item.title)}</span>
+                <span class="text-xs text-muted">${esc(item.detail)}</span>
+              </div>
+              ${item.done ? '<span class="badge badge--success">Done</span>' : `<a class="btn btn--secondary btn--sm" href="${esc(techPortalHref(item.webHref))}">${esc(item.actionLabel)}</a>`}
+            </li>
+          `).join('')}
+        </ul>
+      </section>
       <section class="card stack" aria-labelledby="lp-started">
         <h3 class="card__title" id="lp-started">Your platforms</h3>
         ${!launchpad.loaded ? loadingHtml('Loading…') : lp.started.length ? launchpadRowsHtml(lp.started) : '<p class="text-sm text-muted">You haven’t started any platform yet. Pick one below — each has a step-by-step checklist.</p>'}
       </section>
       ${suggestions.length ? `<section class="card stack" aria-labelledby="lp-next">
-        <h3 class="card__title" id="lp-next">Good places to start</h3>
-        <ul class="list-plain">${suggestions.map((s) => `<li class="row-card"><div class="row-card__main"><a class="fw-600" href="/launchpad.html#${encodeURIComponent(s.id)}">${esc(s.name)}</a><span class="text-xs text-muted">${pluralize((s.onboarding?.steps || []).length, 'step')}${s.onboarding?.typicalApprovalTime ? ` · approval ${esc(s.onboarding.typicalApprovalTime)}` : ''}</span></div><a class="btn btn--secondary btn--sm" href="/launchpad.html#${encodeURIComponent(s.id)}">Start<span class="visually-hidden"> ${esc(s.name)}</span></a></li>`).join('')}</ul>
+        <h3 class="card__title" id="lp-next">Recommended for ${userState ? esc(userState) : 'you'}</h3>
+        <ul class="list-plain">${suggestions.map(({ source: s, regionMatch, matchReason }) => `<li class="row-card"><div class="row-card__main"><div class="cluster cluster--xs"><a class="fw-600" href="/launchpad.html#${encodeURIComponent(s.id)}">${esc(s.name)}</a>${regionMatch ? `<span class="badge badge--accent">${esc(matchReason)}</span>` : ''}</div><span class="text-xs text-muted">${pluralize((s.onboarding?.steps || []).length, 'step')}${s.onboarding?.typicalApprovalTime ? ` · approval ${esc(s.onboarding.typicalApprovalTime)}` : ''}</span></div><a class="btn btn--secondary btn--sm" href="/launchpad.html#${encodeURIComponent(s.id)}">Start<span class="visually-hidden"> ${esc(s.name)}</span></a></li>`).join('')}</ul>
       </section>` : ''}
       <p class="text-xs text-muted">Leta never logs in to other platforms for you — you sign up yourself and tick off steps here.</p>
     </div>`;

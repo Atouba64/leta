@@ -11,6 +11,7 @@ import {
   activePlans,
   APPLY_MODES,
   autoMapHeaders,
+  buildAccountChecklist,
   createJob,
   FIELD_ALIASES,
   formatLocation,
@@ -22,9 +23,11 @@ import {
   isLoginWalledUrl,
   JOB_KIND_LABELS,
   JOB_KINDS,
+  launchpadSources,
   limitFor,
   parseCsv,
   PLANS,
+  prioritizeLaunchpadSources,
   safeUrl,
   skillLabel,
   SKILLS,
@@ -36,6 +39,7 @@ import {
 import { APP_CONFIG } from '../app-config.js';
 import { jobFromDoc } from '../jobs-data.js';
 import { authUrl, getFirebase, onSession, openBillingPortal, refreshSession, signOutUser, startCheckout } from '../session.js';
+import { launchpad, launchpadProgress, LAUNCHPAD_STATUSES } from '../stores.js';
 import {
   $,
   $$,
@@ -65,18 +69,19 @@ import {
   toDate,
 } from '../ui.js';
 
-const ROUTES = ['overview', 'post', 'import', 'jobs', 'applicants', 'billing', 'support', 'profile'];
+const ROUTES = ['overview', 'post', 'import', 'jobs', 'applicants', 'launchpad', 'billing', 'support', 'profile'];
 const NAV = [
   { id: 'overview', label: 'Overview', short: 'Home', icon: 'i-home' },
   { id: 'post', label: 'Post a job', short: 'Post', icon: 'i-plus-square' },
   { id: 'jobs', label: 'My jobs', short: 'Jobs', icon: 'i-briefcase' },
   { id: 'applicants', label: 'Applicants', short: 'Applicants', icon: 'i-users' },
   { id: 'import', label: 'Import jobs', short: 'Import', icon: 'i-import' },
+  { id: 'launchpad', label: 'Launchpad', icon: 'i-rocket' },
   { id: 'billing', label: 'Plan & billing', icon: 'i-receipt', section: 'Account' },
   { id: 'support', label: 'Support', icon: 'i-headset', section: 'Account' },
   { id: 'profile', label: 'Company profile', icon: 'i-settings', section: 'Account' },
 ];
-const TITLES = { overview: 'Overview', post: 'Post a job', import: 'Import jobs', jobs: 'My jobs', applicants: 'Applicants', billing: 'Plan & billing', support: 'Support', profile: 'Company profile' };
+const TITLES = { overview: 'Overview', post: 'Post a job', import: 'Import jobs', jobs: 'My jobs', applicants: 'Applicants', launchpad: 'Hiring & vendor launchpad', billing: 'Plan & billing', support: 'Support', profile: 'Company profile' };
 
 const JOB_FILTERS = [
   ['all', 'All'],
@@ -457,6 +462,7 @@ function onSignOutClick(e) {
 }
 
 async function subscribeData() {
+  S.unsubs.push(launchpad.subscribe(() => dataChanged('launchpad')));
   let fb;
   try {
     fb = await getFirebase();
@@ -539,7 +545,7 @@ function refreshAccountBits() {
   applyAccountState();
   // Suspension toggled: every view's actions change (and post/import lock or unlock).
   if (wasSuspended !== S.suspended) render();
-  else if (['overview', 'billing'].includes(S.route)) render();
+  else if (['overview', 'billing', 'launchpad'].includes(S.route)) render();
 }
 
 /* ------------------------------------------------------------------ render dispatch */
@@ -560,6 +566,8 @@ function render() {
       return renderJobs(main);
     case 'applicants':
       return renderApplicants(main);
+    case 'launchpad':
+      return renderLaunchpad(main);
     case 'billing':
       return renderBilling(main);
     case 'support':
@@ -644,6 +652,125 @@ function renderOverview(main) {
       </div>
       ${fresh.length ? `<section class="card" aria-labelledby="ov-apps"><div class="cluster cluster--between"><h3 class="card__title" id="ov-apps">New applicants</h3><a class="link-arrow text-sm" href="#applicants">Review all</a></div>
         <ul class="list-plain">${fresh.slice(0, 4).map((a) => `<li class="row-card"><div class="row-card__main"><span class="fw-600">${esc(a.techName || 'Technician')}</span><span class="text-xs text-muted">${esc(a.jobTitle || '')} · ${esc(relativeTime(a.createdAt))}</span></div><a class="btn btn--secondary btn--sm" href="#applicants/${encodeURIComponent(a.jobId || '')}">Review</a></li>`).join('')}</ul></section>` : ''}
+      ${(() => {
+        const cl = clientChecklist();
+        const lp = clientLaunchpadSummary();
+        return `<section class="card stack" aria-labelledby="ov-lp">
+          <div class="cluster cluster--between"><h3 class="card__title" id="ov-lp">Hiring &amp; vendor launchpad</h3><a class="link-arrow text-sm" href="#launchpad">Open launchpad</a></div>
+          <p class="text-sm text-soft">${cl.doneCount} of ${cl.totalCount} hiring milestones complete · ${lp.counts.approved} vendor portal${lp.counts.approved === 1 ? '' : 's'} approved.</p>
+          <div><a class="btn btn--secondary btn--sm" href="#launchpad">${icon('i-rocket')}Review checklist &amp; portals</a></div>
+        </section>`;
+      })()}
+    </div>`;
+}
+
+const LP_LABEL = Object.fromEntries(LAUNCHPAD_STATUSES.map((s) => [s.id, s.label]));
+const LP_TONE = { not_started: 'neutral', in_progress: 'info', approved: 'success', blocked: 'danger' };
+
+function clientPortalHref(webHref) {
+  return String(webHref || '').startsWith('/app/client/#') ? `#${webHref.split('#')[1]}` : webHref;
+}
+
+function clientLaunchpadSummary() {
+  const userState = S.session?.profile?.state || null;
+  const ranked = prioritizeLaunchpadSources(launchpadSources({ audience: 'business' }), { role: 'customer', state: userState });
+  const counts = { approved: 0, in_progress: 0, blocked: 0, not_started: 0 };
+  const started = [];
+  for (const entry of ranked) {
+    const p = launchpadProgress(entry.source.id);
+    const begun = p.status !== 'not_started' || p.stepsDone.length > 0;
+    const st = begun && p.status === 'not_started' ? 'in_progress' : p.status;
+    counts[st] = (counts[st] || 0) + 1;
+    if (begun) started.push({ ...entry, p, status: st });
+  }
+  return { ranked, counts, started };
+}
+
+function clientChecklist() {
+  const jobs = S.jobs || [];
+  const apps = S.apps || [];
+  const lp = clientLaunchpadSummary();
+  return buildAccountChecklist({
+    role: 'customer',
+    profile: S.session?.profile || null,
+    entitlements: ent(),
+    stats: {
+      clientJobsCount: jobs.length,
+      importedJobsCount: jobs.filter((j) => j.import).length,
+      clientAppsCount: apps.length,
+      launchpadStarted: lp.started.length,
+      launchpadApproved: lp.counts.approved,
+    },
+  });
+}
+
+function renderLaunchpad(main) {
+  const cl = clientChecklist();
+  const lp = clientLaunchpadSummary();
+  const userState = S.session?.profile?.state || null;
+  const pct = cl.totalCount ? Math.round((cl.doneCount / cl.totalCount) * 100) : 0;
+  const suggestions = lp.ranked.filter((e) => !lp.started.some((x) => x.source.id === e.source.id)).slice(0, 6);
+
+  main.innerHTML = `
+    ${pageHeader('Hiring & vendor launchpad', 'Get set up to hire 1099 IT technicians on Leta and register on public/prime buyer portals.', `<a class="btn btn--primary btn--sm" href="/launchpad.html?for=business">${icon('i-rocket')}Open full directory</a>`)}
+    <div class="stack">
+      <div class="stat-row client-stats">
+        <div class="stat"><p class="stat__label">Hiring setup</p><p class="stat__value">${cl.doneCount}/${cl.totalCount}</p><p class="stat__meta">${pct}% ready to dispatch</p></div>
+        <div class="stat"><p class="stat__label">Portals approved</p><p class="stat__value">${lp.counts.approved}</p><p class="stat__meta">${lp.counts.in_progress} in progress</p></div>
+        <div class="stat"><p class="stat__label">Blocked</p><p class="stat__value">${lp.counts.blocked}</p></div>
+        <div class="stat"><p class="stat__label">Business portals</p><p class="stat__value">${lp.ranked.length}</p><p class="stat__meta">${userState ? `Prioritized for ${esc(userState)}` : '<a href="#profile">Set company state</a>'}</p></div>
+      </div>
+
+      <section class="card stack" aria-labelledby="clp-ready-h">
+        <div class="cluster cluster--between"><h3 class="card__title" id="clp-ready-h">${esc(cl.title)}</h3><span class="badge badge--accent">${cl.doneCount}/${cl.totalCount} complete</span></div>
+        <div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Hiring readiness progress"><span class="progress__bar" style="--value:${pct}%"></span></div>
+        <ul class="lp-checklist">
+          ${cl.items.map((item) => `
+            <li class="lp-checklist__item">
+              <div class="stack stack--xs" style="min-width:0">
+                <span class="text-sm fw-600">${item.done ? '✓ ' : ''}${esc(item.title)}</span>
+                <span class="text-xs text-muted">${esc(item.detail)}</span>
+              </div>
+              ${item.done ? '<span class="badge badge--success">Done</span>' : `<a class="btn btn--secondary btn--sm" href="${esc(clientPortalHref(item.webHref))}">${esc(item.actionLabel)}</a>`}
+            </li>
+          `).join('')}
+        </ul>
+      </section>
+
+      <section class="card stack" aria-labelledby="clp-started">
+        <div class="cluster cluster--between"><h3 class="card__title" id="clp-started">Your vendor &amp; buyer portals</h3><a class="link-arrow text-sm" href="/launchpad.html?for=business">Browse all ${lp.ranked.length}</a></div>
+        ${!launchpad.loaded ? loadingHtml('Loading…') : lp.started.length
+          ? `<ul class="list-plain">${lp.started.map(({ source: s, p, status, regionMatch, matchReason }) => {
+              const steps = s.onboarding?.steps || [];
+              const done = p.stepsDone.filter((i) => i < steps.length).length;
+              const sPct = steps.length ? Math.round((done / steps.length) * 100) : 0;
+              return `<li class="stack stack--xs">
+                <div class="cluster cluster--between">
+                  <div class="cluster cluster--xs"><a class="fw-600" href="/launchpad.html?for=business#${encodeURIComponent(s.id)}">${esc(s.name)}</a>${regionMatch ? `<span class="badge badge--accent">${esc(matchReason)}</span>` : ''}</div>
+                  <span class="badge badge--${LP_TONE[status] || 'neutral'}">${esc(LP_LABEL[status] || status)}</span>
+                </div>
+                <div class="progress" role="progressbar" aria-valuenow="${sPct}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(s.name)}"><span class="progress__bar" style="--value:${sPct}%"></span></div>
+                <p class="progress-label text-xs text-muted"><span>${done}/${steps.length} steps</span></p>
+              </li>`;
+            }).join('')}</ul>`
+          : '<p class="text-sm text-muted">You haven’t started a business portal checklist yet. Start SAM.gov, your state procurement portal, or Field Nation below.</p>'}
+      </section>
+
+      ${suggestions.length ? `<section class="card stack" aria-labelledby="clp-next">
+        <h3 class="card__title" id="clp-next">Recommended for ${userState ? esc(userState) : 'your business'}</h3>
+        <ul class="list-plain">${suggestions.map(({ source: s, regionMatch, matchReason }) => `<li class="row-card">
+          <div class="row-card__main">
+            <div class="cluster cluster--xs"><a class="fw-600" href="/launchpad.html?for=business#${encodeURIComponent(s.id)}">${esc(s.name)}</a>${regionMatch ? `<span class="badge badge--accent">${esc(matchReason)}</span>` : ''}</div>
+            <span class="text-xs text-muted">${pluralize((s.onboarding?.steps || []).length, 'step')}${s.onboarding?.typicalApprovalTime ? ` · approval ${esc(s.onboarding.typicalApprovalTime)}` : ''}</span>
+          </div>
+          <a class="btn btn--secondary btn--sm" href="/launchpad.html?for=business#${encodeURIComponent(s.id)}">Start</a>
+        </li>`).join('')}</ul>
+      </section>` : ''}
+
+      <div class="callout callout--info">${icon('i-phone')}<div class="callout__body">
+        <p class="callout__title">Need managed dispatch backup?</p>
+        <p>Call Leta Operations at <a href="tel:+14702526681">(470) 252-6681</a> or email <a href="mailto:support@leta.repair">support@leta.repair</a> and our 3-person ops team can help source technicians across GA, SC, NC, VA, MD, and DC.</p>
+      </div></div>
     </div>`;
 }
 
@@ -1868,6 +1995,9 @@ async function ticketStatus(btn) {
 
 function renderProfile(main) {
   const p = S.session?.profile || {};
+  const stateOpts = ['<option value="">Not set</option>']
+    .concat(Object.entries(US_STATES).sort((a, b) => a[1].localeCompare(b[1])).map(([code, name]) => `<option value="${esc(code)}" ${p.state === code ? 'selected' : ''}>${esc(name)} (${esc(code)})</option>`))
+    .join('');
   main.innerHTML = `
     ${pageHeader('Company profile', 'Shown to technicians on your job posts and applications.')}
     ${staffNotice()}
@@ -1876,6 +2006,7 @@ function renderProfile(main) {
         <div class="field field--full"><label class="field__label" for="pf-company">Company name</label><input class="input" id="pf-company" name="companyName" maxlength="120" autocomplete="organization" value="${esc(p.companyName || '')}" aria-describedby="pf-company-help" /><p class="field__help" id="pf-company-help">Appears as the poster on your jobs. Leave blank to use your name.</p></div>
         <div class="field"><label class="field__label" for="pf-name">Your name</label><input class="input" id="pf-name" name="displayName" maxlength="120" autocomplete="name" value="${esc(p.displayName || S.session?.user?.displayName || '')}" /></div>
         <div class="field"><label class="field__label" for="pf-phone">Phone <span class="field__optional">(optional)</span></label><input class="input" id="pf-phone" name="phone" type="tel" maxlength="30" autocomplete="tel" value="${esc(p.phone || '')}" aria-describedby="pf-phone-help" /><p class="field__help" id="pf-phone-help">Not shown on your posts — only you and Leta staff can see it.</p></div>
+        <div class="field"><label class="field__label" for="pf-state">Primary service state <span class="field__optional">(optional)</span></label><select class="select" id="pf-state" name="state">${stateOpts}</select></div>
         <div class="field field--full"><span class="field__label">Email</span><p class="text-sm">${esc(S.session?.user?.email || '')} ${S.session?.emailVerified ? '<span class="badge badge--success">Verified</span>' : '<span class="badge badge--warning">Not verified</span>'}</p></div>
         <p class="field__error field--full" data-profile-error role="alert"></p>
         <div class="form-actions"><button type="submit" class="btn btn--primary">Save profile</button></div>
@@ -1902,6 +2033,7 @@ async function saveProfile(form) {
       companyName: String(fd.get('companyName') || '').trim().slice(0, 120),
       displayName: displayNameVal,
       phone: String(fd.get('phone') || '').trim().slice(0, 30),
+      state: String(fd.get('state') || '').trim() || null,
       updatedAt: fb.serverTimestamp(),
     });
     toast('Profile saved.', { type: 'success' });

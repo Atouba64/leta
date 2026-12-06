@@ -108,9 +108,9 @@
       <section class="page-hero page-hero--compact" data-lp-hero aria-labelledby="lp-title">
         <div class="container stack stack--lg">
           <div class="page-hero__inner">
-            <p class="eyebrow">Launchpad</p>
-            <h1 class="page-hero__title h2" id="lp-title">Get set up on every platform that pays IT techs</h1>
-            <p class="lede">Field marketplaces and government buyers keep their work behind a login, so Leta never copies it. Instead we walk you through each signup — requirements, fees, payment terms — and track your progress.</p>
+            <p class="eyebrow" data-lp-eyebrow>Launchpad</p>
+            <h1 class="page-hero__title h2" id="lp-title">One launchpad for 1099 IT techs and teams hiring them</h1>
+            <p class="lede" data-lp-lede>Field technicians get step-by-step onboarding guides for marketplaces and public bids; customers and IT businesses get hiring readiness, dispatch setup, and government vendor portals.</p>
           </div>
           <div class="card lp-summary" data-lp-summary aria-live="polite"></div>
         </div>
@@ -119,8 +119,9 @@
       <div class="container section section--flush-top" data-lp-directory>
         <div class="tabs" data-tabs data-lp-tabs>
           <div class="tabs__list" role="tablist" aria-label="Who the platforms are for">
-            <button class="tabs__tab" role="tab" id="lp-tab-tech" aria-controls="lp-panel-tech" aria-selected="true" type="button">Platforms for techs</button>
-            <button class="tabs__tab" role="tab" id="lp-tab-business" aria-controls="lp-panel-business" aria-selected="false" tabindex="-1" type="button">Register your business</button>
+            <button class="tabs__tab" role="tab" id="lp-tab-all" aria-controls="lp-panel-all" aria-selected="true" type="button">All platforms</button>
+            <button class="tabs__tab" role="tab" id="lp-tab-tech" aria-controls="lp-panel-tech" aria-selected="false" tabindex="-1" type="button">Platforms for techs</button>
+            <button class="tabs__tab" role="tab" id="lp-tab-business" aria-controls="lp-panel-business" aria-selected="false" tabindex="-1" type="button">Customers &amp; businesses</button>
           </div>
 
           <div class="toolbar mt-4" role="search" aria-label="Filter platforms">
@@ -136,15 +137,16 @@
           </div>
           <div class="chip-scroller mt-4" role="group" aria-label="Platform type" data-lp-categories></div>
 
-          <div class="tabs__panel mt-6" role="tabpanel" id="lp-panel-tech" aria-labelledby="lp-tab-tech" tabindex="0"></div>
+          <div class="tabs__panel mt-6" role="tabpanel" id="lp-panel-all" aria-labelledby="lp-tab-all" tabindex="0"></div>
+          <div class="tabs__panel mt-6" role="tabpanel" id="lp-panel-tech" aria-labelledby="lp-tab-tech" tabindex="0" hidden></div>
           <div class="tabs__panel mt-6" role="tabpanel" id="lp-panel-business" aria-labelledby="lp-tab-business" tabindex="0" hidden></div>
         </div>
 
-        <aside class="callout callout--accent mt-12" aria-label="Already have a ticket?">
+        <aside class="callout callout--accent mt-12" aria-label="Next steps on Leta">
           <svg class="icon" aria-hidden="true"><use href="/assets/img/icons.svg#i-calculator" /></svg>
           <div class="callout__body">
-            <p class="callout__title">Already have a work order from one of these platforms?</p>
-            <p>Paste it into the profit calculator to see what it really pays after fees, driving and taxes. The text stays on your device. <a href="/calculator.html">Open the calculator</a></p>
+            <p class="callout__title">Techs checking a ticket, or customers ready to dispatch a crew?</p>
+            <p>Technicians can paste any work order into the <a href="/calculator.html">profit calculator</a> to see real take-home pay. Businesses can <a href="/app/client/#post">post a work order free</a> or call Leta Dispatch at <a href="tel:+14702526681">(470) 252-6681</a>.</p>
           </div>
         </aside>
       </div>

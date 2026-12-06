@@ -164,11 +164,22 @@ export interface MileageEntry {
   expenseNote: string;
 }
 
+export interface CustomerReadinessState {
+  dispatchBriefReady: boolean;
+  coiRequiredReady: boolean;
+  netTermsReady: boolean;
+  netTermsLabel: string;
+  corridorStates: string;
+  escalationPoc: string;
+  updatedAt: string | null;
+}
+
 export interface TechOpsState {
   workspaces: Record<string, FieldJobWorkspace>;
   toolkit: ToolkitState;
   invoices: InvoiceRecord[];
   mileage: MileageEntry[];
+  customerReadiness: CustomerReadinessState;
 }
 
 export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
@@ -193,11 +204,22 @@ const EMPTY_TOOLKIT: ToolkitState = {
   },
 };
 
+const EMPTY_CUSTOMER_READINESS: CustomerReadinessState = {
+  dispatchBriefReady: false,
+  coiRequiredReady: false,
+  netTermsReady: false,
+  netTermsLabel: 'Net 15',
+  corridorStates: 'GA, SC, NC, VA, MD, DC',
+  escalationPoc: '',
+  updatedAt: null,
+};
+
 const EMPTY_STATE: TechOpsState = {
   workspaces: {},
   toolkit: EMPTY_TOOLKIT,
   invoices: [],
   mileage: [],
+  customerReadiness: EMPTY_CUSTOMER_READINESS,
 };
 
 export function makeDefaultWorkspace(itemId: string, seed?: Partial<Pick<FieldJobWorkspace, 'title' | 'sourceName' | 'woNumber' | 'siteAddress' | 'pocPhone'>>): FieldJobWorkspace {
@@ -291,6 +313,10 @@ function readOpsState(storageKey: string): TechOpsState {
               : EMPTY_TOOLKIT,
             invoices: Array.isArray(raw.invoices) ? raw.invoices : [],
             mileage: Array.isArray(raw.mileage) ? raw.mileage : [],
+            customerReadiness:
+              raw.customerReadiness && typeof raw.customerReadiness === 'object'
+                ? { ...EMPTY_CUSTOMER_READINESS, ...raw.customerReadiness }
+                : EMPTY_CUSTOMER_READINESS,
           };
     snapshotCache.set(storageKey, { raw: rawStr, parsed: normalized });
     return normalized;
@@ -428,6 +454,20 @@ export function useTechOps() {
     [update]
   );
 
+  const updateCustomerReadiness = useCallback(
+    (patch: Partial<CustomerReadinessState>) => {
+      update((prev) => ({
+        ...prev,
+        customerReadiness: {
+          ...prev.customerReadiness,
+          ...patch,
+          updatedAt: new Date().toISOString(),
+        },
+      }));
+    },
+    [update]
+  );
+
   const mileageDeductionTotal = state.mileage.reduce(
     (sum, m) => sum + m.roundTripMiles * CALCULATOR_DEFAULTS.mileageRate + m.otherExpense,
     0
@@ -440,6 +480,7 @@ export function useTechOps() {
     saveWorkspace,
     toggleGear,
     updateCompliance,
+    updateCustomerReadiness,
     saveInvoice,
     removeInvoice,
     addMileage,

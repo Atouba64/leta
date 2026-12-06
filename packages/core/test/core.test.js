@@ -4,10 +4,14 @@ import assert from 'node:assert/strict';
 import {
   activePlans,
   autoMapHeaders,
+  buildAccountChecklist,
   calculateProfit,
+  defaultLaunchpadAudience,
   fnv1a64,
   formatLocation,
   jobPostingToInput,
+  launchpadHeroCopy,
+  prioritizeLaunchpadSources,
   sourceForUrl,
   ticketToCalculatorInput,
   can,
@@ -780,5 +784,70 @@ describe('adaptive search engine: zips, tools, objects, weird queries & typos', 
     assert.ok(recs.some((j) => j.id === vaRoanokePos.id));
     assert.equal(recs.some((j) => j.id === gaSmartHands.id), false, 'excludes out-of-state onsite gig when home state is VA');
     assert.ok(recs.some((j) => j.id === remoteHelpdesk.id), 'keeps remote option');
+  });
+});
+
+describe('role-aware launchpad', () => {
+  test('selects default audience and personalized hero copy for tech, customer, staff, and balanced guest', () => {
+    assert.equal(defaultLaunchpadAudience('field_tech'), 'technician');
+    assert.equal(defaultLaunchpadAudience('customer'), 'business');
+    assert.equal(defaultLaunchpadAudience('staff'), 'all');
+    assert.equal(defaultLaunchpadAudience(null), 'all');
+
+    const techHero = launchpadHeroCopy({ role: 'field_tech', profile: { displayName: 'Jordan Lee', state: 'GA' } });
+    assert.equal(techHero.mode, 'field_tech');
+    assert.match(techHero.title, /Jordan/);
+    assert.match(techHero.subtitle, /Georgia \(GA\)/);
+
+    const custHero = launchpadHeroCopy({ role: 'customer', profile: { companyName: 'Blue Ridge IT', state: 'VA' } });
+    assert.equal(custHero.mode, 'customer');
+    assert.match(custHero.title, /Blue Ridge IT/);
+    assert.match(custHero.subtitle, /Virginia \(VA\)/);
+
+    const guestHero = launchpadHeroCopy({ role: null });
+    assert.equal(guestHero.mode, 'guest');
+    assert.match(guestHero.title, /techs and teams hiring them/i);
+  });
+
+  test('prioritizes state-matched portals and balances guest lists across tech & business tracks', () => {
+    const scList = prioritizeLaunchpadSources(launchpadSources({ audience: 'business' }), { role: 'customer', state: 'SC' });
+    assert.equal(scList[0].source.id, 'south-carolina-scbo');
+    assert.equal(scList[0].regionMatch, true);
+    assert.equal(scList[0].matchReason, 'Matches SC');
+
+    const cbe = scList.find((x) => x.source.id === 'dc-dslbd-cbe');
+    assert.equal(cbe?.dcOnlyWarning, true);
+    assert.equal(cbe?.matchReason, 'DC-based businesses only');
+
+    const guestBalanced = prioritizeLaunchpadSources(launchpadSources(), { role: null });
+    const topAuds = new Set(guestBalanced.slice(0, 6).map((x) => x.audience));
+    assert.ok(topAuds.has('technician') || topAuds.has('both'));
+    assert.ok(topAuds.has('business') || topAuds.has('both'));
+  });
+
+  test('builds live onboarding milestones per role and balanced preview for guests', () => {
+    const techChecklist = buildAccountChecklist({
+      role: 'field_tech',
+      profile: { displayName: 'Jordan', state: 'NC', zip: '28202', skills: ['cabling'] },
+      stats: { launchpadStarted: 1, alertsCount: 1 },
+      techOpsSummary: { readyCount: 3 },
+    });
+    assert.equal(techChecklist.mode, 'field_tech');
+    assert.equal(techChecklist.doneCount, 5);
+    assert.equal(techChecklist.totalCount, 5);
+
+    const custChecklist = buildAccountChecklist({
+      role: 'customer',
+      profile: { companyName: 'Piedmont Ops', phone: '434-555-0100', state: 'GA' },
+      stats: { clientJobsCount: 1, importedJobsCount: 0, launchpadStarted: 0, clientAppsCount: 0 },
+    });
+    assert.equal(custChecklist.mode, 'customer');
+    assert.equal(custChecklist.doneCount, 3);
+    assert.equal(custChecklist.totalCount, 5);
+
+    const guestChecklist = buildAccountChecklist({ role: null });
+    assert.equal(guestChecklist.mode, 'guest');
+    assert.ok(guestChecklist.balancedPreview.tech.bullets.length >= 3);
+    assert.ok(guestChecklist.balancedPreview.customer.bullets.length >= 3);
   });
 });

@@ -28,10 +28,16 @@ export type SourceStepDetail = {
 export type SourceMeta = {
   name: string;
   category: string;
+  region: string | null;
+  audience: string | null;
   signupUrl: string | null;
   searchUrl: string | null;
   feeNote: string | null;
   providerFeePct: number | null;
+  paymentTerms: string | null;
+  typicalApprovalTime: string | null;
+  requirements: string[];
+  tosNotes: string | null;
   summary: string | null;
   steps: string[];
   stepDetails: SourceStepDetail[];
@@ -42,11 +48,20 @@ export function readSourceMeta(raw: unknown): SourceMeta {
   const s = (raw ?? {}) as {
     name?: string;
     category?: string;
+    region?: string | null;
+    fitForLeta?: string | null;
     signupUrl?: string | null;
     searchUrl?: string | null;
-    access?: { signupUrl?: string | null; searchUrl?: string | null };
+    access?: { signupUrl?: string | null; searchUrl?: string | null; tosNotes?: string | null };
     economics?: { feeNote?: string | null; providerFeePct?: number | null };
-    onboarding?: { summary?: string | null; steps?: unknown[] };
+    onboarding?: {
+      audience?: string | null;
+      summary?: string | null;
+      steps?: unknown[];
+      paymentTerms?: string | null;
+      typicalApprovalTime?: string | null;
+      requirements?: unknown[];
+    };
   };
   const rawSteps = Array.isArray(s.onboarding?.steps) ? s.onboarding.steps : [];
   const stepDetails: SourceStepDetail[] = [];
@@ -64,14 +79,23 @@ export function readSourceMeta(raw: unknown): SourceMeta {
       });
     }
   }
+  const requirements = Array.isArray(s.onboarding?.requirements)
+    ? s.onboarding.requirements.filter((r): r is string => typeof r === 'string' && r.trim().length > 0)
+    : [];
   return {
     name: typeof s.name === 'string' ? s.name : 'Platform',
     category: typeof s.category === 'string' ? s.category : '',
+    region: typeof s.region === 'string' ? s.region : null,
+    audience: typeof s.onboarding?.audience === 'string' ? s.onboarding.audience : null,
     signupUrl: s.access?.signupUrl ?? s.signupUrl ?? null,
     searchUrl: s.access?.searchUrl ?? s.searchUrl ?? null,
     feeNote: s.economics?.feeNote ?? null,
     providerFeePct: typeof s.economics?.providerFeePct === 'number' ? s.economics.providerFeePct : null,
-    summary: s.onboarding?.summary ?? null,
+    paymentTerms: typeof s.onboarding?.paymentTerms === 'string' ? s.onboarding.paymentTerms : null,
+    typicalApprovalTime: typeof s.onboarding?.typicalApprovalTime === 'string' ? s.onboarding.typicalApprovalTime : null,
+    requirements,
+    tosNotes: typeof s.access?.tosNotes === 'string' ? s.access.tosNotes : null,
+    summary: s.fitForLeta ?? s.onboarding?.summary ?? null,
     steps: stepDetails.map((d) => d.title),
     stepDetails,
   };

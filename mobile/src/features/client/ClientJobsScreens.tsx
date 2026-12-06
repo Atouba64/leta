@@ -133,6 +133,15 @@ export function ClientJobsScreen() {
             </Card>
           ))
         )}
+
+        <Card onPress={() => router.push(routes.launchpad('business'))} testID="client-open-launchpad">
+          <View style={{ gap: space.xxs }}>
+            <Text variant="h3">Hiring &amp; Vendor Launchpad</Text>
+            <Text variant="bodySmall" tone="soft">
+              Check off company dispatch readiness and register on SAM.gov, state eProcurement, and buyer portals.
+            </Text>
+          </View>
+        </Card>
       </View>
     </Screen>
   );
