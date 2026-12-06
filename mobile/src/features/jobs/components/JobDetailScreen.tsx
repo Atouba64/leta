@@ -69,6 +69,8 @@ export function JobDetailScreen() {
   }
 
   const isSaved = savedJobs.isSaved(job.id);
+  const isTech = session.status === 'signedIn' && session.role === 'field_tech';
+  const trackerHref = (itemId: string) => (isTech ? routes.trackerItem(itemId) : routes.jobsTrackerItem(itemId));
   const isTechOrGuest = session.status !== 'signedIn' || session.role === 'field_tech';
   const myApp = session.status === 'signedIn' ? apps.data.find((a) => a.jobId === job.id && a.status !== 'withdrawn') : undefined;
   const existingTracked = tracker.items.find((t) => t.jobId === job.id);
@@ -94,7 +96,7 @@ export function JobDetailScreen() {
       showToast({
         message: 'Saved to your Application Tracker',
         tone: 'success',
-        action: { label: 'Open', onPress: () => router.push(routes.trackerItem(res.id)) },
+        action: { label: 'Open', onPress: () => router.push(trackerHref(res.id)) },
       });
     } else if (res.reason === 'quota') {
       showToast({ message: 'Your tracker has reached its free limit. Remove an older item first.', tone: 'warning' });
@@ -236,7 +238,7 @@ export function JobDetailScreen() {
             icon="clipboard"
             variant="secondary"
             size="sm"
-            onPress={() => (existingTracked ? router.push(routes.trackerItem(existingTracked.id)) : void trackQuick())}
+            onPress={() => (existingTracked ? router.push(trackerHref(existingTracked.id)) : void trackQuick())}
             testID="job-track"
           />
           {session.status === 'signedIn' && session.role === 'field_tech' ? (

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { TRACKER_IN_PLAY, TRACKER_STATUSES, useTracker, type TrackerStatus } from '@/data';
-import { daysUntilYmd, formatDate, formatMoney, openExternal, relativeTime, routes } from '@/lib';
+import { daysUntilYmd, formatDate, formatMoney, openExternal, relativeTime, routes, useSession } from '@/lib';
 import { friendlyError } from '@/lib/errors';
 import { useTheme } from '@/theme';
 import { Badge, Button, Callout, Card, Chip, confirm, DateField, EmptyState, FormFooter, Screen, SelectField, showToast, Skeleton, Text, TextField } from '@/ui';
@@ -15,8 +15,12 @@ export function TrackerListScreen() {
   const { filter: initialFilter } = useLocalSearchParams<{ filter?: string }>();
   const [filter, setFilter] = useState<string>(Array.isArray(initialFilter) ? (initialFilter[0] ?? 'active') : (initialFilter ?? 'active'));
   const tracker = useTracker();
+  const session = useSession();
   const router = useRouter();
   const { space } = useTheme();
+  const isTech = session.status === 'signedIn' && session.role === 'field_tech';
+  const toTrackerItem = (id: string, params?: Parameters<typeof routes.trackerItem>[1]) =>
+    isTech ? routes.trackerItem(id, params) : routes.jobsTrackerItem(id, params);
 
   const filtered = useMemo(() => {
     const items = tracker.items;
@@ -54,7 +58,7 @@ export function TrackerListScreen() {
             title="Add ticket"
             icon="plus"
             size="sm"
-            onPress={() => router.push(routes.trackerItem('new'))}
+            onPress={() => router.push(toTrackerItem('new'))}
             testID="tracker-add-btn"
           />
         </View>
@@ -72,10 +76,10 @@ export function TrackerListScreen() {
             icon="clipboard"
             title={tracker.items.length ? 'Nothing matches this filter' : 'Your Application Tracker is empty'}
             body="Log work orders from Leta, Field Nation, WorkMarket, Barrister emails, or the Profit Calculator."
-            action={{
-              label: tracker.items.length ? 'Show all' : 'Track a job',
-              onPress: () => (tracker.items.length ? setFilter('all') : router.push(routes.trackerItem('new'))),
-            }}
+              action={{
+                label: tracker.items.length ? 'Show all' : 'Track a job',
+                onPress: () => (tracker.items.length ? setFilter('all') : router.push(toTrackerItem('new'))),
+              }}
           />
         ) : (
           filtered.map((item) => {
@@ -83,7 +87,7 @@ export function TrackerListScreen() {
             const dueDays = daysUntilYmd(item.followUpAt);
             const isDue = TRACKER_IN_PLAY.includes((item.status || 'interested') as (typeof TRACKER_IN_PLAY)[number]) && Number.isFinite(dueDays) && dueDays <= 0;
             return (
-              <Card key={item.id} onPress={() => router.push(routes.trackerItem(item.id))} testID={`tracker-item-${item.id}`}>
+              <Card key={item.id} onPress={() => router.push(toTrackerItem(item.id))} testID={`tracker-item-${item.id}`}>
                 <View style={{ gap: space.xs }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                     <Text variant="h3" style={{ flex: 1 }}>
@@ -119,8 +123,11 @@ export function TrackerEditScreen() {
   const rawId = Array.isArray(params.itemId) ? params.itemId[0] : params.itemId;
   const isNew = !rawId || rawId === 'new';
   const tracker = useTracker();
+  const session = useSession();
   const router = useRouter();
   const { space } = useTheme();
+  const isTech = session.status === 'signedIn' && session.role === 'field_tech';
+  const toTrackerList = () => (isTech ? routes.tracker() : routes.jobsTracker());
 
   const existing = !isNew ? tracker.items.find((t) => t.id === rawId) : undefined;
   const paramStr = (v?: string) => (Array.isArray(v) ? (v[0] ?? '') : (v ?? ''));
@@ -178,7 +185,7 @@ export function TrackerEditScreen() {
         });
       }
       showToast({ message: isNew ? 'Added to tracker' : 'Tracker updated', tone: 'success' });
-      router.replace(routes.tracker());
+      router.replace(toTrackerList());
     } finally {
       setBusy(false);
     }
@@ -195,7 +202,7 @@ export function TrackerEditScreen() {
     if (!ok) return;
     await tracker.remove(rawId);
     showToast({ message: 'Removed from tracker' });
-    router.replace(routes.tracker());
+    router.replace(toTrackerList());
   };
 
   return (
@@ -217,7 +224,7 @@ export function TrackerEditScreen() {
         </Card>
         <FormFooter>
           <Button title={isNew ? 'Save to tracker' : 'Save changes'} fullWidth loading={busy} onPress={() => void save()} testID="tracker-save" />
-          {!isNew ? (
+          {!isNew && isTech ? (
             <Button
               title="Open Pre-Site & On-Site Field Workspace"
               variant="secondary"
@@ -234,7 +241,7 @@ export function TrackerEditScreen() {
               testID="tracker-open-field"
             />
           ) : null}
-          {!isNew ? (
+          {!isNew && isTech ? (
             <Button
               title="After-Job Closeout & Invoice"
               variant="secondary"

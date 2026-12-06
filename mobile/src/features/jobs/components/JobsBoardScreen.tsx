@@ -12,7 +12,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AccountNotices } from '@/components/AccountNotices';
-import { SUPPORT_PHONE_DISPLAY, SUPPORT_PHONE_RAW, useJobsFeed, useSavedSearches } from '@/data';
+import { SUPPORT_PHONE_DISPLAY, SUPPORT_PHONE_RAW, useJobsFeed, useSavedJobs, useSavedSearches, useTracker } from '@/data';
 import type { Job, JobQuery } from '@/data';
 import { callPhone, kv, routes, toPath, useSession } from '@/lib';
 import { friendlyError } from '@/lib/errors';
@@ -40,12 +40,16 @@ function strParam(v: string | string[] | undefined): string {
 
 const STATES_MAP: Record<string, string> = US_STATES;
 
+const REGIONAL_CORRIDOR_STATES = ['GA', 'SC', 'NC', 'VA', 'MD', 'DC'];
+
 export function JobsBoardScreen() {
   const params = useLocalSearchParams<SearchParams>();
   const router = useRouter();
   const feed = useJobsFeed();
   const session = useSession();
   const savedSearches = useSavedSearches();
+  const savedJobs = useSavedJobs();
+  const tracker = useTracker();
   const { colors, radius, space } = useTheme();
 
   const paramQ = strParam(params.q);
@@ -65,17 +69,35 @@ export function JobsBoardScreen() {
 
   const [quickLetaOnly, setQuickLetaOnly] = useState(false);
   const [quick1099Only, setQuick1099Only] = useState(false);
+  const [quickBidsOnly, setQuickBidsOnly] = useState(false);
   const [quickRemote, setQuickRemote] = useState(false);
   const [quickMyState, setQuickMyState] = useState(false);
+  const [quickRegional, setQuickRegional] = useState(false);
+  const [quickSavedOnly, setQuickSavedOnly] = useState(false);
 
   const userProfile = session.status === 'signedIn' ? session.profile : null;
   const homeState = userProfile?.state ? String(userProfile.state).toUpperCase() : null;
   const role = session.status === 'signedIn' ? session.role : null;
+  const canUsePersonalLists = session.status !== 'signedIn' || role === 'field_tech';
 
   const effectiveQuery = useMemo(() => {
     const base = emptyQuery();
-    const states = urlState ? [urlState] : quickMyState && homeState ? [homeState] : [];
-    const kinds = urlKind ? [urlKind] : quick1099Only ? ['gig', 'contract'] : [];
+    const states = urlState
+      ? [urlState]
+      : quickMyState && homeState
+        ? [homeState]
+        : quickRegional
+          ? REGIONAL_CORRIDOR_STATES
+          : [];
+    const kinds = urlKind
+      ? [urlKind]
+      : quick1099Only && quickBidsOnly
+        ? ['gig', 'contract', 'bid']
+        : quick1099Only
+          ? ['gig', 'contract']
+          : quickBidsOnly
+            ? ['bid']
+            : [];
     const applyModes = urlApplyMode ? [urlApplyMode] : quickLetaOnly ? ['leta'] : [];
     return {
       ...base,
@@ -103,7 +125,9 @@ export function JobsBoardScreen() {
     urlSort,
     quickMyState,
     homeState,
+    quickRegional,
     quick1099Only,
+    quickBidsOnly,
     quickLetaOnly,
     quickRemote,
   ]);
@@ -119,16 +143,24 @@ export function JobsBoardScreen() {
       urlMinHourly ||
       quickLetaOnly ||
       quick1099Only ||
+      quickBidsOnly ||
       quickRemote ||
       quickMyState ||
+      quickRegional ||
+      quickSavedOnly ||
       searchText.trim()
   );
 
   const filterBadgeCount = [urlState, urlSkill, urlKind, urlGroup, urlSourceId, urlApplyMode, urlRemote, urlMinHourly].filter(Boolean).length;
 
+  const baseFeedJobs = useMemo(
+    () => (quickSavedOnly ? feed.jobs.filter((j) => savedJobs.isSaved(j.id)) : feed.jobs),
+    [feed.jobs, quickSavedOnly, savedJobs]
+  );
+
   const searchOutcome = useMemo(
-    () => adaptiveSearchJobs(feed.jobs, effectiveQuery),
-    [feed.jobs, effectiveQuery]
+    () => adaptiveSearchJobs(baseFeedJobs, effectiveQuery),
+    [baseFeedJobs, effectiveQuery]
   );
 
   const insight = useMemo(() => explainSearchQuery(searchText), [searchText]);
@@ -143,8 +175,11 @@ export function JobsBoardScreen() {
     setSearchText('');
     setQuickLetaOnly(false);
     setQuick1099Only(false);
+    setQuickBidsOnly(false);
     setQuickRemote(false);
     setQuickMyState(false);
+    setQuickRegional(false);
+    setQuickSavedOnly(false);
     router.replace(routes.jobs());
   };
 
@@ -250,16 +285,16 @@ export function JobsBoardScreen() {
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
         <Chip
-          label="Apply in Leta"
-          selected={quickLetaOnly || urlApplyMode === 'leta'}
-          onPress={() => setQuickLetaOnly((v) => !v)}
-          testID="chip-apply-leta"
-        />
-        <Chip
           label="1099 Gigs"
           selected={quick1099Only || urlKind === 'gig'}
           onPress={() => setQuick1099Only((v) => !v)}
           testID="chip-1099"
+        />
+        <Chip
+          label="Gov Bids"
+          selected={quickBidsOnly || urlKind === 'bid'}
+          onPress={() => setQuickBidsOnly((v) => !v)}
+          testID="chip-bids"
         />
         <Chip
           label="Remote"
@@ -274,6 +309,27 @@ export function JobsBoardScreen() {
             onPress={() => setQuickMyState((v) => !v)}
             testID="chip-my-state"
           />
+        ) : (
+          <Chip
+            label="SE & DMV"
+            selected={quickRegional}
+            onPress={() => setQuickRegional((v) => !v)}
+            testID="chip-regional"
+          />
+        )}
+        <Chip
+          label="Apply in Leta"
+          selected={quickLetaOnly || urlApplyMode === 'leta'}
+          onPress={() => setQuickLetaOnly((v) => !v)}
+          testID="chip-apply-leta"
+        />
+        {canUsePersonalLists ? (
+          <Chip
+            label={`Saved (${savedJobs.items.length})`}
+            selected={quickSavedOnly}
+            onPress={() => setQuickSavedOnly((v) => !v)}
+            testID="chip-saved"
+          />
         ) : null}
         <Chip
           label={filterBadgeCount ? `Filters (${filterBadgeCount})` : 'Filters'}
@@ -284,13 +340,31 @@ export function JobsBoardScreen() {
         {hasFilters ? <Chip label="Reset" onPress={clearAll} testID="chip-reset" /> : null}
       </ScrollView>
 
-      <View style={styles.summaryRow}>
+      <View style={styles.summaryBlock}>
         <Text variant="bodySmall" tone="soft" testID="jobs-count">
           {feed.status === 'loading' && !feed.jobs.length
             ? 'Loading 1099 opportunities…'
-            : `${searchOutcome.jobs.length} ${searchOutcome.jobs.length === 1 ? 'opportunity' : 'opportunities'}${urlSkill ? ` · ${skillLabel(urlSkill)}` : ''}`}
+            : `${searchOutcome.jobs.length} ${searchOutcome.jobs.length === 1 ? 'opportunity' : 'opportunities'}${urlSkill ? ` · ${skillLabel(urlSkill)}` : ''}${feed.usingPublicFallback ? ' · Live public & gov feeds' : ''}`}
         </Text>
         <View style={styles.rowWrap}>
+          {canUsePersonalLists ? (
+            <Button
+              title={savedJobs.items.length ? `Saved (${savedJobs.items.length})` : 'Saved'}
+              variant="ghost"
+              size="sm"
+              onPress={() => router.push(role === 'field_tech' ? routes.savedJobs() : routes.jobsSaved())}
+              testID="jobs-saved-link"
+            />
+          ) : null}
+          {canUsePersonalLists ? (
+            <Button
+              title={tracker.items.length ? `Tracker (${tracker.items.length})` : 'Tracker'}
+              variant="ghost"
+              size="sm"
+              onPress={() => router.push(role === 'field_tech' ? routes.tracker() : routes.jobsTracker())}
+              testID="jobs-tracker-link"
+            />
+          ) : null}
           <Button
             title={session.status === 'signedIn' ? `Save search (${savedSearches.items.length})` : 'Save search'}
             variant="ghost"
@@ -301,7 +375,7 @@ export function JobsBoardScreen() {
           />
           {role === 'field_tech' ? (
             <Button
-              title="Saved"
+              title="Alerts"
               variant="ghost"
               size="sm"
               onPress={() => router.push(routes.savedSearches())}
@@ -334,7 +408,12 @@ export function JobsBoardScreen() {
             />
           </View>
           {recommended.map((rec: Job) => (
-            <JobCard key={`rec-${rec.id}`} job={rec} testID={`rec-job-${rec.id}`} />
+            <JobCard
+              key={`rec-${rec.id}`}
+              job={rec}
+              onPress={() => router.push(routes.job(rec.id))}
+              testID={`rec-job-${rec.id}`}
+            />
           ))}
           <Text variant="label" tone="soft" style={{ marginTop: space.xs }}>
             ALL OPEN WORK ({searchOutcome.jobs.length})
@@ -397,7 +476,11 @@ export function JobsBoardScreen() {
           keyExtractor={(item: Job) => item.id}
           renderItem={({ item }: { item: Job }) => (
             <View style={{ marginBottom: space.sm }}>
-              <JobCard job={item} testID={`job-card-${item.id}`} />
+              <JobCard
+                job={item}
+                onPress={() => router.push(routes.job(item.id))}
+                testID={`job-card-${item.id}`}
+              />
             </View>
           )}
           ListHeaderComponent={renderHeader()}
@@ -426,5 +509,6 @@ const styles = StyleSheet.create({
   clearBtn: { width: 48, height: 48, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   chipsRow: { flexDirection: 'row', gap: 8, paddingVertical: 2 },
   rowWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  summaryBlock: { gap: 4 },
+  summaryRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
 });

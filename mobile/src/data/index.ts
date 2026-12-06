@@ -3,6 +3,7 @@ export * from './constants';
 export * from './converters';
 export * from './hooks';
 export * from './jobsFeed';
+export * from './publicJobsFallback';
 export * from './models';
 export * from './notifications';
 export * from './profile';

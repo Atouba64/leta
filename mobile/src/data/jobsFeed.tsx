@@ -27,6 +27,7 @@ import { kv } from '@/lib/storage';
 
 import { jobFromSnap } from './converters';
 import type { Job } from './models';
+import { fetchPublicJobsFallback, readCachedPublicJobsFallback } from './publicJobsFallback';
 
 export const FEED_LAST_FETCH_KEY = 'leta:feed:lastFetchAt';
 export const FEED_STALE_MS = 15 * 60 * 1000;
@@ -39,6 +40,7 @@ export interface FeedValue {
   status: 'loading' | 'ready' | 'error';
   error: AppError | null;
   fromCache: boolean;
+  usingPublicFallback?: boolean;
   lastUpdated: Date | null;
   refreshing: boolean;
   refresh(): Promise<void>;
@@ -90,6 +92,9 @@ let latestJobs: Map<string, Job> = new Map();
 export async function getJob(id: string): Promise<Job | null> {
   const cached = latestJobs.get(id);
   if (cached) return cached;
+  const cachedPublic = await readCachedPublicJobsFallback();
+  const publicHit = cachedPublic.jobs.find((j) => j.id === id);
+  if (publicHit) return publicHit;
   try {
     const snap = await getDoc(doc(db, 'jobs', id));
     return snap.exists() ? jobFromSnap(snap) : null;
@@ -105,6 +110,7 @@ const EMPTY: FeedValue = {
   status: 'loading',
   error: null,
   fromCache: false,
+  usingPublicFallback: false,
   lastUpdated: null,
   refreshing: false,
   refresh: async () => undefined,
@@ -130,6 +136,7 @@ function LiveFeed({ children }: { children: ReactNode }) {
     status: 'loading',
     error: null,
     fromCache: false,
+    usingPublicFallback: false,
     lastUpdated: null,
     refreshing: false,
   });
@@ -148,22 +155,57 @@ function LiveFeed({ children }: { children: ReactNode }) {
       setState((s) => ({ ...s, refreshing: true }));
       try {
         const snap = await withTimeout(getDocsFromServer(feedQuery()), FEED_QUERY_TIMEOUT_MS, 'Jobs feed');
-        const jobs = jobsFromSnapshot(snap);
+        let jobs = jobsFromSnapshot(snap);
+        let usingPublicFallback = false;
+        let fromCache = false;
+        if (jobs.length === 0) {
+          const publicJobs = await fetchPublicJobsFallback();
+          if (publicJobs.length > 0) {
+            jobs = publicJobs;
+            usingPublicFallback = true;
+          } else {
+            const cachedPublic = await readCachedPublicJobsFallback();
+            if (cachedPublic.jobs.length > 0) {
+              jobs = cachedPublic.jobs;
+              usingPublicFallback = true;
+              fromCache = true;
+            }
+          }
+        }
         const now = Date.now();
         lastServerFetch.current = now;
         countRef.current = jobs.length;
         latestJobs = new Map(jobs.map((j) => [j.id, j]));
         await kv.setString(FEED_LAST_FETCH_KEY, String(now)).catch(() => undefined);
-        setState({ jobs, status: 'ready', error: null, fromCache: false, lastUpdated: new Date(now), refreshing: false });
+        setState({ jobs, status: 'ready', error: null, fromCache, usingPublicFallback, lastUpdated: new Date(now), refreshing: false });
       } catch (e) {
         const err = toAppError(e);
         if (err.code !== 'unavailable' && err.code !== 'deadline-exceeded') logError(err, 'jobsFeed.server');
-        setState((s) => ({
-          ...s,
-          status: s.jobs.length || s.status === 'ready' ? 'ready' : 'error',
-          error: err,
-          refreshing: false,
-        }));
+        // Keep public boards browsable when Firestore server read fails or times out (e.g. guest offline/App Check).
+        const publicJobs = onlineRef.current ? await fetchPublicJobsFallback().catch(() => []) : [];
+        const fallbackJobs = publicJobs.length > 0 ? publicJobs : (await readCachedPublicJobsFallback()).jobs;
+        if (fallbackJobs.length > 0) {
+          const now = Date.now();
+          lastServerFetch.current = now;
+          countRef.current = fallbackJobs.length;
+          latestJobs = new Map(fallbackJobs.map((j) => [j.id, j]));
+          setState({
+            jobs: fallbackJobs,
+            status: 'ready',
+            error: null,
+            fromCache: publicJobs.length === 0,
+            usingPublicFallback: true,
+            lastUpdated: new Date(now),
+            refreshing: false,
+          });
+        } else {
+          setState((s) => ({
+            ...s,
+            status: s.jobs.length || s.status === 'ready' ? 'ready' : 'error',
+            error: err,
+            refreshing: false,
+          }));
+        }
       } finally {
         inFlight.current = null;
       }
@@ -196,12 +238,31 @@ function LiveFeed({ children }: { children: ReactNode }) {
             status: 'ready',
             error: null,
             fromCache: true,
+            usingPublicFallback: false,
             lastUpdated: raw ? new Date(Number(raw)) : null,
             refreshing: false,
           });
         }
       } catch {
-        // No cache yet (first launch) — fall through to the server.
+        // No cache yet (first launch) — fall through to public cache / server.
+      }
+      if (!alive) return;
+      if (cachedCount === 0) {
+        const cachedPublic = await readCachedPublicJobsFallback();
+        if (alive && cachedPublic.jobs.length > 0) {
+          cachedCount = cachedPublic.jobs.length;
+          countRef.current = cachedPublic.jobs.length;
+          latestJobs = new Map(cachedPublic.jobs.map((j) => [j.id, j]));
+          setState({
+            jobs: cachedPublic.jobs,
+            status: 'ready',
+            error: null,
+            fromCache: true,
+            usingPublicFallback: true,
+            lastUpdated: cachedPublic.fetchedAt ? new Date(cachedPublic.fetchedAt) : null,
+            refreshing: false,
+          });
+        }
       }
       if (!alive) return;
       if (onlineRef.current && (cachedCount === 0 || (await isStale()))) {

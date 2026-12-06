@@ -50,6 +50,9 @@ const PATTERNS: RoutePattern[] = [
   // jobs
   { segs: ['jobs'], query: JOBS_QUERY_KEYS },
   { segs: ['jobs', 'filters'] },
+  { segs: ['jobs', 'saved'] },
+  { segs: ['jobs', 'tracker'], query: ['filter'] },
+  { segs: ['jobs', 'tracker', ID_OR_NEW], query: ['jobId', 'title', 'sourceId', 'sourceName', 'url'] },
   { segs: ['jobs', 'saved-searches'] },
   { segs: ['jobs', 'saved-searches', ID_OR_NEW], query: ['fromFeed'] },
   { segs: ['jobs', ID] },

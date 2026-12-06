@@ -37,7 +37,8 @@ export function JobNegotiateScreen() {
     );
   }
 
-  const srcMeta = readSourceMeta(getSource(job.sourceId));
+  const srcRaw = getSource(job.sourceId);
+  const srcMeta = srcRaw ? readSourceMeta(srcRaw) : null;
   const payType = job.pay?.period === 'job' ? 'fixed' : 'hourly';
 
   return (
@@ -55,7 +56,7 @@ export function JobNegotiateScreen() {
             payType,
             amount: job.pay?.min ?? undefined,
             estHours: job.schedule?.estHours ?? 2,
-            feePct: srcMeta.providerFeePct ?? 10,
+            feePct: srcMeta?.providerFeePct ?? 10,
           }}
         />
       </View>

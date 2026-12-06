@@ -28,7 +28,16 @@ export function SavedJobsScreen() {
         ) : (
           saved.items.map((item) => {
             const live = feed.jobs.find((j) => j.id === item.jobId);
-            if (live) return <JobCard key={item.id} job={live} />;
+            if (live) {
+              return (
+                <JobCard
+                  key={item.id}
+                  job={live}
+                  onPress={() => router.push(routes.job(live.id))}
+                  testID={`saved-job-${live.id}`}
+                />
+              );
+            }
             return (
               <Card key={item.id} testID={`saved-archived-${item.id}`}>
                 <View style={{ gap: space.xs }}>

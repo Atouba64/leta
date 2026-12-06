@@ -3,8 +3,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { readSourceMeta, useLaunchpad, useTracker } from '@/data';
-import { formatHourly, formatMoney, openExternal, routes } from '@/lib';
+import { useLaunchpad, useTracker, readSourceMeta } from '@/data';
+import { formatHourly, formatMoney, openExternal, routes, useSession } from '@/lib';
 import { useTheme } from '@/theme';
 import { Button, Callout, Card, Checkbox, DateField, EmptyState, Screen, showToast, Skeleton, Stepper, Text, TextField } from '@/ui';
 
@@ -18,7 +18,9 @@ export function JobGuidedApplyScreen() {
   const router = useRouter();
   const launchpad = useLaunchpad();
   const tracker = useTracker();
+  const session = useSession();
   const { space } = useTheme();
+  const isTech = session.status === 'signedIn' && session.role === 'field_tech';
 
   const { job, loading } = useResolvedJob(jobId);
   const [step, setStep] = useState(0);
@@ -95,7 +97,7 @@ export function JobGuidedApplyScreen() {
       });
       if (res.ok) {
         showToast({ message: 'Logged in your Application Tracker!', tone: 'success' });
-        router.replace(routes.trackerItem(res.id));
+        router.replace(isTech ? routes.trackerItem(res.id) : routes.jobsTrackerItem(res.id));
       } else {
         showToast({ message: res.reason === 'quota' ? 'Tracker limit reached.' : 'Could not save to tracker.', tone: 'warning' });
       }

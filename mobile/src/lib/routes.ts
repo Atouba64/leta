@@ -76,6 +76,9 @@ export const jobNegotiate = (id: string) => href(`/jobs/${enc(id)}/negotiate`);
 export const savedSearches = () => href('/jobs/saved-searches');
 export const savedSearch = (id: string | 'new', params?: { fromFeed?: '1' }) =>
   href(`/jobs/saved-searches/${enc(id)}`, params);
+export const jobsSaved = () => href('/jobs/saved');
+export const jobsTracker = (filter?: string) => href('/jobs/tracker', { filter });
+export const jobsTrackerItem = (id: string | 'new', params?: TrackerItemParams) => href(`/jobs/tracker/${enc(id)}`, params);
 
 /* ------------------------------------------------------------------ launchpad, calculator */
 
@@ -156,6 +159,9 @@ export const routes = {
   jobNegotiate,
   savedSearches,
   savedSearch,
+  jobsSaved,
+  jobsTracker,
+  jobsTrackerItem,
   launchpad,
   launchpadReadiness,
   launchpadSource,
