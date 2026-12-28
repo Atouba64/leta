@@ -134,7 +134,7 @@ jobs:
 
       - name: Upload SARIF to code scanning
         if: ${{ always() && !github.event.repository.private }}
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: opengrep.sarif
           category: opengrep
@@ -155,7 +155,7 @@ jobs:
 
       - name: SonarQube Cloud (only when the SONAR_TOKEN secret exists)
         if: ${{ env.SONAR_TOKEN != '' }}
-        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
 
   iac:
     name: IaC & config scan (Checkov + Trivy)
@@ -185,7 +185,7 @@ jobs:
 
       - name: Upload Checkov SARIF
         if: ${{ always() && !github.event.repository.private && hashFiles('checkov.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: checkov.sarif
           category: checkov
